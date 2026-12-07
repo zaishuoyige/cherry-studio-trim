@@ -365,9 +365,6 @@ importers:
       '@paymoapp/electron-shutdown-handler':
         specifier: 1.2.0
         version: 1.2.0
-      '@sentry/electron':
-        specifier: 7.18.0
-        version: 7.18.0(@opentelemetry/core@2.0.0(@opentelemetry/api@1.9.1))(@opentelemetry/exporter-trace-otlp-http@0.200.0(@opentelemetry/api@1.9.1))(supports-color@8.1.1)
       '@vectorstores/core':
         specifier: ^0.1.8
         version: 0.1.8
@@ -636,12 +633,6 @@ importers:
       '@cherrystudio/ai-core':
         specifier: workspace:*
         version: link:packages/aiCore
-      '@cherrystudio/analytics-client':
-        specifier: 1.4.0
-        version: 1.4.0(typescript@5.9.3)
-      '@cherrystudio/computer-use':
-        specifier: 0.1.11
-        version: 0.1.11
       '@cherrystudio/extension-table-plus':
         specifier: workspace:^
         version: link:packages/extension-table-plus
@@ -810,21 +801,12 @@ importers:
       '@opentelemetry/api':
         specifier: 1.9.1
         version: 1.9.1
-      '@opentelemetry/context-async-hooks':
-        specifier: 2.0.1
-        version: 2.0.1(@opentelemetry/api@1.9.1)
       '@opentelemetry/core':
         specifier: 2.0.0
         version: 2.0.0(@opentelemetry/api@1.9.1)
-      '@opentelemetry/exporter-trace-otlp-http':
-        specifier: ^0.200.0
-        version: 0.200.0(@opentelemetry/api@1.9.1)
       '@opentelemetry/sdk-trace-base':
         specifier: ^2.0.0
         version: 2.11.0(@opentelemetry/api@1.9.1)
-      '@opentelemetry/sdk-trace-node':
-        specifier: ^2.0.0
-        version: 2.2.0(@opentelemetry/api@1.9.1)
       '@opeoginni/github-copilot-openai-compatible':
         specifier: ^1.0.0
         version: 1.0.0(patch_hash=e0be38439b76d1d8d7966c0f789373ed393adba22bd9b0ff333898c0c8223301)(zod@4.6.6)
@@ -858,9 +840,6 @@ importers:
       '@react-aria/live-announcer':
         specifier: 3.4.4
         version: 3.4.4
-      '@sentry/vite-plugin':
-        specifier: 5.4.0
-        version: 5.4.0(encoding@0.1.13)(supports-color@8.1.1)
       '@shadcn/lint':
         specifier: 0.2.5
         version: 0.2.5(@typescript-eslint/parser@8.51.0(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0)(supports-color@8.1.1))

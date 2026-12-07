@@ -33,7 +33,6 @@ type AiServicePrivate = {
   generateTextWithMode: (...args: never[]) => Promise<unknown>
   buildAgentParamsFor: (...args: never[]) => Promise<unknown>
   resolveTransportFor: (...args: never[]) => Promise<unknown>
-  trackUsage: (...args: never[]) => void
 }
 
 const mockGenerateImage = vi.fn()
@@ -427,7 +426,7 @@ describe('AiService', () => {
   })
 
   it.each(['embedding', 'rerank', 'image'] as const)(
-    'preserves developer HTTP traces for direct %s requests without a conversation',
+    'keeps direct %s requests untraced in both developer modes',
     async (modality) => {
       const service = createService()
       const exporter = new InMemorySpanExporter()
@@ -458,13 +457,7 @@ describe('AiService', () => {
           else if (modality === 'rerank') await service.rerank({ ...request, query: 'hello', documents: ['hello'] })
           else await service.generateImage({ ...request, prompt: 'a cherry', paramValues: {}, cleanupPolicy: 'manual' })
           const spans = exporter.getFinishedSpans()
-          expect(spans).toHaveLength(enabled ? 1 : 0)
-          if (enabled) {
-            expect(spans[0].name).toBe('http.request')
-            expect(spans[0].attributes['http.url']).toBe(`https://provider.test/${modality}`)
-            expect(spans[0].attributes['trace.modelName']).toBe('Test Model')
-            expect(spans[0].attributes['trace.topicId']).toBeUndefined()
-          }
+          expect(spans).toHaveLength(0)
         }
       } finally {
         MockMainPreferenceServiceUtils.resetMocks()
@@ -656,103 +649,6 @@ describe('AiService', () => {
       pdf: true,
       audio: false,
       video: true
-    })
-  })
-
-  it('flushes accumulated token analytics once when an agent run errors', async () => {
-    const service = createService()
-    const trackTokenUsage = vi.fn()
-    mockApplicationGet.mockReturnValue({ trackTokenUsage })
-    const hooks = (service as any).analyticsHookPart({
-      id: 'test-model',
-      providerId: 'test-provider',
-      apiModelId: 'test-api-model'
-    })
-
-    await hooks.onStepFinish({
-      usage: {
-        inputTokens: 3,
-        outputTokens: 5,
-        totalTokens: 8,
-        inputTokenDetails: {},
-        outputTokenDetails: {}
-      }
-    })
-    await hooks.onError({ error: new Error('terminal tool failure') })
-    await hooks.onFinish()
-
-    expect(trackTokenUsage).toHaveBeenCalledOnce()
-    expect(trackTokenUsage).toHaveBeenCalledWith({
-      provider: 'test-provider',
-      model: 'test-api-model',
-      input_tokens: 3,
-      output_tokens: 5,
-      source: 'chat'
-    })
-  })
-
-  it('flushes accumulated token analytics when a completed step is followed by cancellation', async () => {
-    const service = createService()
-    const trackTokenUsage = vi.fn()
-    mockApplicationGet.mockReturnValue({ trackTokenUsage })
-    const hooks = (service as any).analyticsHookPart({
-      id: 'test-model',
-      providerId: 'test-provider',
-      apiModelId: 'test-api-model'
-    })
-
-    await hooks.onStepFinish({
-      usage: {
-        inputTokens: 3,
-        outputTokens: 5,
-        totalTokens: 8,
-        inputTokenDetails: {},
-        outputTokenDetails: {}
-      }
-    })
-    await hooks.onAbort()
-    await hooks.onFinish()
-
-    expect(trackTokenUsage).toHaveBeenCalledOnce()
-    expect(trackTokenUsage).toHaveBeenCalledWith({
-      provider: 'test-provider',
-      model: 'test-api-model',
-      input_tokens: 3,
-      output_tokens: 5,
-      source: 'chat'
-    })
-  })
-
-  it('reports explicitly classified token analytics as agent usage', async () => {
-    const service = createService()
-    const trackTokenUsage = vi.fn()
-    mockApplicationGet.mockReturnValue({ trackTokenUsage })
-    const hooks = (service as any).analyticsHookPart(
-      {
-        id: 'test-model',
-        providerId: 'test-provider',
-        apiModelId: 'test-api-model'
-      },
-      'agent'
-    )
-
-    await hooks.onStepFinish({
-      usage: {
-        inputTokens: 3,
-        outputTokens: 5,
-        totalTokens: 8,
-        inputTokenDetails: {},
-        outputTokenDetails: {}
-      }
-    })
-    await hooks.onFinish()
-
-    expect(trackTokenUsage).toHaveBeenCalledWith({
-      provider: 'test-provider',
-      model: 'test-api-model',
-      input_tokens: 3,
-      output_tokens: 5,
-      source: 'agent'
     })
   })
 
@@ -2309,7 +2205,6 @@ describe('AiService tool approval', () => {
 
   it('caps embedMany parallelism and derives maxRetries from the retry preference', async () => {
     const service = createService()
-    vi.spyOn(service as unknown as AiServicePrivate, 'trackUsage').mockReturnValue(undefined)
     vi.spyOn(service as unknown as AiServicePrivate, 'resolveTransportFor').mockResolvedValue({
       sdkConfig: { providerId: 'test-provider', providerSettings: {}, modelId: 'test-embed' },
       credentialReceipt: { attribution: 'explicit', id: 'key-a', masked: 'sk-a****aaaa' },

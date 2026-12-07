@@ -3,7 +3,7 @@ import type { SettingsSearchEntry } from '../settingsSearch/types'
 export const route = '/settings/notifications'
 
 export const entries: SettingsSearchEntry[] = [
-  ...(['system', 'usage', 'official'] as const).map((category) => ({
+  ...(['system', 'usage'] as const).map((category) => ({
     anchorId: `${category}-center`,
     titleKey: `notification.center.${category}`,
     groupKey: 'settings.notification.center'
@@ -46,11 +46,6 @@ export const entries: SettingsSearchEntry[] = [
   {
     anchorId: 'knowledge-embed-notification',
     titleKey: 'settings.notification.knowledge_embed',
-    groupKey: 'settings.notification.title'
-  },
-  {
-    anchorId: 'update-notification',
-    titleKey: 'settings.notification.update',
     groupKey: 'settings.notification.title'
   },
   {

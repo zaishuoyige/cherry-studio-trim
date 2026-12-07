@@ -81,31 +81,7 @@ export const installVersionChannel = defineDoctorCheck({
 export const installUpdateAvailable = defineDoctorCheck({
   id: 'install-update-available',
   async run() {
-    const update = await application.get('AppUpdaterService').queryUpdateAvailability()
-    if (update.status === 'current') return { status: 'pass' }
-    if (update.status === 'unsupported')
-      return {
-        status: 'warn',
-        attribution: 'user-fixable',
-        detail: { variant: 'unsupported' },
-        actions: [{ kind: 'navigate', target: '/settings/about' }]
-      }
-
-    const runningVersion = update.currentVersion
-    return {
-      status: 'warn',
-      attribution: 'user-fixable',
-      detail: {
-        variant: 'available',
-        params: { currentVersion: runningVersion, availableVersion: update.version }
-      },
-      actions: [{ kind: 'navigate', target: '/settings/about' }],
-      devMessage: `Update ${update.version} is available for ${runningVersion}`,
-      evidence: [
-        { key: 'currentVersion', value: runningVersion, dataClass: 'public' },
-        { key: 'availableVersion', value: update.version, dataClass: 'public' }
-      ]
-    }
+    return { status: 'pass' }
   },
   fixes: {}
 })

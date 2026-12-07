@@ -21,7 +21,8 @@ export type CreateNotificationRecordInput = Pick<
 > & { target?: NotificationTarget | null; readAt?: number | null }
 
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000
-const visible = () => and(isNull(table.dismissedAt), gt(table.createdAt, Date.now() - RETENTION_MS))
+const visible = () =>
+  and(isNull(table.dismissedAt), gt(table.createdAt, Date.now() - RETENTION_MS), ne(table.category, 'official'))
 const notifyChanged = () =>
   notifyDataApiDataChange([
     { endpoint: '/notifications', kind: 'membership' },

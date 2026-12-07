@@ -10,7 +10,6 @@ import type { ComposerOverride } from './ComposerContext'
 import { createAskUserQuestionComposerOverride } from './variants/AskUserQuestionComposer'
 import { findLatestPendingAskUserQuestionRequest } from './variants/askUserQuestionComposerRequest'
 import { clearAskUserQuestionDraftCache } from './variants/askUserQuestionDraftCache'
-import { useComputerUseApproval } from './variants/ComputerUseApprovalComposer'
 import {
   createPermissionRequestComposerOverride,
   type PermissionRequestComposerProps
@@ -29,7 +28,6 @@ type ToolApprovalComposerOverridesOptions = {
 }
 
 export function useToolApprovalComposerOverrides({
-  topicId,
   partsByMessageId,
   persistedPartsByMessageId,
   streamingLayers,
@@ -37,7 +35,6 @@ export function useToolApprovalComposerOverrides({
   permissionRequestComponent,
   agentName
 }: ToolApprovalComposerOverridesOptions): readonly ComposerOverride[] {
-  const computerUseApproval = useComputerUseApproval(topicId)
   useEffect(() => {
     for (const parts of Object.values(persistedPartsByMessageId)) {
       for (const part of parts) {
@@ -102,7 +99,7 @@ export function useToolApprovalComposerOverrides({
   const permissionRequest = currentPermissionRequest ?? historyPermissionRequest
 
   return useMemo(() => {
-    const overrides: ComposerOverride[] = computerUseApproval ? [computerUseApproval] : []
+    const overrides: ComposerOverride[] = []
 
     if (askUserQuestionRequest) {
       overrides.push(
@@ -125,5 +122,5 @@ export function useToolApprovalComposerOverrides({
     }
 
     return overrides
-  }, [askUserQuestionRequest, onRespond, permissionRequest, permissionRequestComponent, agentName, computerUseApproval])
+  }, [askUserQuestionRequest, onRespond, permissionRequest, permissionRequestComponent, agentName])
 }

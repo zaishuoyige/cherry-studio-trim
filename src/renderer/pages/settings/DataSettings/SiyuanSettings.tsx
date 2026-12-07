@@ -14,7 +14,6 @@ import {
 import { useTheme } from '@renderer/hooks/useTheme'
 import { settingsControlClasses } from '@renderer/pages/settings/settingsStyles'
 import { toast } from '@renderer/services/toast'
-import { openExternalWebsite } from '@renderer/services/website'
 
 const logger = loggerService.withContext('SiyuanSettings')
 
@@ -24,7 +23,7 @@ const SiyuanSettings: FC = () => {
   const [siyuanBoxId, setSiyuanBoxId] = usePreference('data.integration.siyuan.box_id')
   const [siyuanRootPath, setSiyuanRootPath] = usePreference('data.integration.siyuan.root_path')
 
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { theme } = useTheme()
 
   const handleApiUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -41,14 +40,6 @@ const SiyuanSettings: FC = () => {
 
   const handleRootPathChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     void setSiyuanRootPath(e.target.value)
-  }
-
-  const handleSiyuanHelpClick = () => {
-    void openExternalWebsite(
-      i18n.language.startsWith('zh')
-        ? 'https://cherryai.com.cn/docs/zh-cn/pre-basic/data-settings/siyuan/'
-        : 'https://cherryai.com/docs/en/pre-basic/data-settings/'
-    )
   }
 
   const handleCheckConnection = async () => {
@@ -106,8 +97,7 @@ const SiyuanSettings: FC = () => {
           <HelpTooltip
             content={t('settings.data.siyuan.token.help')}
             placement="left"
-            iconProps={{ className: 'text-text-2 cursor-pointer' }}
-            onClick={handleSiyuanHelpClick}
+            iconProps={{ className: 'text-text-2' }}
           />
         </SettingRowTitle>
         <RowFlex className={`${settingsControlClasses.text} items-center gap-2`}>

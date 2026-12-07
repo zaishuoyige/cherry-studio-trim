@@ -2,7 +2,6 @@ import { type ModelMessage, tool, type ToolSet, type UIMessage } from 'ai'
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 
-import { createAutomationReplToolEntries } from '@main/ai/tools/adapters/aiSdk/builtin/AutomationReplTools'
 import { mcpResultToModelOutput } from '@main/ai/tools/adapters/aiSdk/mcp/utils'
 
 import { createToolSearchTool } from '../../tools/adapters/aiSdk/meta/toolSearch'
@@ -856,9 +855,6 @@ describe('coalesceConsecutiveSameRole', () => {
 describe('automation history output boundaries (#23303)', () => {
   const NOTE =
     'This automation tool result could not be read back from the conversation history. Ignore it and observe the current state again before acting.'
-  const automationTools: ToolSet = Object.fromEntries(
-    createAutomationReplToolEntries().map(({ name, tool }) => [name, tool])
-  )
 
   describe.each(['automation_repl', 'automation_repl_reset'])('%s', (toolName) => {
     it.each([
@@ -877,7 +873,7 @@ describe('automation history output boundaries (#23303)', () => {
       ]
       // oxlint-disable-next-line no-restricted-globals -- Keep an independent baseline to detect mutations of nested history.
       const original = structuredClone(history)
-      const model = await toModelMessages(history, undefined, automationTools)
+      const model = await toModelMessages(history)
       expect(model).toEqual([
         { role: 'user', content: [{ type: 'text', text: 'observe' }] },
         {
@@ -893,7 +889,7 @@ describe('automation history output boundaries (#23303)', () => {
         { role: 'user', content: [{ type: 'text', text: 'continue' }] }
       ])
       expect(history).toEqual(original)
-      expect(await toModelMessages(history, undefined, automationTools)).toEqual(model)
+      expect(await toModelMessages(history)).toEqual(model)
       expect(history).toEqual(original)
     })
   })

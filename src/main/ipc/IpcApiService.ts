@@ -72,6 +72,13 @@ export class IpcApiService extends BaseService {
 
     const t0 = DIAGNOSTICS_ENABLED ? performance.now() : 0
     try {
+      if (
+        route.startsWith('ai.local_agents.') ||
+        route.startsWith('ai.agent.task.') ||
+        route.startsWith('ai.agent.heartbeat.')
+      ) {
+        throw new IpcError(IpcErrorCode.ROUTE_NOT_FOUND, `Unknown IpcApi route: ${route}`)
+      }
       const data = await this.router.dispatch(route, input, this.makeContext(event))
       return { ok: true, data }
     } catch (e) {

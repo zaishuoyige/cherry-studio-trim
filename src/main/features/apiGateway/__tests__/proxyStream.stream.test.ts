@@ -729,7 +729,7 @@ describe('processMessage (streaming)', () => {
     await vi.waitFor(() => expect(captured.listener).toBeDefined())
 
     expect(mockResolveAgentSessionUsage).toHaveBeenCalledWith(requestHeaders, 'gateway-response')
-    expect(mockStreamPrompt).toHaveBeenCalledWith(expect.objectContaining({ tokenUsageSource: 'agent', usageContext }))
+    expect(mockStreamPrompt).toHaveBeenCalledWith(expect.objectContaining({ usageContext }))
 
     commit(captured.listener!)
     await captured.listener!.onDone({} as any)
@@ -754,7 +754,7 @@ describe('processMessage (streaming)', () => {
     }
   )
 
-  it('marks internal Agent usage when no active turn correlation is available', async () => {
+  it('streams the internal Agent request when no active turn correlation is available', async () => {
     mockIsInternalAgentRequest.mockReturnValue(true)
     const response = processMessage({
       params: { model: 'openai:gpt-4', stream: true, messages: [] },
@@ -765,7 +765,6 @@ describe('processMessage (streaming)', () => {
     await vi.waitFor(() => expect(captured.listener).toBeDefined())
 
     const streamPromptInput = mockStreamPrompt.mock.calls[0][0]
-    expect(streamPromptInput).toEqual(expect.objectContaining({ tokenUsageSource: 'agent' }))
     expect(streamPromptInput).not.toHaveProperty('usageContext')
 
     commit(captured.listener!)
@@ -898,7 +897,6 @@ describe('processMessage (streaming)', () => {
     })
 
     await vi.waitFor(() => expect(captured.listener).toBeDefined())
-    expect(mockStreamPrompt).toHaveBeenCalledWith(expect.objectContaining({ tokenUsageSource: 'agent' }))
     await captured.listener!.onDone({} as any)
     await resPromise
   })

@@ -14,9 +14,7 @@
 import { type AssistantToolName, DEFAULT_ASSISTANT_TOOL_NAMES } from '@main/ai/toolApproval/assistantToolNames'
 import { CHERRY_MCP_SERVER } from '@main/ai/toolApproval/builtinToolPolicy'
 import { getAgentConfigToolKind } from '@shared/ai/agentConfigToolKind'
-import { BROWSER_TOOL_GROUP } from '@shared/ai/browserTools'
 import { BUILTIN_AGENT_ROLE, type BuiltinAgentRole, isProtectedBuiltinAgentRole } from '@shared/ai/builtinAgent'
-import { COMPUTER_USE_TOOL_GROUP } from '@shared/ai/computerUseTools'
 import { AGENT_TYPES, type AgentEntity, type AgentType } from '@shared/data/api/schemas/agents'
 
 /**
@@ -140,30 +138,10 @@ export function hostToolsEnabled(
   return resolveHostTools(agent, options) !== undefined
 }
 
-/** Shared surface policy for automation tools and their bundled skills. */
-export function resolveAutomationAccess(
-  agent: Pick<AgentEntity, 'configuration' | 'disabledTools'>,
-  options: { channelLinked: boolean; browserEnabled?: boolean; computerUseEnabled?: boolean }
-): { browser: boolean; computer: boolean } {
-  const local = !options.channelLinked && resolveAgentCapabilities(agent).environment === 'open'
-  return {
-    browser: local && options.browserEnabled === true && !agent.disabledTools?.includes(BROWSER_TOOL_GROUP),
-    computer: local && options.computerUseEnabled === true && !agent.disabledTools?.includes(COMPUTER_USE_TOOL_GROUP)
-  }
-}
-
 /** Resolve Cherry-owned servers for tool mounting and approval policy. */
 export function resolveMountedMcpServers(
   agent: Pick<AgentEntity, 'type' | 'configuration' | 'disabledTools'>,
-  {
-    channelLinked,
-    browserEnabled = false,
-    computerUseEnabled = false
-  }: {
-    channelLinked: boolean
-    browserEnabled?: boolean
-    computerUseEnabled?: boolean
-  }
+  { channelLinked }: { channelLinked: boolean; browserEnabled?: boolean; computerUseEnabled?: boolean }
 ): ReadonlySet<string> {
   const mounted = new Set<string>([CHERRY_MCP_SERVER.CHERRY_TOOLS])
   const memoryDisabled = agent.disabledTools?.some((name) =>
@@ -173,8 +151,6 @@ export function resolveMountedMcpServers(
   )
   if (!memoryDisabled) mounted.add(CHERRY_MCP_SERVER.AGENT_MEMORY)
   if (resolveAgentCapabilities(agent).environment === 'open') {
-    const automation = resolveAutomationAccess(agent, { channelLinked, browserEnabled, computerUseEnabled })
-    if (automation.browser || automation.computer) mounted.add(CHERRY_MCP_SERVER.AUTOMATION)
     mounted.add(CHERRY_MCP_SERVER.SKILLS)
     // Registering an MCP server writes to the user's environment, so it rides the same axis as skills.
     mounted.add(CHERRY_MCP_SERVER.MCP_MANAGER)

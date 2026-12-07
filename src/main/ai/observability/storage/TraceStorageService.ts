@@ -139,20 +139,6 @@ export class TraceStorageService extends BaseService implements TraceStore, Acti
     this.registerIpcHandlers()
   }
 
-  /**
-   * Activate only when developer_mode is enabled at startup.
-   * Runtime preference changes take effect after restart — no runtime activate/deactivate.
-   */
-  protected async onReady() {
-    const enabled = application.get('PreferenceService').get('app.developer_mode.enabled')
-    logger.info(
-      `Developer mode is ${enabled ? 'enabled' : 'disabled'}, trace storage ${enabled ? 'activated' : 'skipped'}`
-    )
-    if (enabled) {
-      await this.activate()
-    }
-  }
-
   async onActivate() {
     // Keep activation cheap. Trace directories are created lazily on first file write.
   }

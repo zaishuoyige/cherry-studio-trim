@@ -1,8 +1,6 @@
 import { MockUseCacheUtils } from '@test-mocks/renderer/useCache'
 import { mockUseQuery } from '@test-mocks/renderer/useDataApi'
-import { renderHook, waitFor } from '@testing-library/react'
-import { createElement, type PropsWithChildren } from 'react'
-import { SWRConfig } from 'swr'
+import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CHERRY_CLOUD_PROVIDER_ID, CHERRYAI_PROVIDER_ID } from '@shared/data/presets/cherryai'
@@ -10,12 +8,7 @@ import type { Model } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 import type { CherryCloudAccountPlans, CherryCloudPlanModel } from '@shared/ipc/schemas/cherryCloud'
 
-import {
-  isCherryCloudChatOffer,
-  useCherryCloudModelSelectorData,
-  useCherryCloudModelSelectorOffers,
-  useCherryCloudModelSelectorPolicy
-} from '../useCherryCloudModelSelectorData'
+import { useCherryCloudModelSelectorData, useCherryCloudModelSelectorPolicy } from '../useCherryCloudModelSelectorData'
 
 const mocks = vi.hoisted(() => ({
   phase: 'signed-in' as 'signed-in' | 'signed-out',
@@ -93,10 +86,6 @@ function plans(state?: 'active' | 'upcoming'): CherryCloudAccountPlans {
       : []
   }
 }
-function wrapper({ children }: PropsWithChildren) {
-  return createElement(SWRConfig, { value: { provider: () => new Map() } }, children)
-}
-
 beforeEach(() => {
   MockUseCacheUtils.resetMocks()
   mocks.data = plans()
@@ -186,107 +175,5 @@ describe('Cloud selector policy', () => {
     const { result } = renderHook(() => useCherryCloudModelSelectorPolicy({}))
     expect(result.current.getModelPresentation(model, provider).tags).toContain('free')
     expect(result.current.getModelPresentation(model, provider).description).toBe('Limited-time free')
-  })
-
-  it('keeps general and agent feature gates separate and deduplicates offers across plans', () => {
-    const { result, rerender } = renderHook(
-      ({ agent }) => useCherryCloudModelSelectorOffers(true, agent, isCherryCloudChatOffer, true),
-      { initialProps: { agent: false }, wrapper }
-    )
-    expect(result.current.offers.map(({ offer }) => offer.id)).toEqual(['general'])
-    rerender({ agent: true })
-    expect(result.current.offers.map(({ offer }) => offer.id)).toEqual(['general', 'work'])
-  })
-
-  it.each(['active', 'upcoming'] as const)('does not resell an already purchased %s plan', (state) => {
-    mocks.data = plans(state)
-    const { result } = renderHook(() => useCherryCloudModelSelectorOffers(true, false, isCherryCloudChatOffer, true), {
-      wrapper
-    })
-    expect(result.current.paidPlan?.plan.display_name).toBe('Plus')
-    expect(result.current.canOfferSubscription).toBe(false)
-    expect(result.current.offers).toEqual([])
-  })
-
-  it('does not infer an unsubscribed account from stale or pending plans', () => {
-    mocks.ready = false
-    const { result } = renderHook(() => useCherryCloudModelSelectorOffers(true, false, isCherryCloudChatOffer, true), {
-      wrapper
-    })
-    expect(result.current.canOfferSubscription).toBe(false)
-    expect(result.current.offers).toEqual([])
-  })
-
-  it('offers the public paid catalog to a signed-out account without account-plan data', async () => {
-    mocks.phase = 'signed-out'
-    mocks.data = undefined
-    vi.mocked(window.api.ipcApi.request).mockResolvedValueOnce({
-      ok: true,
-      data: {
-        measured_at: '2026-11-09T00:00:00Z',
-        plans: [{ id: 'bb75457d-ed6e-4b10-bb9a-62f9504b03c4', display_name: 'Plus', is_free: false, models: catalog }]
-      }
-    })
-    const { result } = renderHook(() => useCherryCloudModelSelectorOffers(true, false, isCherryCloudChatOffer, true), {
-      wrapper
-    })
-    await waitFor(() => expect(result.current.offers.map(({ offer }) => offer.id)).toEqual(['general']))
-  })
-
-  it('shows a signed-out account the free, standalone, paid and AMD catalogs, each behind its own unlock', async () => {
-    mocks.phase = 'signed-out'
-    mocks.data = undefined
-    mocks.signInLocked = [offer('member-model', ['agent', 'chat', 'translate'])]
-    mocks.amdLocked = [offer('amd/qwen', ['chat', 'translate'])]
-    const general = ['agent', 'chat', 'translate'] as const
-    vi.mocked(window.api.ipcApi.request).mockResolvedValueOnce({
-      ok: true,
-      data: {
-        measured_at: '2026-11-09T00:00:00Z',
-        plans: [
-          {
-            id: '4ac04749-49f0-4930-9f9b-fbfe62999227',
-            display_name: 'Free',
-            is_free: true,
-            models: [offer('free-model', [...general]), offer('general', [...general])]
-          },
-          { id: 'bb75457d-ed6e-4b10-bb9a-62f9504b03c4', display_name: 'Plus', is_free: false, models: catalog }
-        ]
-      }
-    })
-    const { result } = renderHook(() => useCherryCloudModelSelectorOffers(true, false, isCherryCloudChatOffer, true), {
-      wrapper
-    })
-    // A model in both a free and a paid plan only needs a sign-in.
-    await waitFor(() =>
-      expect(result.current.offers.map(({ kind, offer }) => [kind, offer.id])).toEqual([
-        ['sign_in', 'free-model'],
-        ['sign_in', 'general'],
-        ['sign_in', 'member-model'],
-        ['amd', 'amd/qwen']
-      ])
-    )
-  })
-
-  it('offers AMD authorization to a signed-in subscriber until the server reports the model authorized', () => {
-    mocks.data = plans('active')
-    mocks.amdLocked = [offer('amd/qwen', ['chat', 'translate'])]
-    const { result, rerender } = renderHook(
-      () => useCherryCloudModelSelectorOffers(true, false, isCherryCloudChatOffer, true),
-      { wrapper }
-    )
-    expect(result.current.offers.map(({ kind, offer }) => [kind, offer.id])).toEqual([['amd', 'amd/qwen']])
-
-    mocks.amdLocked = []
-    rerender()
-    expect(result.current.offers).toEqual([])
-  })
-
-  it('keeps every locked row out of pickers that hide offers', () => {
-    mocks.amdLocked = [offer('amd/qwen', ['chat', 'translate'])]
-    const { result } = renderHook(() => useCherryCloudModelSelectorOffers(true, false, isCherryCloudChatOffer, false), {
-      wrapper
-    })
-    expect(result.current.offers).toEqual([])
   })
 })

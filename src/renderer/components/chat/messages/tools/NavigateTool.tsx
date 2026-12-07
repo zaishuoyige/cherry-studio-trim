@@ -12,17 +12,13 @@ interface NavigateToolInput {
 const ROUTE_LABELS: Record<string, { icon: string; labelKey: string }> = {
   // Top-level pages
   '/app/chat': { icon: '💬', labelKey: 'agent.session.group.conversation' },
-  '/app/scheduled-tasks': { icon: '⏰', labelKey: 'settings.scheduledTasks.title' },
   '/app/paintings': { icon: '🎨', labelKey: 'title.paintings' },
   '/app/translate': { icon: '🌐', labelKey: 'title.translate' },
   '/app/files': { icon: '📁', labelKey: 'title.files' },
-  '/app/notes': { icon: '📝', labelKey: 'title.notes' },
   '/app/knowledge': { icon: '📚', labelKey: 'title.knowledge' },
-  '/app/mini-app': { icon: '📦', labelKey: 'title.apps' },
   '/app/code': { icon: '💻', labelKey: 'title.code' },
   '/app/api-gateway': { icon: '🌐', labelKey: 'apiGateway.title' },
   '/app/launchpad': { icon: '🚀', labelKey: 'title.launchpad' },
-  '/app/agents': { icon: '🤖', labelKey: 'agent.sidebar_title' },
 
   // Settings pages
   '/settings/general': { icon: '⚙️', labelKey: 'settings.general.common.title' },
@@ -48,8 +44,6 @@ const ROUTE_LABELS: Record<string, { icon: string; labelKey: string }> = {
   '/settings/channels': { icon: '📡', labelKey: 'settings.channels.title' },
   '/settings/code-execution': { icon: '⚙️', labelKey: 'chat.settings.code_execution.title' },
   '/settings/dependencies': { icon: '🛠️', labelKey: 'settings.dependencies.title' },
-  '/settings/skills': { icon: '🧰', labelKey: 'settings.skills.title' },
-  '/settings/usage': { icon: '📊', labelKey: 'settings.usage.title' },
   '/settings/profile': { icon: '👤', labelKey: 'settings.profile.title' },
 
   // MCP sub-pages

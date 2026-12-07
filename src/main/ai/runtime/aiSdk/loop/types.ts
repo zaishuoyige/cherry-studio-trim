@@ -5,7 +5,6 @@ import type {
   PrepareStepFunction,
   StepResult,
   StopCondition,
-  TelemetrySettings,
   ToolCallRepairFunction,
   ToolChoice,
   ToolSet
@@ -100,7 +99,6 @@ export interface AgentOptions {
   // Loop control
   /** Default: AI SDK default (`stepCountIs(20)`). */
   stopWhen?: StopCondition<ToolSet> | Array<StopCondition<ToolSet>>
-  telemetry?: TelemetrySettings
 }
 
 // ── Params ──────────────────────────────────────────────────────────

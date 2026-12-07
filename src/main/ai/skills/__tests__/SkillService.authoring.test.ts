@@ -242,8 +242,7 @@ describe('SkillService authoring and remote updates', () => {
   it('stores the exact Skill source URL and full-directory installation baseline', async () => {
     const fetched = await createFetchedSkill('1.0.0', 'echo installed\n')
     const contentHash = await installer.computeContentHash(fetched.skillDir)
-    const onInstalled = vi.fn()
-    fetchRemoteSkillMock.mockResolvedValue({ ...fetched, onInstalled })
+    fetchRemoteSkillMock.mockResolvedValue(fetched)
 
     const installed = await new SkillService().install({ installSource: INSTALL_SOURCE })
 
@@ -251,7 +250,6 @@ describe('SkillService authoring and remote updates', () => {
     expect(row).toMatchObject({ sourceUrl: SOURCE_URL, contentHash })
     expect(hasSkillRemoteUpdateProvenance(installed)).toBe(true)
     expect(fetchRemoteSkillMock).toHaveBeenCalledExactlyOnceWith('skills.sh', 'owner/repo/writer')
-    expect(onInstalled).toHaveBeenCalledOnce()
     await expect(fs.promises.access(fetched.tempDir)).rejects.toThrow()
   })
 

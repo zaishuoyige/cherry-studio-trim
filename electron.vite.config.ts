@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from 'fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'path'
 
-import { sentryVitePlugin } from '@sentry/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
@@ -20,7 +19,6 @@ import { chunkExportGuardPlugin } from './scripts/checkChunkExports'
 import { claudeCodeBinaryManifest } from './scripts/claudeCodeBinaryManifest'
 import { uiContractPlugin } from './scripts/uiContract/vitePlugin'
 import { parseReleaseHistory, validateCurrentReleaseHistory } from './src/shared/utils/releaseNotes'
-import { getSentryBuildContext } from './src/shared/utils/sentry'
 
 const { buildSelectionPanel, sourcePath: selectionPanelSource } = createRequire(import.meta.url)(
   './native/selection-panel/build'
@@ -56,41 +54,7 @@ const visualizerPlugin = (type: 'renderer' | 'main') => {
 const isDev = process.env.NODE_ENV === 'development'
 const isProd = process.env.NODE_ENV === 'production'
 
-const SENTRY_UPLOAD_ENV_KEYS = ['SENTRY_AUTH_TOKEN', 'SENTRY_ORG', 'SENTRY_PROJECT'] as const
-
-export function resolveSentryBuildSettings(env: NodeJS.ProcessEnv) {
-  const sourceMapUploadEnabled = env.NODE_ENV === 'production' && env.SENTRY_SOURCE_MAP_UPLOAD === 'true'
-  const missingUploadEnv = sourceMapUploadEnabled ? SENTRY_UPLOAD_ENV_KEYS.filter((key) => !env[key]?.trim()) : []
-
-  if (missingUploadEnv.length > 0) {
-    throw new Error(`Sentry production builds require: ${missingUploadEnv.join(', ')}`)
-  }
-
-  return { sourceMapUploadEnabled }
-}
-
 const rendererEdition = 'global'
-const sentryBuildContext = getSentryBuildContext(pkg.name, pkg.version, rendererEdition)
-const { sourceMapUploadEnabled } = resolveSentryBuildSettings(process.env)
-const sentrySourceMap = sourceMapUploadEnabled ? ('hidden' as const) : isDev
-export const sentrySourceMapPlugins = (outputDirectory: 'main' | 'preload' | 'renderer' | 'utility-process') =>
-  sourceMapUploadEnabled
-    ? sentryVitePlugin({
-        authToken: process.env.SENTRY_AUTH_TOKEN,
-        org: process.env.SENTRY_ORG,
-        project: process.env.SENTRY_PROJECT,
-        telemetry: false,
-        release: {
-          name: sentryBuildContext.release,
-          create: false,
-          finalize: false,
-          setCommits: false
-        },
-        sourcemaps: {
-          filesToDeleteAfterUpload: `./out/${outputDirectory}/**/*.map`
-        }
-      })
-    : []
 
 // `dependencies` stay external and ship whole; everything else is bundled. Only R1–R4 packages
 // belong there: see "Main-Process Dependencies" in CLAUDE.md.
@@ -208,8 +172,7 @@ export default defineConfig({
       chunkExportGuardPlugin(),
       miniAppThemeAssetPlugin(),
       commandParserAssetsPlugin(),
-      ...visualizerPlugin('main'),
-      ...sentrySourceMapPlugins('main')
+      ...visualizerPlugin('main')
     ],
     resolve: {
       alias: [
@@ -240,14 +203,13 @@ export default defineConfig({
           warn(warning)
         }
       },
-      sourcemap: sentrySourceMap
+      sourcemap: isDev
     },
     optimizeDeps: {
       noDiscovery: isDev
     }
   },
   preload: {
-    plugins: [...sentrySourceMapPlugins('preload')],
     resolve: {
       alias: {
         '@shared': resolve('src/shared'),
@@ -258,7 +220,7 @@ export default defineConfig({
     build: {
       externalizeDeps: false,
       isolatedEntries: true,
-      sourcemap: sentrySourceMap,
+      sourcemap: isDev,
       rolldownOptions: {
         // Unlike renderer which auto-discovers entries from HTML files,
         // preload requires explicit entry point configuration for multiple scripts
@@ -295,8 +257,7 @@ export default defineConfig({
       tailwindcss(),
       react(),
       ...(isDev ? [CodeInspectorPlugin({ bundler: 'vite' })] : []), // 只在开发环境下启用 CodeInspectorPlugin
-      ...visualizerPlugin('renderer'),
-      ...sentrySourceMapPlugins('renderer')
+      ...visualizerPlugin('renderer')
     ],
     resolve: {
       alias: {
@@ -355,7 +316,7 @@ export default defineConfig({
       format: 'es'
     },
     build: {
-      sourcemap: sentrySourceMap,
+      sourcemap: isDev,
       target: 'esnext', // for build
       rolldownOptions: {
         input: {

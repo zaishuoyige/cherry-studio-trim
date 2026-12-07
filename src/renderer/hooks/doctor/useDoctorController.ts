@@ -308,7 +308,7 @@ export function useDoctorController({
               description: reportDescription
             })
           }
-          dispatch({ type: 'set-panel', panel: 'report' })
+          dispatch({ type: 'set-panel', panel: 'export' })
           return
         default:
           return assertNever(action)

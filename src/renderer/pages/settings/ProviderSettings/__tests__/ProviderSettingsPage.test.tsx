@@ -85,6 +85,24 @@ describe('ProviderSettingsPage', () => {
     })
   })
 
+  it.each(['cherryin', 'saved-cherryin'])('falls back to a visible provider for %s deep links', async (id) => {
+    searchMock = { id }
+    useProvidersMock.mockReturnValue({
+      providers: [
+        { id: 'cherryin', name: 'CherryIN', isEnabled: true },
+        { id: 'saved-cherryin', presetProviderId: 'cherryin', name: 'Saved CherryIN', isEnabled: true },
+        ...providers
+      ],
+      hasLoaded: true,
+      isLoading: false
+    })
+
+    render(<ProviderSettingsPage />)
+
+    expect(await screen.findByText('provider-setting-openai')).toBeInTheDocument()
+    expect(screen.queryByText(`provider-setting-${id}`)).not.toBeInTheDocument()
+  })
+
   it('shows loading state without mounting the provider list', () => {
     useProvidersMock.mockReturnValue({
       providers: [],

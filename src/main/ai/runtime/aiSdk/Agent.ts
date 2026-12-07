@@ -100,7 +100,6 @@ export class Agent<T extends AppProviderKey = AppProviderKey> {
       timeout: opts.timeout,
       headers: opts.headers,
       providerOptions: opts.providerOptions,
-      experimental_telemetry: opts.telemetry,
       experimental_context: opts.context,
       experimental_download: opts.download,
       onStepFinish: wrapForwardedHook('onStepFinish', hooks.onStepFinish)

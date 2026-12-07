@@ -20,7 +20,6 @@ import {
   type AcpTurnUsage,
   type AcpDesktopEvents,
   type AcpClientCallbacks,
-  type AcpMcpServer,
   type AcpPromptCapabilities,
   type AcpSessionConfiguration
 } from '@cherrystudio/agent-runtime-acp/v1'
@@ -55,12 +54,6 @@ import { LocalAgentTurnUsageSchema } from '@shared/ai/localAgentUsage'
 import type { ToolTerminalDelta } from '@shared/ai/messageProjection'
 import { NativeQuestionReplySchema } from '@shared/ai/nativeInteraction'
 
-import {
-  acquireLocalAgentBrowserLease,
-  isHostBrowserControlAllowed,
-  LOCAL_AGENT_AUTOMATION_SERVER_NAME
-} from '../../mcp/localAgentBrowserBridge'
-import type { LocalAgentBrowserLease } from '../../mcp/LocalAgentMcpBridgeService'
 import { enrichLocalAgentModels } from '../localAgentModelMetadata'
 import { LocalAgentSessionRestoreError } from '../LocalAgentSessionRestoreError'
 import { LocalConnection } from '../LocalConnection'
@@ -75,12 +68,10 @@ import { acpContent } from './acpContent'
 import { acpError } from './acpError'
 import { acpModelSelection, prepareAcpChatLaunch, resolveConfiguredAcpModel } from './acpLaunch'
 import {
-  classifyAcpToolKind,
   createAcpSessionPermissionGrants,
   evaluateAcpClientTerminal,
   evaluateAcpClientWrite,
   evaluateAcpPermissionRequest,
-  isInjectedAcpAutomationTool,
   isPathWithinWorkspace,
   recordAcpAlwaysAllowGrant,
   selectAutoAllowPermissionOption
@@ -88,7 +79,6 @@ import {
 import { acpPreset, bindAcpHarness } from './acpPresets'
 import { AcpProcess } from './AcpProcess'
 import { acpProtocolInfo } from './acpSessionInfo'
-import { buildStdioHttpMcpShimConfig } from './stdioHttpMcpShim'
 
 function requireAcpControl(result: OperationResult<void>): void {
   if (result.status !== 'confirmed') throw new Error(result.error.message)
@@ -139,7 +129,6 @@ type Terminal = {
 
 export class AcpConnection extends LocalConnection {
   private gatewayLease?: { dispose: () => void | Promise<void> }
-  private browserLease?: LocalAgentBrowserLease
   private readonly process = new AcpProcess()
   private promptCapabilities: AcpPromptCapabilities = {}
   private commandReply?: { opened: boolean }
@@ -356,17 +345,6 @@ export class AcpConnection extends LocalConnection {
     this.promptCapabilities = response.agentCapabilities?.promptCapabilities ?? {}
     this.localSessionInfo.images = this.promptCapabilities.image === true
     this.localSessionInfo.audio = this.promptCapabilities.audio === true
-    if (acpPreset(this.config.presetId)?.sessionMcp !== 'unsupported') {
-      this.browserLease = await acquireLocalAgentBrowserLease({
-        sessionId: this.sessionId,
-        agentId: this.agentId,
-        config: this.config,
-        headless: this.headless,
-        signal: this.abort.signal,
-        isReadOnly: () => this.hostPermissionMode === 'plan'
-      })
-    }
-    const mcpServers = this.buildBrowserMcpServers(response.agentCapabilities?.mcpCapabilities?.http === true)
     const configure = async (session: AcpThreadHandle<true>) => {
       const selection = acpModelSelection(this.config, launch)
       const boundGateway = !!this.config.sourceModelId || !!this.gatewayLease
@@ -383,7 +361,7 @@ export class AcpConnection extends LocalConnection {
     if (resume && !agent.restore)
       throw new LocalAgentSessionRestoreError('This agent cannot restore the previous conversation')
     if (resume && agent.restore) {
-      await agent.restore({ cwd, sessionId: resume, mcpServers }, configure).catch((error: unknown) => {
+      await agent.restore({ cwd, sessionId: resume, mcpServers: [] }, configure).catch((error: unknown) => {
         const failure = acpError(error)
         if (
           failure instanceof Error &&
@@ -394,7 +372,7 @@ export class AcpConnection extends LocalConnection {
           throw new LocalAgentSessionRestoreError(failure.message)
         throw error
       })
-    } else await agent.create({ cwd, mcpServers }, configure)
+    } else await agent.create({ cwd, mcpServers: [] }, configure)
     if (this.launchBypass && selectedPermissionMode(this.localSessionInfo.mode) === 'plan') {
       const nativePlan = getAcpNativePlanModes(this.localSessionInfo.mode)
       if (!nativePlan) throw new Error('Could not exit Plan for the launch permission')
@@ -479,20 +457,12 @@ export class AcpConnection extends LocalConnection {
         const options = params.options
         const previousTool = this.toolInputs.get(id)
         const tool = { ...previousTool, ...params.toolCall }
-        const policyDecision =
-          this.browserLease &&
-          isHostBrowserControlAllowed(this.config) &&
-          (isInjectedAcpAutomationTool(tool, this.config.presetId) ||
-            (previousTool != null &&
-              classifyAcpToolKind(tool) === 'other' &&
-              isInjectedAcpAutomationTool(previousTool, this.config.presetId)))
-            ? 'allow'
-            : evaluateAcpPermissionRequest({
-                mode: this.hostPermissionMode,
-                tool,
-                cwd,
-                grants: this.permissionGrants
-              })
+        const policyDecision = evaluateAcpPermissionRequest({
+          mode: this.hostPermissionMode,
+          tool,
+          cwd,
+          grants: this.permissionGrants
+        })
         const autoSelected = policyDecision === 'allow' ? selectAutoAllowPermissionOption(options) : undefined
         let selected: (typeof options)[number] | undefined
         let grantedSession = false
@@ -768,25 +738,6 @@ export class AcpConnection extends LocalConnection {
     }
   }
 
-  private buildBrowserMcpServers(supportsHttp: boolean): AcpMcpServer[] {
-    if (!this.browserLease) return []
-    if (supportsHttp) {
-      return [
-        {
-          type: 'http',
-          name: LOCAL_AGENT_AUTOMATION_SERVER_NAME,
-          url: this.browserLease.url,
-          headers: [{ name: 'Authorization', value: `Bearer ${this.browserLease.token}` }]
-        }
-      ]
-    }
-    return [
-      {
-        name: LOCAL_AGENT_AUTOMATION_SERVER_NAME,
-        ...buildStdioHttpMcpShimConfig(this.browserLease.url, this.browserLease.token)
-      }
-    ]
-  }
   async selectModel(modelId: string) {
     if (this.headless || !this.session || this.closed || this.active || this.configChange)
       throw new Error('ACP session is unavailable or busy')
@@ -1416,8 +1367,6 @@ export class AcpConnection extends LocalConnection {
     super.finish(acpError(error, this.process.stderr), finishReason, publish)
   }
   protected override dispose() {
-    void this.browserLease?.dispose().catch(() => {})
-    this.browserLease = undefined
     void this.gatewayLease?.dispose()
     this.gatewayLease = undefined
     super.dispose()

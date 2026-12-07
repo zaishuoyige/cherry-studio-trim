@@ -27,6 +27,7 @@ import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { toast } from '@renderer/services/toast'
 import { getModelLogoRef } from '@renderer/utils/model'
 import { isDev } from '@renderer/utils/platform'
+import { isManagedCherryProviderId } from '@shared/data/presets/cherryai'
 import { isUniqueModelId, type Model, type UniqueModelId } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 import type { SettingsPath } from '@shared/data/types/settingsPath'
@@ -559,6 +560,10 @@ export function ModelSelector(props: ModelSelectorProps) {
     [multiSelectModeProp, multiple, onMultiSelectModeChange]
   )
 
+  const pickerFilter = useCallback<ModelSelectorFilter>(
+    (model, provider) => !isManagedCherryProviderId(model.providerId) && (filter?.(model, provider) ?? true),
+    [filter]
+  )
   const rawSelectedModelIds = useMemo(
     () => normalizeSelectedIdsFromValue({ multiple, selectionType, value: selectedValue }),
     [multiple, selectionType, selectedValue]
@@ -588,13 +593,14 @@ export function ModelSelector(props: ModelSelectorProps) {
     selectedModelIds: rawSelectedModelIds,
     maxSelectedCount: multiple && multiSelectMode ? undefined : 1,
     searchText: deferredSearchText,
-    filter,
+    filter: pickerFilter,
     visibilityFilter: recoveryFilter,
     prioritizedProviderIds,
     showPinnedModels,
     showTagFilter,
     composition,
-    actionVisibilityFilter: (action) => !recoveryProviderId || action.providerId === recoveryProviderId
+    actionVisibilityFilter: (action) =>
+      !isManagedCherryProviderId(action.providerId) && (!recoveryProviderId || action.providerId === recoveryProviderId)
   })
   const isSelectionDisabled = useCallback(
     (model: Model, provider?: Provider) =>

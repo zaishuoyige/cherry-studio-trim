@@ -172,7 +172,7 @@ export async function clearNormalCache(): Promise<CacheCleanupGroupResult> {
     defaultSessionSteps,
     webviewSessionSteps,
     previewSessionSteps,
-    agentBrowserStep,
+
     traceStep,
     legacyTraceStep,
     toolchainSteps,
@@ -181,7 +181,6 @@ export async function clearNormalCache(): Promise<CacheCleanupGroupResult> {
     clearSessionNormalCache(session.defaultSession, 'default_session'),
     clearSessionNormalCache(session.fromPartition('persist:webview'), 'webview_session'),
     clearSessionNormalCache(session.fromPartition(HTML_ARTIFACT_PREVIEW_PARTITION), 'html_artifact_preview_session'),
-    captureStep('agent_browser_session', () => application.get('BrowserSessionService').clearData('cache')),
     captureStep('trace', () => application.get('TraceStorageService').cleanLocalData()),
     removeCleanupTarget({ item: 'legacy_trace', path: paths.legacyTrace, kind: 'directory' }),
     clearToolchainDownloadCaches(),
@@ -191,7 +190,7 @@ export async function clearNormalCache(): Promise<CacheCleanupGroupResult> {
     ...defaultSessionSteps,
     ...webviewSessionSteps,
     ...previewSessionSteps,
-    agentBrowserStep,
+
     traceStep,
     legacyTraceStep,
     ...toolchainSteps,

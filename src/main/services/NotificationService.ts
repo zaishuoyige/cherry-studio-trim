@@ -75,6 +75,7 @@ export class NotificationService extends BaseService {
     input: CreateNotificationRecordInput,
     options: { source?: NotificationSource; completion?: boolean; recordOnly?: boolean } = {}
   ): Promise<boolean> {
+    if (input.category === 'official') return true
     let committed = false
     try {
       const preferences = application.get('PreferenceService')

@@ -130,16 +130,7 @@ describe('provider attribution headers on the chat request boundary', () => {
       })
     )
 
-    expect(headers.get('http-referer')).toBe('https://cherry-ai.com')
-    expect(headers.get('x-title')).toBe('Cherry Studio')
-  })
-
-  it('keeps default attribution for a managed provider outside the registry', async () => {
-    const headers = await captureRequestHeaders(
-      makeOpenAICompatibleProvider({ id: 'cherryai', presetProviderId: 'cherryai' })
-    )
-
-    expect(headers.get('http-referer')).toBe('https://cherry-ai.com')
+    expect(headers.has('http-referer')).toBe(false)
     expect(headers.get('x-title')).toBe('Cherry Studio')
   })
 
@@ -155,7 +146,7 @@ describe('provider attribution headers on the chat request boundary', () => {
   it('keeps default attribution for a grouped canonical registry provider', async () => {
     const headers = await captureRequestHeaders(makeOpenAICompatibleProvider({ id: 'zai', presetProviderId: 'zhipu' }))
 
-    expect(headers.get('http-referer')).toBe('https://cherry-ai.com')
+    expect(headers.has('http-referer')).toBe(false)
     expect(headers.get('x-title')).toBe('Cherry Studio')
   })
 })

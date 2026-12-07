@@ -5,11 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { usePreference } from '@data/hooks/usePreference'
 import { ChatLayoutModeProvider } from '@renderer/components/chat/layout/ChatLayoutModeContext'
 import { useProfilePaneToggle } from '@renderer/components/chat/panes/profile'
-import {
-  ResourcePaneCountButton,
-  type ResourcePaneCountButtonProps,
-  useRightPanelActions
-} from '@renderer/components/chat/panes/Shell'
+import { ResourcePaneCountButton, type ResourcePaneCountButtonProps } from '@renderer/components/chat/panes/Shell'
 import ConversationCenterState from '@renderer/components/chat/shell/ConversationCenterState'
 import ConversationShell from '@renderer/components/chat/shell/ConversationShell'
 import { useConversationTopBarPortalLayout } from '@renderer/components/chat/shell/ConversationTopBarPortal'
@@ -26,10 +22,10 @@ import { useIsActiveTab } from '@renderer/hooks/tab'
 import { useAssistant } from '@renderer/hooks/useAssistant'
 import { useProviders } from '@renderer/hooks/useProvider'
 import { useTopicMutations } from '@renderer/hooks/useTopic'
-import { topicBrowserRuntimeService } from '@renderer/services/AgentBrowserRuntimeService'
 import { EVENT_NAMES, EventEmitter } from '@renderer/services/EventService'
 import { popup } from '@renderer/services/popup'
 import { toast } from '@renderer/services/toast'
+import { openExternalWebsite } from '@renderer/services/website'
 import type { ConversationCenterSlot, PaneManualToggleSignal } from '@renderer/types/conversationLayout'
 import type { Citation } from '@renderer/types/message'
 import type { Topic } from '@renderer/types/topic'
@@ -103,7 +99,6 @@ const Chat: FC<Props> = (props) => {
   const [shouldMountCitationsPanel, setShouldMountCitationsPanel] = useState(false)
   const [branchLocateMessageId, setBranchLocateMessageId] = useState<string | undefined>()
   const setTopicBranchLiveState = useTopicBranchLiveStateSetter()
-  const rightPanelActions = useRightPanelActions()
 
   const mainRef = React.useRef<HTMLDivElement>(null)
   const activeTopic = props.activeTopic
@@ -197,15 +192,10 @@ const Chat: FC<Props> = (props) => {
   )
 
   const citationsPanelOpen = citationPanelCitations !== null
-  const openCitationInBrowser = useCallback(
-    (url: string) => {
-      if (!activeTopicId) return
-      topicBrowserRuntimeService.openPage(activeTopicId, url)
-      rightPanelActions.tryOpen('browser', { userInitiated: true })
-      setCitationPanelState(null)
-    },
-    [activeTopicId, rightPanelActions]
-  )
+  const openCitationInBrowser = useCallback((url: string) => {
+    void openExternalWebsite(url)
+    setCitationPanelState(null)
+  }, [])
 
   const handleOpenCitationsPanel = useCallback(
     ({ citations }: { citations: Citation[] }) => {
@@ -335,11 +325,7 @@ const Chat: FC<Props> = (props) => {
         showConversation ? (
           <>
             {props.resourcePaneCount && <ResourcePaneCountButton {...props.resourcePaneCount} />}
-            <TopicRightPane.Shortcuts
-              browserEnabled={
-                !!assistantContext.assistant && assistantContext.assistant.settings.enableBrowser !== false
-              }
-            />
+            <TopicRightPane.Shortcuts />
           </>
         ) : undefined
       }

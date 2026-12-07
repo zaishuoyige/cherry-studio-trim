@@ -232,7 +232,6 @@ export class SkillService {
 
     try {
       const installed = await this.installSkillDir(fetched.skillDir, 'marketplace', fetched.sourceUrl)
-      fetched.onInstalled?.()
       return installed
     } finally {
       await safeRemoveDirectory(fetched.tempDir)

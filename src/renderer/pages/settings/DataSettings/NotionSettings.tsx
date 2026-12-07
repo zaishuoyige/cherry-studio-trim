@@ -15,7 +15,6 @@ import {
 import { useTheme } from '@renderer/hooks/useTheme'
 import { settingsControlClasses } from '@renderer/pages/settings/settingsStyles'
 import { toast } from '@renderer/services/toast'
-import { openExternalWebsite } from '@renderer/services/website'
 import { formatErrorMessage } from '@renderer/utils/error'
 
 const logger = loggerService.withContext('NotionSettings')
@@ -26,7 +25,7 @@ const NotionSettings: FC = () => {
   const [notionPageNameKey, setNotionPageNameKey] = usePreference('data.integration.notion.page_name_key')
   const [notionExportReasoning, setNotionExportReasoning] = usePreference('data.integration.notion.export_reasoning')
 
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const { theme } = useTheme()
 
   const handleNotionTokenChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -72,12 +71,6 @@ const NotionSettings: FC = () => {
     void setNotionExportReasoning(checked)
   }
 
-  const handleNotionTitleClick = () => {
-    void openExternalWebsite(
-      `${i18n.language.startsWith('zh') ? 'https://cherryai.com.cn/docs/zh-cn' : 'https://cherryai.com/docs/en'}/pre-basic/data-settings/notion/`
-    )
-  }
-
   return (
     <SettingGroup theme={theme}>
       <SettingTitle className="justify-start gap-1.5">
@@ -85,8 +78,7 @@ const NotionSettings: FC = () => {
         <HelpTooltip
           content={t('settings.data.notion.help')}
           placement="right"
-          iconProps={{ className: 'text-text-2 cursor-pointer' }}
-          onClick={handleNotionTitleClick}
+          iconProps={{ className: 'text-text-2' }}
         />
       </SettingTitle>
       <SettingDivider />

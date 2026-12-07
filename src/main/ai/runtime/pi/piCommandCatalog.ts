@@ -4,18 +4,13 @@ import { resolveAgentCapabilities } from '@main/ai/agents/builtin/builtinAgentCa
 import { listPiSessionSkillSources } from '@main/ai/skills/piSessionSkills'
 import { skillService } from '@main/ai/skills/SkillService'
 
-import { resolveLinkedNotifyChannel } from '../linkedNotifyChannel'
 import type { RuntimeCommandContext } from '../types'
 
 export async function listPiSkillCommands({ agent, session }: RuntimeCommandContext): Promise<RuntimeSkillCommand[]> {
   if (agent.type === 'pi-durable' && resolveAgentCapabilities(agent).environment === 'sealed') return []
 
   const cwd = session.workspace.path
-  const { enabledSkills, workspaceSkillPaths } = await listPiSessionSkillSources(
-    agent,
-    session,
-    resolveLinkedNotifyChannel(session.id, agent.id) !== null
-  )
+  const { enabledSkills, workspaceSkillPaths } = await listPiSessionSkillSources(agent, session)
   const skillPaths = [
     ...enabledSkills.map((skill) => skillService.getInstalledSkillDirectory(skill)),
     ...workspaceSkillPaths

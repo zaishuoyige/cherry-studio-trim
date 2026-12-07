@@ -104,6 +104,36 @@ describe('packaged dependency contents', () => {
     }
   })
 
+  it.each(['x64', 'arm64'])('keeps the matching Windows %s sandbox and terminal binaries', (arch) => {
+    const patterns = [...config.files, ...getNativeModuleFilters('win32', arch)]
+    const otherArch = arch === 'x64' ? 'arm64' : 'x64'
+    const modules = 'node_modules/consumer/node_modules'
+    const sandbox = `${modules}/@microsoft/mxc-sdk/bin`
+    const pty = `${modules}/node-pty/prebuilds`
+    const tui = `${modules}/@earendil-works/pi-tui/native`
+
+    for (const file of [
+      `${sandbox}/${arch}/mxc_ffi.dll`,
+      `${sandbox}/${arch}/wxc-exec.exe`,
+      `${sandbox}/${arch}/mxc-wslc-gateway.tar`,
+      `${pty}/win32-${arch}/pty.node`,
+      `${tui}/win32/prebuilds/win32-${arch}/win32-platform.node`
+    ]) {
+      expect(includesFile(file, patterns), file).toBe(true)
+    }
+    for (const file of [
+      `${sandbox}/${arch}/libmxc_ffi.so`,
+      `${sandbox}/${arch}/lxc-exec`,
+      `${sandbox}/${otherArch}/mxc_ffi.dll`,
+      `${pty}/darwin-${arch}/pty.node`,
+      `${pty}/win32-${otherArch}/pty.node`,
+      `${tui}/linux/prebuilds/linux-${arch}/linux-platform-x11.node`,
+      `${tui}/win32/prebuilds/win32-${otherArch}/win32-platform.node`
+    ]) {
+      expect(includesFile(file, patterns), file).toBe(false)
+    }
+  })
+
   it('excludes the inline Tesseract WASM copy while preserving the Node core and external WASM', () => {
     for (const modules of ['node_modules', 'node_modules/consumer/node_modules']) {
       const root = `${modules}/tesseract.js-core/tesseract-core-simd-lstm`

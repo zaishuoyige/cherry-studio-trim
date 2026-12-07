@@ -11,7 +11,6 @@ import type {
   TaskId
 } from '@earendil-works/pi-durable'
 
-import { application } from '@application'
 import type { HostPorts, BehaviorEvent, CallRef } from '@cherrystudio/agent-behavior'
 import { runtimeId, type Thread, type ThreadId } from '@cherrystudio/agent-runtime'
 import type { DurableFollowup, DurableRecoveryWork, PiDurableRuntime } from '@cherrystudio/agent-runtime-pi-durable'
@@ -22,7 +21,6 @@ import { agentSessionService } from '@data/services/AgentSessionService'
 import { providerService } from '@data/services/ProviderService'
 import { loggerService } from '@logger'
 import { openDurableStorage, prepareDurableRoot } from '@main/ai/agentSession/durableNativeContext'
-import { createPiTelemetry } from '@main/ai/observability'
 import { planModelTransportRetry, type RecoverableModelTransportFailure } from '@main/ai/runtime/aiSdk'
 import type { Model } from '@shared/data/types/model'
 import { formatGatewayModelId } from '@shared/utils/apiGateway'
@@ -137,14 +135,6 @@ export class DurableBackend {
               transportRetry: (message, state) => planModelTransportRetry(owner.transportFailures.get(message), state)
             }
           },
-          telemetry: createPiTelemetry({
-            isEnabled: () => application.get('PreferenceService').get('app.developer_mode.enabled'),
-            getParent: (attributes) => {
-              const id = attributes['conversation.id']
-              const rootId = typeof id === 'number' && owner.nativeRoots.get(runtimeId(String(id)))
-              return rootId ? owner.roots.get(rootId)?.input.trace : undefined
-            }
-          }),
           models: owner.models!,
           registry: owner.registry,
           env: (target) => owner.forThread(runtimeId(String(target.conversationId))).desktop.environment,

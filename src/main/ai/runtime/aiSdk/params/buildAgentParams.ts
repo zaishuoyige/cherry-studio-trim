@@ -4,15 +4,12 @@ import { omit } from 'es-toolkit'
 
 import { application } from '@application'
 import { type AiPlugin, definePlugin } from '@cherrystudio/ai-core'
-import { assistantDataService } from '@data/services/AssistantService'
 import { projectRuntimeReasoning, providerRegistryService } from '@data/services/ProviderRegistryService'
-import { topicService } from '@data/services/TopicService'
 import { loggerService } from '@logger'
 import { resolveRequestedMaxOutputTokens } from '@main/ai/contextBuild/resolveOutputReservation'
 import { buildMcpInstructionsContext } from '@main/ai/mcp/serverInstructions'
 import { collectMcpToolResources } from '@main/ai/messages/mcpToolResources'
 import { resolveKnowledgeBaseScope } from '@main/ai/utils/knowledgeScope'
-import type { AutomationRun } from '@main/services/automation'
 import { getProviderById, getProviderForCapability, isPermanentWebSearchConfigError } from '@main/services/webSearch'
 import { mergeHeaders } from '@main/utils/http'
 import {
@@ -46,7 +43,7 @@ import { resolveRequestContextSettings } from '../../../contextBuild/resolveRequ
 import type { FileAttachmentRef } from '../../../messages/attachmentTypes'
 import { type NativeFileSupport, resolveNativeFileSupport } from '../../../messages/nativeFileSupport'
 import { collectRetainedContext, type RetainedContext } from '../../../messages/retainedContext'
-import { applyHttpTrace, type AgentRuntimeTraceContext } from '../../../observability'
+import type { AgentRuntimeTraceContext } from '../../../observability'
 import type { ServingCredentialReceipt } from '../../../provider/credential'
 import { resolveAiSdkProviderId, resolveEffectiveEndpoint } from '../../../provider/endpoint'
 import { getReplayRouteId } from '../../../provider/replayRoute'
@@ -84,7 +81,6 @@ import type { AgentLoopHooks, AgentOptions } from '../loop/types'
 import { withoutChatStreamUsage } from '../retry/chatStreamOptionsRetry'
 import { observeChatBudgetPlugin } from '../retry/chatTokenFieldRetry'
 import { assembleSystemPrompt } from './assembleSystemPrompt'
-import { buildTelemetry } from './buildTelemetry'
 import { resolveCapabilities } from './capabilities'
 import { collectFromFeatures, type FeatureContributions } from './collectFromFeatures'
 import { createCustomParamsFetch, selectCustomBodyParameters } from './customParamsFetch'
@@ -153,10 +149,6 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
     request.utilityTask
   )
   const replayRouteId = getReplayRouteId(provider.id, resolvedEndpoint.endpointType, sdkConfig)
-  applyHttpTrace(sdkConfig.providerSettings, {
-    topicId: input.traceContext?.topicId ?? request.conversation.topicId,
-    modelName: model.name ?? model.id
-  })
   // Prefer the request-carried retained context: the persistent chat provider
   // computes it from the RAW message path, so attachments and persisted tool
   // outputs folded away by durable compaction stay readable via read_file /
@@ -191,9 +183,7 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
       : await resolveRequestWebToolRoutes(model, provider, assistant, {
           endpointType: resolvedEndpoint.endpointType,
           hasFunctionToolSignals: toolSignals
-            ? toolSignals.browserEnabled === true ||
-              toolSignals.computerUseEnabled === true ||
-              toolSignals.mcpToolIds.size > 0 ||
+            ? toolSignals.mcpToolIds.size > 0 ||
               // Same `applies` gate the mcp_resource_* tools use, so a resource-only assistant is not
               // mistaken for a request that loads no function tool.
               toolSignals.mcpResourceServerIds.size > 0 ||
@@ -271,42 +261,6 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
     runtimeProviderId
   })
 
-  let automationRun: Promise<AutomationRun> | undefined
-  const automationAbort = new AbortController()
-  let automationFinished = false
-  const getAutomationRun =
-    assistant && request.conversation.topicId && (toolSignals?.browserEnabled || toolSignals?.computerUseEnabled)
-      ? () => {
-          if (automationFinished) throw new Error('Automation request has finished')
-          const topicId = request.conversation.topicId!
-          automationRun ??= application.get('AutomationReplService').acquireRun(
-            {
-              kind: 'topic',
-              sessionId: topicId,
-              ownerId: assistant.id,
-              label: `${assistant.name} · ${topicId.slice(0, 8)}`
-            },
-            request.messageId ?? crypto.randomUUID(),
-            () => {
-              if (topicService.getById(topicId).assistantId !== assistant.id)
-                throw new Error('Conversation owner changed')
-              const settings = assistantDataService.getById(assistant.id).settings
-              return {
-                computerApproval: { bypass: false, windowId: request.interactionWindowId },
-                browser:
-                  toolSignals?.browserEnabled === true &&
-                  settings.enableBrowser !== false &&
-                  application.get('PreferenceService').get('app.browser.agent_control.enabled'),
-                computer:
-                  toolSignals?.computerUseEnabled === true &&
-                  application.get('PreferenceService').get('app.computer_use.agent_control.enabled')
-              }
-            },
-            signal ? AbortSignal.any([signal, automationAbort.signal]) : automationAbort.signal
-          )
-          return automationRun
-        }
-      : undefined
   const requestContext: RequestContext = {
     requestId: request.messageId ?? crypto.randomUUID(),
     topicId: request.conversation.topicId,
@@ -314,7 +268,6 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
     model: request.uniqueModelId ?? createUniqueModelId(provider.id, model.id),
     assistant,
     abortSignal: signal,
-    automationRun: getAutomationRun,
     fileAttachments,
     knowledgeBaseIds,
     // fs_read's exact allow-list: blobs referenced by the conversation, plus
@@ -391,23 +344,6 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
   }
 
   const hookParts = [...contributions.hookParts]
-  if (getAutomationRun) {
-    const finish = async () => {
-      automationFinished = true
-      automationAbort.abort(new Error('Automation request has finished'))
-      const run = await automationRun?.catch(() => undefined)
-      await run?.finish()
-    }
-    hookParts.push({
-      onFinish: finish,
-      onAbort: finish,
-      onError: async () => {
-        await finish()
-        return 'abort' as const
-      }
-    })
-  }
-
   return {
     sdkConfig,
     replayRouteId,
@@ -480,8 +416,6 @@ async function resolveRequestToolSignals(
   mcpToolIds: ReadonlySet<string>
   mcpResourceServerIds: ReadonlySet<string>
   hasAnyKnowledgeBase: boolean
-  browserEnabled?: boolean
-  computerUseEnabled?: boolean
 }> {
   let mcpIdList = request.mcpToolIds
   if (!mcpIdList && request.assistantId) {
@@ -490,18 +424,6 @@ async function resolveRequestToolSignals(
   return {
     mcpToolIds: new Set(mcpIdList ?? []),
     mcpResourceServerIds: new Set(resolveMcpResourceServers(assistant).map((server) => server.id)),
-    browserEnabled: Boolean(
-      request.conversation.topicId &&
-      assistant &&
-      assistant.settings.enableBrowser !== false &&
-      application.get('PreferenceService').get('app.browser.agent_control.enabled')
-    ),
-    computerUseEnabled: Boolean(
-      request.conversation.topicId &&
-      assistant &&
-      request.contextOwner !== 'caller' &&
-      application.get('PreferenceService').get('app.computer_use.agent_control.enabled')
-    ),
     hasAnyKnowledgeBase: resolveHasAnyKnowledgeBase()
   }
 }
@@ -529,7 +451,7 @@ export async function resolveTools(
   mcpResourceServerIds: ReadonlySet<string>
   mcpServerIds: ReadonlySet<string>
 }> {
-  const { mcpToolIds, mcpResourceServerIds, hasAnyKnowledgeBase, browserEnabled, computerUseEnabled } =
+  const { mcpToolIds, mcpResourceServerIds, hasAnyKnowledgeBase } =
     signals ?? (await resolveRequestToolSignals(request, assistant))
   if (mcpToolIds.size) {
     // Reconcile selected tool ids against every active server's cache-only catalog,
@@ -541,8 +463,6 @@ export async function resolveTools(
   const selected = registry.selectActive({
     assistant,
     paintingModel: paintingModel ?? undefined,
-    browserEnabled,
-    computerUseEnabled,
     mcpToolIds,
     mcpResourceServerIds,
     hasFileAttachments,
@@ -846,7 +766,6 @@ function buildAgentOptions(
   const baseStopWhen = createToolCallLimitStopCondition(toolCallLimit)
   const stopWhen =
     request.contextOwner === 'caller' ? undefined : composeStopWhen(baseStopWhen, contributions.stopConditions)
-  const telemetry = buildTelemetry(scope)
 
   return {
     maxRetries: maxRetries ?? 0,
@@ -856,7 +775,6 @@ function buildAgentOptions(
     ...(callOverrides?.activeTools && { activeTools: callOverrides.activeTools }),
     ...(callOverrides?.output && { output: callOverrides.output }),
     ...(hasProviderOptions && { providerOptions: finalProviderOptions }),
-    ...(telemetry && { telemetry }),
     ...sanitized.standardParams,
     context: requestContext,
     repairToolCall:

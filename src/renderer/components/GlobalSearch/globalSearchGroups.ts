@@ -3,6 +3,7 @@ import dayjs from 'dayjs'
 import { cacheService } from '@data/CacheService'
 import type { Topic } from '@renderer/types/topic'
 import { parseAppRouteUrl } from '@renderer/utils/appRouteUrl'
+import { isRetiredWorkspaceRoute } from '@renderer/utils/retiredWorkspaceRoutes'
 import type { AgentSessionEntity } from '@shared/data/api/schemas/agentSessions'
 import type {
   EntitySearchItem,
@@ -91,7 +92,7 @@ export type GlobalSearchPanelGroup = {
 }
 
 const FILTER_TYPES: Record<GlobalSearchFilter, EntitySearchType[]> = {
-  all: ['topic', 'session', 'assistant', 'agent', 'knowledge-base'],
+  all: ['topic', 'assistant', 'knowledge-base'],
   topic: ['topic'],
   session: ['session'],
   assistant: ['assistant'],
@@ -114,7 +115,7 @@ export function getMessageSearchSources(filter: GlobalMessageSearchSourceFilter)
     case 'session':
       return ['session']
     case 'all':
-      return ['topic', 'session']
+      return ['topic']
   }
 }
 
@@ -147,7 +148,10 @@ function getRoutePathname(url: string) {
 }
 
 function isLegacyRouteRecentEntry(entry: GlobalSearchRecentEntry) {
-  return entry.kind === 'route' && LEGACY_ROUTE_PATHS.has(getRoutePathname(entry.url))
+  if (entry.kind === 'session') return true
+  if (entry.kind !== 'route') return false
+  const path = getRoutePathname(entry.url)
+  return LEGACY_ROUTE_PATHS.has(path) || isRetiredWorkspaceRoute(path)
 }
 
 export function sanitizeGlobalSearchRecentEntries(

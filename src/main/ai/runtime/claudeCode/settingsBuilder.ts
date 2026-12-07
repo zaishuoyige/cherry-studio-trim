@@ -21,7 +21,6 @@ import { ensureAgentDataDirectory } from '@main/ai/agents/agentDataDirectory'
 import {
   resolveAgentCapabilities,
   resolveAgentMcpToolExposure,
-  resolveAutomationAccess,
   resolveMountedMcpServers
 } from '@main/ai/agents/builtin/builtinAgentCapabilities'
 import { BUILTIN_AGENT_PLUGIN_NAME } from '@main/ai/agents/builtin/builtinAgentDefinition'
@@ -420,7 +419,7 @@ export { buildMcpServers } from './mcpCatalog'
 export async function buildSkillWhitelist(
   agent: Pick<AgentEntity, 'id' | 'configuration' | 'disabledTools'>,
   cwd: string,
-  channelLinked = false
+  _channelLinked = false
 ): Promise<string[]> {
   const builtinRole = agent.configuration?.builtin_role as string | undefined
   const bundledNames = builtinRole ? (loadBuiltinAgentDefinition(builtinRole)?.skills ?? []) : []
@@ -430,13 +429,8 @@ export async function buildSkillWhitelist(
       skillService.list({ agentId: agent.id }),
       skillService.listLocalFolderNames(cwd)
     ])
-    const access = resolveAutomationAccess(agent, {
-      channelLinked,
-      browserEnabled: application.get('PreferenceService').get('app.browser.agent_control.enabled'),
-      computerUseEnabled: application.get('PreferenceService').get('app.computer_use.agent_control.enabled')
-    })
     const enabledNames = installedSkills
-      .filter((skill) => skill.isEnabled && isAutomationSkillAvailable(skill, access))
+      .filter((skill) => skill.isEnabled && isAutomationSkillAvailable(skill))
       .map((skill) => skill.folderName)
     names = [...enabledNames, ...workspaceNames, ...bundledNames]
   }

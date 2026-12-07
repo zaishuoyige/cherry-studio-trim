@@ -229,7 +229,7 @@ async function clampToolResultImages(
 
 @Injectable('McpRuntimeService')
 @ServicePhase(Phase.WhenReady)
-@DependsOn(['WindowManager', 'McpPackageService', 'BrowserSessionService'])
+@DependsOn(['WindowManager', 'McpPackageService'])
 export class McpRuntimeService extends BaseService {
   private connections = new Map<string, McpConnection>()
   private pendingConnections = new Map<string, Promise<McpConnection>>()

@@ -1,18 +1,16 @@
 import { setupTestDatabase, withRoot } from '@test-helpers/db'
-import { and, eq } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { app } from 'electron'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { assistantTable } from '@data/db/schemas/assistant'
 import { messageTable } from '@data/db/schemas/message'
-import { preferenceTable } from '@data/db/schemas/preference'
 import { topicTable } from '@data/db/schemas/topic'
 import { userModelTable } from '@data/db/schemas/userModel'
 import { userProviderTable } from '@data/db/schemas/userProvider'
 import { CherryAiDefaultModelSeeder } from '@data/db/seeding/seeders/cherryaiDefaultModelSeeder'
 import { DefaultAssistantSeeder } from '@data/db/seeding/seeders/defaultAssistantSeeder'
 import { generateOrderKeyBetween } from '@data/services/utils/orderKey'
-import { CHERRYAI_DEFAULT_UNIQUE_MODEL_ID, CHERRYAI_PROVIDER_ID } from '@shared/data/presets/cherryai'
 import { DEFAULT_ASSISTANT_SETTINGS } from '@shared/data/types/assistant'
 
 describe('DefaultAssistantSeeder', () => {
@@ -29,37 +27,14 @@ describe('DefaultAssistantSeeder', () => {
     vi.mocked(app.getPreferredSystemLanguages).mockReturnValue(['en-US'])
   })
 
-  it('seeds the default assistant when only the CherryAI default model dependency seed has run', async () => {
-    await runCherryAiModelDependencySeed()
-
+  it('seeds a usable empty conversation without a hosted default model', async () => {
     new DefaultAssistantSeeder().run(dbh.db)
 
-    const [assistant] = await dbh.db.select().from(assistantTable).limit(1)
-    const [provider] = await dbh.db
-      .select()
-      .from(userProviderTable)
-      .where(eq(userProviderTable.providerId, CHERRYAI_PROVIDER_ID))
-      .limit(1)
-    const [model] = await dbh.db
-      .select()
-      .from(userModelTable)
-      .where(eq(userModelTable.id, CHERRYAI_DEFAULT_UNIQUE_MODEL_ID))
-      .limit(1)
-    const [preference] = await dbh.db
-      .select()
-      .from(preferenceTable)
-      .where(and(eq(preferenceTable.scope, 'default'), eq(preferenceTable.key, 'chat.default_model_id')))
-      .limit(1)
-
+    const [assistant] = dbh.db.select().from(assistantTable).limit(1).all()
     expect(assistant?.id).toMatch(UUID_V4_PATTERN)
-    expect(assistant).toMatchObject({
-      modelId: CHERRYAI_DEFAULT_UNIQUE_MODEL_ID
-    })
-    expect(provider).toMatchObject({
-      providerId: CHERRYAI_PROVIDER_ID
-    })
-    expect(model?.id).toBe(CHERRYAI_DEFAULT_UNIQUE_MODEL_ID)
-    expect(preference?.value).toBe(CHERRYAI_DEFAULT_UNIQUE_MODEL_ID)
+    expect(assistant?.modelId).toBeNull()
+    expect(dbh.db.select().from(userProviderTable).all()).toEqual([])
+    expect(dbh.db.select().from(userModelTable).all()).toEqual([])
 
     const [topic] = await dbh.db.select().from(topicTable).limit(1)
     expect(topic?.id).toMatch(UUID_V4_PATTERN)

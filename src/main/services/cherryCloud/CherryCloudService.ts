@@ -9,6 +9,7 @@ import { loggerService } from '@logger'
 import { SignatureClient, type SignatureHeaders, type SignatureOptions } from '@main/ai/provider/cherryai'
 import {
   BaseService,
+  Conditional,
   DependsOn,
   Emitter,
   type Event,
@@ -222,6 +223,7 @@ function abortable<T>(promise: Promise<T>, signal?: AbortSignal | null): Promise
 }
 
 @Injectable('CherryCloudService')
+@Conditional({ description: 'Cherry Cloud is disabled', matches: () => false })
 @ServicePhase(Phase.WhenReady)
 @DependsOn(['PowerService', 'DesktopRegionService'])
 export class CherryCloudService extends BaseService {

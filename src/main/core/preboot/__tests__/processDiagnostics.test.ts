@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
- * Tests for src/main/core/preboot/crashTelemetry.ts
+ * Tests for src/main/core/preboot/processDiagnostics.ts
  *
  * Mocking strategy (mirrors chromiumFlags.test.ts):
  *   - The global `electron` mock from tests/main.setup.ts lacks
@@ -44,7 +44,7 @@ function stubConstants(opts: { isDev: boolean }) {
 }
 
 async function loadModule() {
-  return import('../crashTelemetry')
+  return import('../processDiagnostics')
 }
 
 beforeEach(() => {
@@ -61,16 +61,15 @@ afterEach(() => {
   ;(process as unknown as { on: typeof originalProcessOn }).on = originalProcessOn
 })
 
-describe('initCrashTelemetry', () => {
-  it('starts the local crash reporter with the expected product/company info', async () => {
+describe('initProcessDiagnostics', () => {
+  it('leaves crash reporting disabled in production', async () => {
     stubConstants({ isDev: false })
     stubElectron()
 
-    const { initCrashTelemetry } = await loadModule()
-    initCrashTelemetry()
+    const { initProcessDiagnostics } = await loadModule()
+    initProcessDiagnostics()
 
-    expect(crashReporterStartMock).toHaveBeenCalledTimes(1)
-    expect(crashReporterStartMock).toHaveBeenCalledWith(expect.objectContaining({ uploadToServer: false }))
+    expect(crashReporterStartMock).not.toHaveBeenCalled()
   })
 
   it('leaves a session alone when its owner installs its own header policy', async () => {
@@ -82,8 +81,8 @@ describe('initCrashTelemetry', () => {
     stubElectron()
     const { markSelfHardenedSession } = await import('@main/core/security/selfHardenedSessions')
 
-    const { initCrashTelemetry } = await loadModule()
-    initCrashTelemetry()
+    const { initProcessDiagnostics } = await loadModule()
+    initProcessDiagnostics()
 
     const webContentsCall = appOnMock.mock.calls.find(([event]) => event === 'web-contents-created')
     const onHeadersReceived = vi.fn()
@@ -100,8 +99,8 @@ describe('initCrashTelemetry', () => {
     stubConstants({ isDev: false })
     stubElectron()
 
-    const { initCrashTelemetry } = await loadModule()
-    initCrashTelemetry()
+    const { initProcessDiagnostics } = await loadModule()
+    initProcessDiagnostics()
 
     const webContentsCall = appOnMock.mock.calls.find(([event]) => event === 'web-contents-created')
     const onHeadersReceived = vi.fn()
@@ -121,8 +120,8 @@ describe('initCrashTelemetry', () => {
     stubConstants({ isDev: false })
     stubElectron()
 
-    const { initCrashTelemetry } = await loadModule()
-    initCrashTelemetry()
+    const { initProcessDiagnostics } = await loadModule()
+    initProcessDiagnostics()
 
     const webContentsCall = appOnMock.mock.calls.find(([event]) => event === 'web-contents-created')
     const onHeadersReceived = vi.fn()
@@ -147,8 +146,7 @@ describe('initCrashTelemetry', () => {
 
     expect(callback).toHaveBeenCalledWith({
       responseHeaders: {
-        'Content-Type': ['application/json'],
-        'Document-Policy': ['include-js-call-stacks-in-crash-reports']
+        'Content-Type': ['application/json']
       }
     })
   })
@@ -158,8 +156,8 @@ describe('initCrashTelemetry', () => {
       stubConstants({ isDev: false })
       stubElectron()
 
-      const { initCrashTelemetry } = await loadModule()
-      initCrashTelemetry()
+      const { initProcessDiagnostics } = await loadModule()
+      initProcessDiagnostics()
 
       const events = processOnMock.mock.calls.map(([event]) => event)
       expect(events).toContain('uncaughtExceptionMonitor')
@@ -171,8 +169,8 @@ describe('initCrashTelemetry', () => {
       stubConstants({ isDev: true })
       stubElectron()
 
-      const { initCrashTelemetry } = await loadModule()
-      initCrashTelemetry()
+      const { initProcessDiagnostics } = await loadModule()
+      initProcessDiagnostics()
 
       const events = processOnMock.mock.calls.map(([event]) => event)
       expect(events).not.toContain('uncaughtExceptionMonitor')

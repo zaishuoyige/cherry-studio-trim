@@ -63,7 +63,6 @@ import type {
   AgentRuntimeInput,
   AgentRuntimeEvent,
   AgentRuntimeReconcileResult,
-  AgentRuntimeTraceContext,
   AgentRuntimeCommand,
   AgentSessionUsageCapture
 } from '../types'
@@ -220,15 +219,6 @@ export abstract class ClaudeSdkConnection<
     if (started.status !== 'confirmed') throw new Error(started.error.message)
     this.parkedQuery = undefined
     return this
-  }
-
-  protected async prepareTraceEnv(): Promise<Record<string, string> | undefined> {
-    if (!this.input.trace) return undefined
-    return application.get('ClaudeCodeTraceBridgeService').prepareTrace(this.input.trace)
-  }
-
-  refreshTraceContext(context: AgentRuntimeTraceContext): void {
-    application.get('ClaudeCodeTraceBridgeService').refreshTraceContext(context)
   }
 
   predictPrompt(signal: AbortSignal): Promise<string> {

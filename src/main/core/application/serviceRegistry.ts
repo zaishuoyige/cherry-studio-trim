@@ -16,12 +16,11 @@ import { AsrInferenceService } from '@main/ai/localModel'
 import { EmbeddingInferenceService } from '@main/ai/localModel'
 import { LocalModelService } from '@main/ai/localModel'
 import { OcrInferenceService } from '@main/ai/localModel'
-import { LocalAgentMcpBridgeService } from '@main/ai/mcp/LocalAgentMcpBridgeService'
 import { McpAppViewService } from '@main/ai/mcp/McpAppViewService'
 import { McpCatalogService } from '@main/ai/mcp/McpCatalogService'
 import { McpPackageService } from '@main/ai/mcp/McpPackageService'
 import { McpRuntimeService } from '@main/ai/mcp/McpRuntimeService'
-import { ClaudeCodeTraceBridgeService, NodeTraceService, TraceStorageService } from '@main/ai/observability'
+import { TraceStorageService } from '@main/ai/observability'
 import {
   ClaudeCodeBinaryService,
   ClaudeCodeProcessManager,
@@ -45,28 +44,21 @@ import { FileProcessingService, TesseractRuntimeService } from '@main/features/f
 import { KnowledgeService, KnowledgeVectorStoreService } from '@main/features/knowledge'
 import { MiniAppRuntimeService } from '@main/features/miniApp/runtime/MiniAppRuntimeService'
 import { IpcApiService } from '@main/ipc/IpcApiService'
-import { AnalyticsService } from '@main/services/AnalyticsService'
 import { AppMenuService } from '@main/services/AppMenuService'
 import { AppService } from '@main/services/AppService'
-import { AppUpdaterService } from '@main/services/AppUpdaterService'
 import { AutoBackupService } from '@main/services/AutoBackupService'
-import { AutomationReplService } from '@main/services/automation'
 import { BinaryManager } from '@main/services/binaryManager'
-import { CherryCloudNotificationService } from '@main/services/cherryCloud/CherryCloudNotificationService'
 import { CherryCloudService } from '@main/services/cherryCloud/CherryCloudService'
-import { CherryInModelSyncService } from '@main/services/CherryInModelSyncService'
 import { CitationPreviewService } from '@main/services/CitationPreviewService'
 import { CodeBuddyWebUiService } from '@main/services/CodeBuddyWebUiService'
 import { CodeCliService, LocalAgentInstallService } from '@main/services/codeCli'
 import { CommandService } from '@main/services/CommandService'
-import { ComputerUseService } from '@main/services/ComputerUseService'
 import { ConversationImportService } from '@main/services/conversationImport/ConversationImportService'
 import { ConversationNavigationService } from '@main/services/ConversationNavigationService'
 import { ConversationNotificationService } from '@main/services/ConversationNotificationService'
 import { DeepSeekHarnessService } from '@main/services/deepSeekHarness'
 import { DesktopRegionService } from '@main/services/DesktopRegionService'
 import { DoctorAgentService, DoctorService } from '@main/services/diagnostics'
-import { ErrorReportingService } from '@main/services/errorReporting'
 import {
   DirectoryTreeManager,
   FileManager,
@@ -84,12 +76,10 @@ import { MediaProtocolService } from '@main/services/mediaProtocol'
 import { NetworkService } from '@main/services/network'
 import { NotificationService } from '@main/services/NotificationService'
 import { OAuthRuntimeService } from '@main/services/oauth/runtime/OAuthRuntimeService'
-import { OfficialAnnouncementService } from '@main/services/OfficialAnnouncementService'
 import { OpenClawService } from '@main/services/OpenClawService'
 import { OvmsManager } from '@main/services/OvmsManager'
 import { PdfTranslationService } from '@main/services/PdfTranslationService'
 import { ProtocolService } from '@main/services/protocol/ProtocolService'
-import { ProviderRegistryUpdaterService } from '@main/services/ProviderRegistryUpdaterService'
 import { ProxyService } from '@main/services/proxy/ProxyService'
 import { PythonService } from '@main/services/PythonService'
 import { QuickAssistantService } from '@main/services/QuickAssistantService'
@@ -135,8 +125,6 @@ import { WebviewService } from '@main/services/webview'
  */
 export const services = {
   ConversationImportService,
-  ComputerUseService,
-  AutomationReplService,
   RemoteAccessService,
   MainNetworkDevtoolsService,
   WindowManager,
@@ -148,9 +136,7 @@ export const services = {
   IpcApiService,
   SubWindowService,
   PreferenceService,
-  ErrorReportingService,
   TesseractRuntimeService,
-  AnalyticsService,
   AppMenuService,
   AppService,
   SkillSubscriptionService,
@@ -160,7 +146,6 @@ export const services = {
   CitationPreviewService,
   DesktopRegionService,
   CherryCloudService,
-  CherryCloudNotificationService,
   DeepSeekHarnessService,
   HermesDashboardService,
   CodeBuddyWebUiService,
@@ -168,7 +153,6 @@ export const services = {
   LocalAgentInstallService,
   LocalAgentOverlayService,
   LocalAgentAuthService,
-  LocalAgentMcpBridgeService,
   FileManager,
   FileEditService,
   AttachmentPresenceService,
@@ -184,8 +168,6 @@ export const services = {
   ShortcutService,
   ThemeService,
   TraceStorageService,
-  NodeTraceService,
-  ClaudeCodeTraceBridgeService,
   OvmsManager,
   ProtocolService,
   MediaProtocolService,
@@ -208,7 +190,6 @@ export const services = {
   NotificationService,
   ConversationNotificationService,
   UsageBudgetNotificationService,
-  OfficialAnnouncementService,
   QuickAssistantService,
   McpPackageService,
   McpRuntimeService,
@@ -240,10 +221,7 @@ export const services = {
   KnowledgeVectorStoreService,
   MiniAppRuntimeService,
   ApiGatewayService,
-  AppUpdaterService,
   AutoBackupService,
-  ProviderRegistryUpdaterService,
-  CherryInModelSyncService,
   SchedulerService,
   JobManager,
   TrashService

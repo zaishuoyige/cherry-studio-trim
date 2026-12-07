@@ -92,7 +92,6 @@ const mocks = vi.hoisted(() => ({
   quickPanelUpdateList: vi.fn(),
   pinnedLauncherIds: [] as string[],
   selection: { from: 1 } as any,
-  translate: (key: string) => (key === 'chat.input.ai_disclaimer' ? '内容由 AI 生成，仅供参考' : key),
   transaction: undefined as any
 }))
 
@@ -381,7 +380,7 @@ vi.mock('react-i18next', () => ({
     type: '3rdParty',
     init: vi.fn()
   },
-  useTranslation: () => ({ t: mocks.translate })
+  useTranslation: () => ({ t: (key: string) => key })
 }))
 
 vi.mock('../composerPreset', () => ({
@@ -740,16 +739,6 @@ describe('ComposerSurface', () => {
 
     expect(screen.queryByText('chat.input.focus_hint')).not.toBeInTheDocument()
     expect(screen.queryByText('聚焦输入框')).not.toBeInTheDocument()
-  })
-
-  it('renders the AI-generated content disclaimer when the composer enables it', () => {
-    const view = render(<ComposerSurface {...baseProps} />)
-
-    expect(screen.queryByText('内容由 AI 生成，仅供参考')).not.toBeInTheDocument()
-
-    view.rerender(<ComposerSurface {...baseProps} showAiDisclaimer />)
-
-    expect(screen.getByText('内容由 AI 生成，仅供参考')).toBeInTheDocument()
   })
 
   it('applies the transferred text selection when the editor is created', async () => {

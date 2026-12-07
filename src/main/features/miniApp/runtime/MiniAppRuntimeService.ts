@@ -18,7 +18,6 @@ import { BaseService, Injectable, Phase, ServicePhase, Signal } from '@main/core
 import { markSelfHardenedSession } from '@main/core/security/selfHardenedSessions'
 import { getAppLanguage } from '@main/i18n'
 import type { CacheMiniAppAttention } from '@shared/data/cache/cacheValueTypes'
-import { MINI_APP_BRIDGE_CHANNEL, MINI_APP_STREAM_CHANNEL } from '@shared/ipc/schemas/miniAppBridge'
 import { MINI_APP_SCHEME, MiniAppManifestSchema, resolveLocalizedText } from '@shared/types/miniAppManifest'
 
 import { ACTIVITY_COUNT_FLUSH_MS, miniAppActivityLog } from '../activityLog'
@@ -26,11 +25,8 @@ import { aiCapability } from '../capabilities/ai'
 import { networkCapability } from '../capabilities/network'
 import { resetHiddenBudgets } from '../capabilities/quota'
 import { pendingDeclaredAdditions } from '../grants'
-import { sweepAbandonedStaging } from '../install/installer'
-import { recoverInterruptedPublishes } from '../install/publishJournal'
 import { miniAppInstallPath } from '../paths'
-import { handleBridgeRequest } from './bridge'
-import { emitToApp, emitToGuest } from './events'
+import { emitToGuest } from './events'
 import { installNetworkPolicy } from './network'
 import { miniAppPartition } from './partition'
 import { createMiniAppProtocolHandler } from './protocol'
@@ -122,53 +118,8 @@ export class MiniAppRuntimeService extends BaseService {
    * service, so it is up by the time this runs).
    */
 
-  protected async onReady(): Promise<void> {
-    // 1. Capability bridge.
-    this.ipcHandle(MINI_APP_BRIDGE_CHANNEL, async (event, payload) => {
-      const requestId = (payload as { requestId?: string })?.requestId
-      const emit = (chunk: string) => {
-        if (requestId) event.sender.send(MINI_APP_STREAM_CHANNEL, { requestId, chunk })
-      }
-      return handleBridgeRequest(event.sender.id, payload, emit)
-    })
-
-    // 2. Host-pushed locale changes — `languagechange` does not fire for
-    //    an `acceptLanguages` change, measured on Electron 41.
-    this.registerDisposable(
-      application.get('PreferenceService').subscribeChange('app.language', () => {
-        // The callback's own value is the raw preference and can be null. Re-resolve,
-        // so the guest sees the same locale `app.getInfo` reports.
-        const locale = getAppLanguage()
-        for (const appId of this.installedAppIds()) emitToApp(appId, 'app.localeChange', { locale })
-      })
-    )
-
-    // 3. A release can add a method inside a namespace an app declared with a
-    //    wildcard. Reconcile at startup; the answer is DERIVED, not stored.
-    this.broadcastAttentionState()
-
-    // 4. The webview gate, on every host that exists or will exist. Not per window type:
-    //    installing it window by window is what left `QuickAssistant` — which declares
-    //    `webviewTag` with `sandbox: false` and `webSecurity: false` — with no veto at all.
+  protected onReady(): void {
     this.registerDisposable(installMiniAppWebviewGate())
-
-    // 5. One registration for a timer that starts and stops many times over — see `flushTimer`.
-    this.registerDisposable(() => this.stopFlushTimer())
-
-    // 6. Repair anything a crash left mid-publish, then drop staging trees — in a
-    //    freshly started process every `.staging-*` is by definition abandoned.
-    const unrepaired = new Set<string>()
-    try {
-      for (const outcome of await recoverInterruptedPublishes()) {
-        if (outcome.action === 'failed') unrepaired.add(outcome.appId)
-      }
-    } finally {
-      // In a `finally`, and guarded: a recovery that threw must not wedge every future
-      // `prepare` behind a promise that will never settle. The staging sweep below is
-      // deliberately outside the barrier — it touches no tree a guest can load.
-      if (!this.recovered.isResolved) this.recovered.resolve(unrepaired)
-    }
-    await sweepAbandonedStaging()
   }
 
   private stopFlushTimer(): void {
@@ -671,16 +622,6 @@ export class MiniAppRuntimeService extends BaseService {
     await miniAppActivityLog
       .forget(appId)
       .catch((error) => logger.warn('Could not remove a mini app activity log', { appId, error }))
-  }
-
-  private installedAppIds(): string[] {
-    return application
-      .get('DbService')
-      .getDb()
-      .select({ appId: miniAppInstallationTable.appId })
-      .from(miniAppInstallationTable)
-      .all()
-      .map((r) => r.appId)
   }
 
   /**

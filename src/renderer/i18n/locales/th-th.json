@@ -846,7 +846,6 @@
   "chat.default.name": "ผู้ช่วย Cherry",
   "chat.default.topic.name": "สนทนาเริ่มต้น",
   "chat.home.welcome_title": "วันนี้เราจะคุยอะไรกันดี?",
-  "chat.input.ai_disclaimer": "เนื้อหาที่สร้างโดย AI สำหรับการอ้างอิงเท่านั้น",
   "chat.input.cancel_editing": "ยกเลิกการแก้ไข",
   "chat.input.clear.content": "ต้องการลบข้อความทั้งหมดของการสนทนาปัจจุบันหรือไม่?",
   "chat.input.clear.title": "ลบข้อความทั้งหมด?",

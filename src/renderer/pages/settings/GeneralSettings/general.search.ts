@@ -1,7 +1,7 @@
 import type { SettingsSearchEntry } from '../settingsSearch/types'
 
 // Indexed rows = statically visible actionable rows (D8): conditional rows
-// (custom-proxy inputs, developer client id, context-management and retry
+// (custom-proxy inputs, context-management and retry
 // children behind their master switches) stay out — their anchors may not
 // exist on jump.
 export const route = '/settings/general'

@@ -5,23 +5,18 @@ import {
   type CodexSessionEvent,
   type CodexThreadRestore
 } from '@cherrystudio/agent-runtime-codex'
-import { selectedPermissionMode } from '@cherrystudio/agent-runtime/cli'
 import { agentSessionMessageService } from '@data/services/AgentSessionMessageService'
 import type { AgentGoalStatus } from '@shared/ai/agentSessionGoal'
 import type { LocalAgentSessionInfo } from '@shared/ai/localAgent'
 import { LocalAgentTurnUsageSchema } from '@shared/ai/localAgentUsage'
 import { NativeQuestionReplySchema } from '@shared/ai/nativeInteraction'
 
-import { acquireLocalAgentBrowserLease, LOCAL_AGENT_AUTOMATION_SERVER_NAME } from '../../mcp/localAgentBrowserBridge'
-import type { LocalAgentBrowserLease } from '../../mcp/LocalAgentMcpBridgeService'
 import { LocalAgentSessionRestoreError } from '../LocalAgentSessionRestoreError'
 import { LocalConnection, type LocalSource } from '../LocalConnection'
 import { localContent } from '../localContent'
 import type { AgentRuntimeUserInput, AgentRuntimeInput, AgentRuntimeConnectInput, RuntimeSlashCommand } from '../types'
 import { resolveCodexLaunch } from './codexLaunch'
 import { codexProcessHost } from './processHost'
-
-const browserTokenEnv = 'CHERRY_BROWSER_MCP_TOKEN'
 
 export class CodexSessionHost extends LocalConnection {
   private readonly textItems = new Map<
@@ -33,7 +28,6 @@ export class CodexSessionHost extends LocalConnection {
   private commandHead?: string
   private planPart?: number
   private session?: CodexSession
-  private browser?: LocalAgentBrowserLease
   private modelBinding?: { dispose(): Promise<void> }
 
   override get localSessionInfo(): LocalAgentSessionInfo {
@@ -47,34 +41,13 @@ export class CodexSessionHost extends LocalConnection {
       const { modelBinding, ...launch } = await resolveCodexLaunch(this.config, cwd, signal, 'chat', this.sessionId)
       this.modelBinding = modelBinding
       signal.throwIfAborted()
-      const env = { ...launch.env }
-      const browser = await acquireLocalAgentBrowserLease({
-        sessionId: this.sessionId,
-        agentId: this.agentId,
-        config: this.config,
-        headless: this.headless,
-        signal,
-        isReadOnly: () => selectedPermissionMode(this.localSessionInfo.mode) === 'plan'
-      })
-      if (signal.aborted) {
-        await browser?.dispose()
-        signal.throwIfAborted()
-      }
-      this.browser = browser
-      if (this.browser) env[browserTokenEnv] = this.browser.token
       this.session = await CodexSession.launch(
-        { ...launch, env },
+        launch,
         {
           restore: typeof restore === 'string' ? { threadId: restore, kind: 'required' } : restore,
           model: this.config.nativeModel,
           headless: this.headless,
-          signal,
-          mcp: this.browser && {
-            name: LOCAL_AGENT_AUTOMATION_SERVER_NAME,
-            url: this.browser.url,
-            tokenEnv: browserTokenEnv,
-            approvedTools: ['js', 'reset']
-          }
+          signal
         },
         {
           ...codexProcessHost,
@@ -364,8 +337,6 @@ export class CodexSessionHost extends LocalConnection {
     await this.session?.close()
   }
   protected override dispose() {
-    void this.browser?.dispose().catch(() => {})
-    this.browser = undefined
     void this.modelBinding?.dispose().catch(() => {})
     this.modelBinding = undefined
     super.dispose()

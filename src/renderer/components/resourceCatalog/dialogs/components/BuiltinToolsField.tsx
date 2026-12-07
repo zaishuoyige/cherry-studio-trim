@@ -2,12 +2,7 @@ import { Wrench } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@cherrystudio/ui'
-import { usePreference } from '@data/hooks/usePreference'
-import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
-import { BROWSER_TOOL_GROUP } from '@shared/ai/browserTools'
 import { CLAUDE_TOOL_CATEGORIES, type ClaudeToolCategory } from '@shared/ai/claudecode/toolRegistry'
-import { COMPUTER_USE_TOOL_GROUP } from '@shared/ai/computerUseTools'
 import type { AgentType } from '@shared/data/types/agent'
 
 import { getAgentBuiltinTools } from './builtinTools'
@@ -50,8 +45,6 @@ export function BuiltinToolsField({
   hasKnowledgeScope: boolean
 }) {
   const { t } = useTranslation()
-  const [browserEnabled] = usePreference('app.browser.agent_control.enabled')
-  const [computerUseEnabled] = usePreference('app.computer_use.agent_control.enabled')
   const disabled = useMemo(() => new Set(disabledTools), [disabledTools])
   const setEnabled = (id: string, enabled: boolean) =>
     onDisabledToolsChange(enabled ? disabledTools.filter((name) => name !== id) : [...disabledTools, id])
@@ -72,53 +65,8 @@ export function BuiltinToolsField({
     })).filter((section) => section.items.length > 0)
   }, [agentType, hasKnowledgeScope, t])
 
-  const groups = [
-    {
-      id: BROWSER_TOOL_GROUP,
-      title: t('settings.browser.title'),
-      name: t('settings.browser.control'),
-      description: t('settings.browser.controlHelp'),
-      available: browserEnabled,
-      settingsPath: '/settings/browser' as const
-    },
-    {
-      id: COMPUTER_USE_TOOL_GROUP,
-      title: t('settings.computerUse.title'),
-      name: t('settings.computerUse.control'),
-      description: t('settings.computerUse.controlHelp'),
-      available: computerUseEnabled,
-      settingsPath: '/settings/computer-use' as const
-    }
-  ]
-
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      {groups.map((group) => (
-        <div key={group.id} className="flex min-w-0 flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="font-medium text-muted-foreground text-xs">{group.title}</span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-6 min-h-0 px-2 font-normal text-muted-foreground text-xs hover:text-foreground"
-              onClick={() => openSettingsTab(group.settingsPath)}>
-              {t('settings.title')}
-            </Button>
-          </div>
-          <CapabilityRow
-            item={{
-              id: group.id,
-              name: group.name,
-              description: group.description,
-              pickable: group.available,
-              badge: group.available ? undefined : t('library.config.tools.inactive_badge')
-            }}
-            checked={group.available && !disabled.has(group.id)}
-            onToggle={(enabled) => setEnabled(group.id, enabled)}
-          />
-        </div>
-      ))}
       {sections.map((section) => (
         <div key={section.category} className="flex min-w-0 flex-col gap-2">
           <span className="font-medium text-muted-foreground text-xs">{section.label}</span>

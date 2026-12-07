@@ -1,4 +1,5 @@
 import { parseAppRouteUrl } from '@renderer/utils/appRouteUrl'
+import { isRetiredWorkspaceRoute } from '@renderer/utils/retiredWorkspaceRoutes'
 import {
   createSidebarShortcutId,
   type SidebarFavorite,
@@ -137,7 +138,9 @@ export function tabBelongsToApp(app: SidebarApp, url: string): boolean {
  * 侧边栏支持的完整菜单顺序。
  * Preference 默认值可能不包含新菜单，管理态列表仍需要覆盖当前全部支持项。
  */
-export const SIDEBAR_FAVORITE_ORDER: SidebarAppId[] = SIDEBAR_APPS.map((app) => app.id)
+export const SIDEBAR_FAVORITE_ORDER: SidebarAppId[] = SIDEBAR_APPS.filter(
+  (app) => !isRetiredWorkspaceRoute(app.routePrefix)
+).map((app) => app.id)
 
 const sidebarFavoriteSet = new Set<SidebarAppId>(SIDEBAR_FAVORITE_ORDER)
 
@@ -169,7 +172,16 @@ export const SIDEBAR_SHORTCUT_PROVIDER_IDS = {
   LOCAL_AGENT: 'core.local-agent'
 } as const
 
-const RETIRED_SIDEBAR_SHORTCUT_PROVIDER_IDS = new Set(['core.skill', 'core.mcp-server', 'core.provider'])
+const RETIRED_SIDEBAR_SHORTCUT_PROVIDER_IDS = new Set([
+  'core.skill',
+  'core.mcp-server',
+  'core.provider',
+  'core.mini-app',
+  'core.agent',
+  'core.agent-session',
+  'core.code-cli',
+  'core.local-agent'
+])
 
 export function createSidebarShortcutTarget(
   providerId: string,
@@ -216,6 +228,11 @@ function normalizeKnownSidebarShortcut(value: StoredSidebarItem): SidebarShortcu
   if (value.type === 'shortcut') {
     if (!isSidebarShortcutTarget(value.target)) return undefined
     if (RETIRED_SIDEBAR_SHORTCUT_PROVIDER_IDS.has(value.target.locator.providerId)) return undefined
+    if (
+      value.target.locator.providerId === SIDEBAR_SHORTCUT_PROVIDER_IDS.APP &&
+      !isSidebarAppId(value.target.locator.resourceId)
+    )
+      return undefined
     return {
       type: 'shortcut',
       id: createSidebarShortcutId(value.target),
@@ -231,6 +248,7 @@ function normalizeKnownSidebarShortcut(value: StoredSidebarItem): SidebarShortcu
   if (value.type === 'app' && !isSidebarAppId(value.id)) return undefined
 
   const providerId = LEGACY_PROVIDER_BY_TYPE[value.type as keyof typeof LEGACY_PROVIDER_BY_TYPE]
+  if (RETIRED_SIDEBAR_SHORTCUT_PROVIDER_IDS.has(providerId)) return undefined
   const target = createSidebarShortcutTarget(providerId, value.id)
   return {
     type: 'shortcut',

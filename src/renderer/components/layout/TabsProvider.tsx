@@ -19,6 +19,7 @@ import {
 import { ipcApi, useIpcOn } from '@renderer/ipc'
 import { TabLruManager } from '@renderer/services/TabLruManager'
 import { parseAppRouteUrl } from '@renderer/utils/appRouteUrl'
+import { isRetiredWorkspaceRoute } from '@renderer/utils/retiredWorkspaceRoutes'
 import { getDefaultRouteTitle, isPageTitledRoute, isTopLevelRoute } from '@renderer/utils/routeTitle'
 import type { Tab, TabSavedState } from '@shared/data/cache/cacheValueTypes'
 
@@ -85,7 +86,11 @@ export function migratePinnedTabs(pinnedTabs: Tab[]): { tabs: Tab[]; changed: bo
       continue
     }
     const path = routePathOfTab(tab)
-    if (path === LEGACY_LIBRARY_ROUTE_PATH) {
+    if (path && (path === LEGACY_LIBRARY_ROUTE_PATH || isRetiredWorkspaceRoute(path))) {
+      changed = true
+      continue
+    }
+    if (path === LEGACY_OPENCLAW_ROUTE_PATH && isRetiredWorkspaceRoute(CODE_ROUTE_PATH)) {
       changed = true
       continue
     }
@@ -114,7 +119,7 @@ export function repairPinnedTabs(raw: unknown, normalTabs: readonly Tab[]): Pinn
     if (entry.type !== 'route' && entry.type !== 'webview') continue
     if (typeof entry.url !== 'string' || !entry.url.trim()) continue
     try {
-      new URL(entry.url, 'https://cherryai.com')
+      new URL(entry.url, 'https://localhost')
     } catch {
       continue
     }
@@ -192,7 +197,10 @@ function computeInitialSession(params: {
   persistedActiveTabId: string
 }): InitialSession {
   const { includePinnedTabs, initialDefaultTab, pinnedTabs, persistedNormalTabs, persistedActiveTabId } = params
-  const restorableNormalTabs = persistedNormalTabs.filter((tab) => !isTransientMiniAppTab(tab))
+  const restorableNormalTabs = persistedNormalTabs.filter((tab) => {
+    const path = routePathOfTab(tab)
+    return !isTransientMiniAppTab(tab) && (!path || !isRetiredWorkspaceRoute(path))
+  })
 
   const freshSession: InitialSession = {
     normalTabs:

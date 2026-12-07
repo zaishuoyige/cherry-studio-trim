@@ -207,10 +207,21 @@ exports.prepareSystemSpeechHelper = prepareSystemSpeechHelper
 
 const getNativeModuleFilters = (platform, arch) => {
   const keptPackages = keepPackages(platform, arch)
+  const windowsFilters =
+    platform === 'win32'
+      ? [
+          `!**/node_modules/@microsoft/mxc-sdk/bin/!(${arch})/**`,
+          '!**/node_modules/@microsoft/mxc-sdk/bin/*/{libmxc_ffi.so,libmxc_ffi.dylib,lxc-exec,mxc-exec-mac,unix-test-proxy}',
+          `!**/node_modules/node-pty/prebuilds/!(${platform}-${arch})/**`,
+          '!**/node_modules/@earendil-works/pi-tui/native/{darwin,linux}/**',
+          `!**/node_modules/@earendil-works/pi-tui/native/win32/prebuilds/!(${platform}-${arch})/**`
+        ]
+      : []
   return [
     ...packages.filter((name) => !keptPackages.includes(name)).map((name) => `!**/node_modules/${name}/**`),
     `!**/node_modules/better-sqlite3/prebuilds/!(${platform}-${arch}.node)`,
-    `!**/node_modules/selection-hook/prebuilds/!(${platform}-${arch})/**`
+    `!**/node_modules/selection-hook/prebuilds/!(${platform}-${arch})/**`,
+    ...windowsFilters
   ]
 }
 exports.getNativeModuleFilters = getNativeModuleFilters

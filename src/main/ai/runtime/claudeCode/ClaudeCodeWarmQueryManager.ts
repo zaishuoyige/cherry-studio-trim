@@ -2,14 +2,10 @@ import { createHash } from 'node:crypto'
 
 import type { Options, WarmQuery } from '@anthropic-ai/claude-agent-sdk'
 
-import { application } from '@application'
 import { agentSessionMessageService as messages } from '@data/services/AgentSessionMessageService'
-import { agentSessionService } from '@data/services/AgentSessionService'
 import { loggerService } from '@logger'
 import { claudeBranchQueryIdentity, prepareClaudeBranch } from '@main/ai/runtime/claudeCode/claudeContext'
 import { BaseService, DependsOn, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
-import { buildAgentSessionTopicId } from '@shared/ai/agentSessionTopic'
-import { deriveRootSpanId } from '@shared/data/types/trace'
 
 import type { AgentNotificationContext } from '../agentMcpServers'
 import type { AgentSessionUsageCapture } from '../types'
@@ -202,36 +198,10 @@ export class ClaudeCodeWarmQueryManager extends BaseService {
         ...warmRequest.options,
         ...claudeBranchQueryIdentity(context, storedResume)
       }
-      await this.prewarm(await this.withTraceEnv(sessionId, warmRequest))
+      await this.prewarm(warmRequest)
     } catch (error) {
       logger.warn('Failed to prewarm agent session', { sessionId, error })
     }
-  }
-
-  /**
-   * Spawn the parked subprocess into the session's container trace. Telemetry env is fixed at spawn
-   * and is part of the warm signature, so a park built without it can never serve a traced turn —
-   * prewarm and the turn must derive the same env or trace mode never gets a warm start.
-   *
-   * Everything the turn's trace context contributes to env is derivable from the session id alone:
-   * the trace id is persisted on the session row and the root span id is derived from it. `modelName`
-   * is left out because it never reaches env — the turn registers the real one at connect.
-   */
-  private async withTraceEnv(sessionId: string, request: WarmQueryRequest): Promise<WarmQueryRequest> {
-    const traceBridge = application.get('ClaudeCodeTraceBridgeService')
-    if (!traceBridge.isTraceModeEnabled()) return request
-
-    const traceId = agentSessionService.ensureTraceId(sessionId)
-    const traceEnv = await traceBridge.prepareTrace({
-      topicId: buildAgentSessionTopicId(sessionId),
-      traceId,
-      rootSpanId: deriveRootSpanId(traceId),
-      sessionId,
-      turnId: ''
-    })
-    if (!traceEnv) return request
-
-    return { ...request, options: { ...request.options, env: { ...request.options.env, ...traceEnv } } }
   }
 
   async prewarm(request: WarmQueryRequest): Promise<void> {

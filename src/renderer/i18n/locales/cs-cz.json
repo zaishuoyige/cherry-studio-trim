@@ -846,7 +846,6 @@
   "chat.default.name": "Asistent Cherry",
   "chat.default.topic.name": "Výchozí konverzace",
   "chat.home.welcome_title": "O čem si dnes popovídáme?",
-  "chat.input.ai_disclaimer": "Obsah vygenerovaný AI, pouze pro orientaci",
   "chat.input.cancel_editing": "Zrušit úpravy",
   "chat.input.clear.content": "Chcete smazat všechny zprávy aktuální konverzace?",
   "chat.input.clear.title": "Vymazat všechny zprávy?",

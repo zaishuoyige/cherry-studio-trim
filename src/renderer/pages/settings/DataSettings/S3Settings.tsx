@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 
 import { Button, Input, RowFlex, Switch, WarnTooltip, HelpTooltip } from '@cherrystudio/ui'
 import { usePreference } from '@data/hooks/usePreference'
-import AppLogo from '@renderer/assets/images/logo.png'
 import { S3BackupManager } from '@renderer/components/S3BackupManager'
 import { S3BackupModal, useS3BackupModal } from '@renderer/components/S3Modals'
 import Selector from '@renderer/components/Selector'
@@ -18,7 +17,6 @@ import {
   SettingTitle
 } from '@renderer/components/SettingsPrimitives'
 import { useBackupSyncState } from '@renderer/hooks/useBackupSyncState'
-import { useMiniAppPopup } from '@renderer/hooks/useMiniAppPopup'
 import { useTheme } from '@renderer/hooks/useTheme'
 import { settingsControlClasses } from '@renderer/pages/settings/settingsStyles'
 
@@ -39,9 +37,7 @@ const S3Settings: FC = () => {
   const [backupManagerVisible, setBackupManagerVisible] = useState(false)
 
   const { theme } = useTheme()
-  const { t, i18n } = useTranslation()
-
-  const { openSmartMiniApp } = useMiniAppPopup()
+  const { t } = useTranslation()
 
   const s3Sync = useBackupSyncState('s3')
 
@@ -52,15 +48,6 @@ const S3Settings: FC = () => {
     } else {
       await setS3AutoSync(true)
     }
-  }
-
-  const handleTitleClick = () => {
-    openSmartMiniApp({
-      appId: 's3-help',
-      name: 'S3 Compatible Storage Help',
-      url: `${i18n.language.startsWith('zh') ? 'https://cherryai.com.cn/docs/zh-cn' : 'https://cherryai.com/docs/en'}/pre-basic/data-settings/s3-compatible/`,
-      logo: AppLogo
-    })
   }
 
   const onMaxBackupsChange = (value: number) => {
@@ -115,7 +102,6 @@ const S3Settings: FC = () => {
             </div>
           }
           ariaLabel={t('settings.data.s3.title.tooltip')}
-          onClick={handleTitleClick}
         />
       </SettingTitle>
       <SettingDivider />

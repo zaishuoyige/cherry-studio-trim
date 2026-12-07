@@ -26,12 +26,6 @@ import type { LocalAgentConfiguration, LocalAgentRuntime, LocalAgentSessionInfo 
 import { LocalAgentTurnUsageSchema } from '@shared/ai/localAgentUsage'
 
 import { localBindingMatches, localContext, type LocalLaunchTarget } from '../../agentSession/localContext'
-import {
-  acquireLocalAgentBrowserLease,
-  isHostBrowserControlAllowed,
-  LOCAL_AGENT_AUTOMATION_SERVER_NAME
-} from '../../mcp/localAgentBrowserBridge'
-import type { LocalAgentBrowserLease } from '../../mcp/LocalAgentMcpBridgeService'
 import type {
   AgentRuntimeCommand,
   AgentRuntimeEvent,
@@ -107,7 +101,6 @@ export class LocalClaudeConnection extends ClaudeSdkConnection<LocalRuntimeConne
   get effectivePermissionMode() {
     return this.permissionModeSource ? selectedPermissionMode(this.localSessionInfo.mode) : undefined
   }
-  private browserLease?: LocalAgentBrowserLease
   private modelBinding?: { dispose(): Promise<void> }
   private readonly sessionAllowedTools = new Set<string>()
   private unattendedDenial = false
@@ -207,7 +200,7 @@ export class LocalClaudeConnection extends ClaudeSdkConnection<LocalRuntimeConne
   }
 
   async start(cwd: string): Promise<this> {
-    const { sessionId, agentId, headless = false, branchHead } = this.input
+    const { sessionId, headless = false, branchHead } = this.input
     const { signal } = this.abortController
     const launch = await resolveClaudeLaunch(this.config, cwd, signal, headless ? 'scheduled-chat' : 'chat', sessionId)
     this.modelBinding = launch.modelBinding
@@ -215,15 +208,6 @@ export class LocalClaudeConnection extends ClaudeSdkConnection<LocalRuntimeConne
       await this.releaseModelBinding()
       signal.throwIfAborted()
     }
-    this.browserLease = await acquireLocalAgentBrowserLease({
-      sessionId,
-      agentId,
-      config: this.config,
-      headless,
-      signal,
-      isReadOnly: () => this.effectivePermissionMode === 'plan'
-    })
-    signal.throwIfAborted()
     this.processDiagnostics = createClaudeCodeProcessDiagnostics()
     const model = launch.modelBinding?.model ?? this.config.nativeModel ?? (headless ? launch.nativeModel : undefined)
     const options: Options = {
@@ -233,28 +217,10 @@ export class LocalClaudeConnection extends ClaudeSdkConnection<LocalRuntimeConne
       ...(headless
         ? { permissionMode: 'dontAsk', tools: ['Read', 'Glob', 'Grep'], strictMcpConfig: true }
         : { allowDangerouslySkipPermissions: true }),
-      ...(this.browserLease && {
-        mcpServers: {
-          [LOCAL_AGENT_AUTOMATION_SERVER_NAME]: {
-            type: 'http',
-            url: this.browserLease.url,
-            headers: { ...this.browserLease.headers }
-          }
-        }
-      }),
       canUseTool: async (name, input, options) => {
         if (this.input.headless) {
           this.unattendedDenial = true
           return { behavior: 'deny', message: 'Scheduled tasks cannot request approval or user input' }
-        }
-        if (
-          this.browserLease &&
-          (name === `mcp__${LOCAL_AGENT_AUTOMATION_SERVER_NAME}__js` ||
-            name === `mcp__${LOCAL_AGENT_AUTOMATION_SERVER_NAME}__reset`)
-        ) {
-          return isHostBrowserControlAllowed(this.config)
-            ? { behavior: 'allow' as const, updatedInput: input }
-            : { behavior: 'deny' as const, message: 'Built-in browser control is disabled' }
         }
         if (name === 'AskUserQuestion') {
           const answer = await this.approve(options.toolUseID, name, input, options.signal)
@@ -305,8 +271,7 @@ export class LocalClaudeConnection extends ClaudeSdkConnection<LocalRuntimeConne
       }
     }
     if (launch.modelBinding?.settingsEnv) options.settings = { env: launch.modelBinding.settingsEnv }
-    const traceEnv = await this.prepareTraceEnv()
-    options.env = { ...options.env, ...traceEnv, CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1' }
+    options.env = { ...options.env, CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1' }
     const context = this.prepareContext(options.env, this.resumeToken, branchHead)
     if (this.resumeToken || context.bindingState === 'bound')
       options.resume = this.resumeToken ?? context.nativeThreadId ?? undefined
@@ -510,7 +475,7 @@ export class LocalClaudeConnection extends ClaudeSdkConnection<LocalRuntimeConne
 
   protected async disposeSettings() {
     this.abortController.abort()
-    await Promise.all([this.browserLease?.dispose(), this.releaseModelBinding()])
+    await this.releaseModelBinding()
   }
 
   private releaseModelBinding() {

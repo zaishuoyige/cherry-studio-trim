@@ -632,7 +632,6 @@ function AssistantSettingsCards({
     knowledge: t('library.config.dialogs.edit.knowledge_tab'),
     mcp: t('library.config.agent.section.tools.tab.mcp'),
     mcpServers: t('library.config.dialogs.edit.page.mcp'),
-    browser: t('settings.browser.title'),
     temperature: t('library.config.basic.temperature'),
     topP: t('library.config.basic.top_p'),
     maxTokens: t('library.config.basic.max_tokens'),
@@ -681,14 +680,6 @@ function AssistantSettingsCards({
             />
           </SettingsRow>
         ) : null}
-        <SettingsRow label={labels.browser} hint={t('library.config.dialogs.edit.browser_hint')}>
-          <Switch
-            size="sm"
-            aria-label={labels.browser}
-            checked={values.enableBrowser}
-            onCheckedChange={(checked) => set('enableBrowser', checked)}
-          />
-        </SettingsRow>
       </SettingsSection>
 
       <SettingsSection title={t('library.config.dialogs.edit.section.answers')}>

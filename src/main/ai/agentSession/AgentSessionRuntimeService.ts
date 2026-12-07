@@ -461,13 +461,7 @@ class AgentSessionRuntimeTerminalListener implements StreamListener {
 @Injectable('AgentSessionRuntimeService')
 @ServicePhase(Phase.WhenReady)
 // Process and prewarm owners must outlive this runtime's shutdown barriers.
-@DependsOn([
-  'ClaudeCodeProcessManager',
-  'ClaudeCodeWarmQueryManager',
-  'AutomationReplService',
-  'LocalAgentMcpBridgeService',
-  'RuntimeActivityService'
-])
+@DependsOn(['ClaudeCodeProcessManager', 'ClaudeCodeWarmQueryManager', 'RuntimeActivityService'])
 export class AgentSessionRuntimeService extends BaseService {
   private readonly forks = new AgentSessionForkOperations()
   private readonly interactiveLocalSessions = new Map<WindowId, string>()
@@ -3828,7 +3822,6 @@ export class AgentSessionRuntimeService extends BaseService {
       candidate.aliases.some((alias) => normalizeAgentSdkModelAlias(alias) === normalizedModel)
     )
     const modelId = frozenModel?.modelId ?? normalizedModel
-    const apiModelId = frozenModel?.apiModelId ?? normalizedModel
     const record = (entry.usageAttribution ??= new AgentSessionUsageAttribution()).capture(invocation.responseId)
     record({
       requestId: invocation.requestId,
@@ -3846,19 +3839,6 @@ export class AgentSessionRuntimeService extends BaseService {
       metrics: invocation.metrics,
       completedAt: Date.now()
     })
-
-    if (!invocation.usage) return
-    try {
-      application.get('AnalyticsService').trackTokenUsage({
-        provider: capture.providerId,
-        model: apiModelId,
-        input_tokens: invocation.usage.inputTokens,
-        output_tokens: invocation.usage.outputTokens,
-        source: 'agent'
-      })
-    } catch {
-      // Telemetry must never affect Agent runtime delivery.
-    }
   }
 
   private handleCompactionComplete(entry: AgentSessionRuntimeEntry, anchor?: AgentSessionCompactionAnchorData): void {

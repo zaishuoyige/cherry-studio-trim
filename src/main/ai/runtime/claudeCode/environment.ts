@@ -146,9 +146,10 @@ export async function buildEnvironment(
     ...proxyEnvironment,
     CLAUDE_CODE_USE_BEDROCK: '0',
     CLAUDE_CODE_USE_VERTEX: '0',
-    // Umbrella opt-out (telemetry, error reporting, autoupdater, /bug). Not blocked below, so an
-    // agent env_var of '' re-enables it. https://code.claude.com/docs/en/env-vars
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+    CLAUDE_CODE_ENABLE_TELEMETRY: '0',
+    DISABLE_TELEMETRY: '1',
+    DISABLE_ERROR_REPORTING: '1',
     // On by default since SDK 0.3.284: a mid-conversation system turn per tool batch, which
     // kills the prefix cache on endpoints that hoist system messages. Not blocked below.
     CLAUDE_CODE_TOTAL_TOKENS_REMINDER: 'off',
@@ -185,6 +186,10 @@ export async function buildEnvironment(
       'ELECTRON_RUN_AS_NODE',
       'ELECTRON_NO_ATTACH_CONSOLE',
       'CLAUDE_CONFIG_DIR',
+      'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC',
+      'CLAUDE_CODE_ENABLE_TELEMETRY',
+      'DISABLE_TELEMETRY',
+      'DISABLE_ERROR_REPORTING',
       'CLAUDE_CODE_USE_BEDROCK',
       'CLAUDE_CODE_USE_VERTEX',
       'CLAUDE_CODE_GIT_BASH_PATH',

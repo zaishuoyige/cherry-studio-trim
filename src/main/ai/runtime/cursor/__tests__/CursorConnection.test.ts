@@ -10,7 +10,6 @@ import { agentTable } from '@data/db/schemas/agent'
 import { agentSessionTable } from '@data/db/schemas/agentSession'
 import { agentWorkspaceTable } from '@data/db/schemas/agentWorkspace'
 
-import { acquireLocalAgentBrowserLease } from '../../../mcp/localAgentBrowserBridge'
 import { localLaunch } from '../../__tests__/fixtures/localLaunch'
 import { runtimeDriverRegistry } from '../../registry'
 import type { AgentRuntimeEvent, AgentRuntimeUserInput } from '../../types'
@@ -28,10 +27,6 @@ vi.mock(import('@cherrystudio/agent-runtime-cursor'), async (importOriginal) => 
   sendCursorTurn: vi.fn()
 }))
 
-vi.mock('../../../mcp/localAgentBrowserBridge', () => ({
-  acquireLocalAgentBrowserLease: vi.fn()
-}))
-
 function userInput(id: string, text = 'hello'): AgentRuntimeUserInput {
   return {
     message: {
@@ -44,7 +39,6 @@ function userInput(id: string, text = 'hello'): AgentRuntimeUserInput {
 }
 
 async function createCursorSession(nativeModel?: string) {
-  vi.mocked(acquireLocalAgentBrowserLease).mockResolvedValue(undefined)
   const agent: SDKAgent = {
     agentId: 'cursor-agent-1',
     model: nativeModel ? { id: nativeModel } : undefined,

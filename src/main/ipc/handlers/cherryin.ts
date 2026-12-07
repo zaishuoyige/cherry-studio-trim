@@ -1,18 +1,13 @@
-import { cherryInOAuthService } from '@main/services/oauth/CherryInOAuthService'
+import { IpcError } from '@shared/ipc/errors/IpcError'
 import type { cherryinRequestSchemas } from '@shared/ipc/schemas/cherryin'
 import type { IpcHandlersFor } from '@shared/ipc/types'
-import { SystemProviderIds } from '@shared/utils/systemProviderId'
 
-import { runOAuthSignIn } from './oauthSignIn'
+function unavailable(): never {
+  throw new IpcError('CHERRYIN_DISABLED', 'CherryIN is disabled')
+}
 
 export const cherryinHandlers: IpcHandlersFor<typeof cherryinRequestSchemas> = {
-  'cherryin.sign_in': async ({ requestId, oauthServer, apiHost }, ctx) => {
-    const { apiKeys } = await runOAuthSignIn(ctx.senderId, SystemProviderIds.cherryin, requestId, {
-      oauthServer,
-      apiHost
-    })
-    return { apiKeys }
-  },
-  'cherryin.get_balance': ({ apiHost }) => cherryInOAuthService.getBalance(apiHost),
-  'cherryin.logout': ({ apiHost }) => cherryInOAuthService.logout(apiHost)
+  'cherryin.sign_in': unavailable,
+  'cherryin.get_balance': unavailable,
+  'cherryin.logout': unavailable
 }

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import path from 'path'
 
 import { optimizer } from '@electron-toolkit/utils'
@@ -9,7 +8,7 @@ import { application } from '@application'
 import { loggerService } from '@logger'
 import { MCP_APP_PARTITION_PREFIX } from '@main/ai/mcp/mcpAppResource'
 import { installDevtoolsExtensions } from '@main/core/devtools'
-import { BaseService, DependsOn, Emitter, type Event, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
+import { BaseService, Emitter, type Event, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
 import { isLinux, isLinuxWayland, isMac, isWin } from '@main/core/platform'
 import { isAppRendererUrl } from '@main/core/security/validateSender'
 import { getTitleBarOverlay, syncTitleBarOverlayWithTheme } from '@main/core/window/titleBarOverlay'
@@ -18,7 +17,7 @@ import { isMiniAppPartition } from '@main/features/miniApp/runtime/partition'
 import { t } from '@main/i18n'
 import { openRequestPath } from '@main/services/file'
 import { fitMainWindowBounds, resolveMainWindowOptions } from '@main/services/mainWindowBounds'
-import { openTabInMainWindow, resetMainRendererTabAttachDelivery } from '@main/services/mainWindowNavigation'
+import { resetMainRendererTabAttachDelivery } from '@main/services/mainWindowNavigation'
 import {
   AgentDevPreviewRequestPolicy,
   AgentHtmlArtifactRequestPolicy,
@@ -29,7 +28,8 @@ import { isAllowedHtmlArtifactRequest } from '@main/utils/htmlArtifactRequest'
 import { getWindowsBackgroundMaterial, replaceDevtoolsFont } from '@main/utils/windowUtil'
 import { IpcChannel } from '@shared/IpcChannel'
 import type { MainWindowInitData } from '@shared/types/mainWindow'
-import { normalizeBrowserEntryUrl, normalizeBrowserUrl } from '@shared/utils/browserUrl'
+import { normalizeBrowserUrl } from '@shared/utils/browserUrl'
+import { isCherryHostedUrl } from '@shared/utils/cherryHostedUrl'
 import { resolveSafeExternalUrl } from '@shared/utils/externalUrlSafety'
 import { HTML_ARTIFACT_PREVIEW_DATA_URL_PREFIX, HTML_ARTIFACT_PREVIEW_PARTITION } from '@shared/utils/htmlArtifact'
 import { getWebviewPartition, getWebviewSecurityProfile, WebviewSecurityProfile } from '@shared/utils/webviewSecurity'
@@ -48,7 +48,6 @@ const MAIN_TITLE_BAR_HEIGHT = 44
 
 @Injectable('MainWindowService')
 @ServicePhase(Phase.WhenReady)
-@DependsOn(['DesktopRegionService'])
 export class MainWindowService extends BaseService {
   private readonly _onMainWindowCreated: Emitter<BrowserWindow>
   public readonly onMainWindowCreated: Event<BrowserWindow>
@@ -69,7 +68,6 @@ export class MainWindowService extends BaseService {
    * window. Runtime rebuilds (showMainWindow with init data) always show.
    */
   private suppressInitialLaunchShow = false
-  private architectureWarningShown = false
 
   constructor() {
     super()
@@ -530,35 +528,7 @@ export class MainWindowService extends BaseService {
     })
   }
 
-  private async showArchitectureWarning(mainWindow: BrowserWindow) {
-    if (!isMac || !app.runningUnderARM64Translation || this.architectureWarningShown) return
-    this.architectureWarningShown = true
-
-    const { response } = await dialog.showMessageBox(mainWindow, {
-      type: 'warning',
-      message: t('dialog.architecture_mismatch.title'),
-      detail: t('dialog.architecture_mismatch.detail'),
-      buttons: [t('dialog.architecture_mismatch.download'), t('dialog.architecture_mismatch.later')],
-      defaultId: 0,
-      cancelId: 1,
-      noLink: true
-    })
-    if (response === 0) {
-      await shell.openExternal(
-        application.get('DesktopRegionService').getEdition() === 'cn'
-          ? 'https://cherryai.com.cn/download'
-          : 'https://cherryai.com/download'
-      )
-    }
-  }
-
   private setupWindowEvents(mainWindow: BrowserWindow) {
-    mainWindow.once('show', () => {
-      void this.showArchitectureWarning(mainWindow).catch((error) => {
-        logger.error('Failed to show architecture warning or open download page', error)
-      })
-    })
-
     mainWindow.once('ready-to-show', () => {
       const preferenceService = application.get('PreferenceService')
       mainWindow.webContents.setZoomFactor(preferenceService.get('app.zoom_factor'))
@@ -604,21 +574,14 @@ export class MainWindowService extends BaseService {
     }
   }
 
-  async openWebsite(url: string, external = false, options?: Electron.OpenExternalOptions): Promise<void> {
+  async openWebsite(url: string, _external = false, options?: Electron.OpenExternalOptions): Promise<void> {
+    if (isCherryHostedUrl(url)) return
     const resolved = resolveSafeExternalUrl(url)
     if (!resolved) {
       logger.warn('Blocked website URL with an unsupported scheme')
       return
     }
     const { url: destination, protocol, requiresConfirmation } = resolved
-    if (
-      !external &&
-      ['http:', 'https:'].includes(protocol) &&
-      application.get('PreferenceService').get('app.browser.open_links_in_browser')
-    ) {
-      this.openBrowserTab(url)
-      return
-    }
     if (requiresConfirmation) {
       const { response } = await dialog.showMessageBox({
         type: 'warning',
@@ -635,16 +598,6 @@ export class MainWindowService extends BaseService {
       }
     }
     await shell.openExternal(destination, options)
-  }
-
-  openBrowserTab(url: string): void {
-    const normalized = normalizeBrowserEntryUrl(url)
-    openTabInMainWindow({
-      id: randomUUID(),
-      type: 'route',
-      url: `/app/browser?${new URLSearchParams({ url: normalized })}`,
-      title: new URL(normalized).hostname
-    })
   }
 
   private setupExternalWebsiteHandlers(window: BrowserWindow) {

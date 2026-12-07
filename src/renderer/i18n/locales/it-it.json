@@ -846,7 +846,6 @@
   "chat.default.name": "Assistente Cherry",
   "chat.default.topic.name": "Conversazione predefinita",
   "chat.home.welcome_title": "Di cosa parliamo oggi?",
-  "chat.input.ai_disclaimer": "Contenuto generato dall'IA, solo a scopo informativo",
   "chat.input.cancel_editing": "Annulla modifica",
   "chat.input.clear.content": "Vuoi cancellare tutti i messaggi della conversazione attuale?",
   "chat.input.clear.title": "Cancellare tutti i messaggi?",

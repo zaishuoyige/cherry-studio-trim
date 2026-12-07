@@ -217,7 +217,11 @@ import { HTML_ARTIFACT_PREVIEW_DATA_URL_PREFIX, HTML_ARTIFACT_PREVIEW_PARTITION 
 import { getWebviewPartition, WebviewSecurityProfile } from '@shared/utils/webviewSecurity'
 
 import { contextMenu } from '../ContextMenu'
-import { markMainRendererReadyForTabAttach, resetMainRendererTabAttachDelivery } from '../mainWindowNavigation'
+import {
+  markMainRendererReadyForTabAttach,
+  openTabInMainWindow,
+  resetMainRendererTabAttachDelivery
+} from '../mainWindowNavigation'
 import { MainWindowService } from '../MainWindowService'
 
 interface MockBrowserWindow extends EventEmitter {
@@ -509,28 +513,28 @@ describe('MainWindowService', () => {
       ipc.send.mockClear()
       emit('did-start-loading')
       emit('did-start-navigation', {}, 'https://child.test/', false, false)
-      svc.openBrowserTab('https://first.test/')
+      openTabInMainWindow({ id: 'first', type: 'route', url: '/app/chat?topicId=first', title: 'first' })
       expect(ipc.send).toHaveBeenCalledWith(
         'main-ready-test',
         'tab.attached',
         expect.objectContaining({
-          url: '/app/browser?url=https%3A%2F%2Ffirst.test%2F'
+          url: '/app/chat?topicId=first'
         })
       )
       ipc.send.mockClear()
       emit('did-start-navigation', {}, 'http://localhost:5173/#route', true, true)
-      svc.openBrowserTab('https://second.test/')
+      openTabInMainWindow({ id: 'second', type: 'route', url: '/app/chat?topicId=second', title: 'second' })
       expect(ipc.send).toHaveBeenCalledOnce()
       ipc.send.mockClear()
       emit('did-start-navigation', {}, 'http://localhost:5173/', false, true)
-      svc.openBrowserTab('https://queued.test/')
+      openTabInMainWindow({ id: 'queued', type: 'route', url: '/app/chat?topicId=queued', title: 'queued' })
       expect(ipc.send).not.toHaveBeenCalled()
       markMainRendererReadyForTabAttach('main-ready-test')
       expect(ipc.send).toHaveBeenCalledWith(
         'main-ready-test',
         'tab.attached',
         expect.objectContaining({
-          url: '/app/browser?url=https%3A%2F%2Fqueued.test%2F'
+          url: '/app/chat?topicId=queued'
         })
       )
     } finally {
@@ -610,7 +614,7 @@ describe('MainWindowService', () => {
     afterEach(() => {
       delete prefValues['app.browser.open_links_in_browser']
     })
-    it('routes other windows through the website preference and stops routing on close', async () => {
+    it('opens external links from other windows and stops routing on close', async () => {
       await (svc as any).onInit()
       const created = windowManagerMock.onWindowCreated.mock.calls[0][0]
       created({ type: WindowType.SubWindow, window: win })
@@ -627,14 +631,8 @@ describe('MainWindowService', () => {
 
       prefValues['app.browser.open_links_in_browser'] = true
       navigate({}, 'https://internal.test/')
-      const navigation = createMockApplication().get('MainWindowService') as MainWindowService
-      expect(navigation.showMainWindow).toHaveBeenCalledWith(
-        expect.objectContaining({
-          kind: 'tab-attach',
-          tab: expect.objectContaining({ url: '/app/browser?url=https%3A%2F%2Finternal.test%2F' })
-        })
-      )
-      expect(shell.openExternal).not.toHaveBeenCalled()
+      expect(shell.openExternal).toHaveBeenCalledWith('https://internal.test/', undefined)
+      vi.mocked(shell.openExternal).mockClear()
       win.emit('closed')
       const closedPopup = win.webContents.setWindowOpenHandler.mock.calls.at(-1)![0]
       expect(closedPopup({ url: 'https://after-close.test/' })).toEqual({ action: 'deny' })
@@ -651,23 +649,6 @@ describe('MainWindowService', () => {
       expect(shell.openExternal).not.toHaveBeenCalled()
     })
 
-    it('opens an encoded shared-browser route when enabled, even with Agent control off', async () => {
-      prefValues['app.browser.open_links_in_browser'] = true
-      const url = 'http://192.168.1.2:8080/page?q=a&lang=zh#part'
-      await svc.openWebsite(url)
-      const navigation = createMockApplication().get('MainWindowService') as MainWindowService
-      expect(navigation.showMainWindow).toHaveBeenCalledWith(
-        expect.objectContaining({
-          kind: 'tab-attach',
-          tab: expect.objectContaining({
-            type: 'route',
-            title: '192.168.1.2',
-            url: `/app/browser?${new URLSearchParams({ url })}`
-          })
-        })
-      )
-      expect(shell.openExternal).not.toHaveBeenCalled()
-    })
     it('preserves explicit external opening and non-website schemes', async () => {
       prefValues['app.browser.open_links_in_browser'] = true
       await svc.openWebsite('https://example.com', true)
@@ -677,35 +658,6 @@ describe('MainWindowService', () => {
         ['https://example.com', undefined],
         ['mailto:test@example.com', undefined]
       ])
-    })
-    it('keeps explicit browser-tab navigation internal regardless of the global website preference', () => {
-      prefValues['app.browser.open_links_in_browser'] = false
-      const url = 'https://www.bilibili.com/video/BV1Satr6zETw/?p=2#part'
-      svc.openBrowserTab(url)
-      const navigation = createMockApplication().get('MainWindowService') as MainWindowService
-      expect(navigation.showMainWindow).toHaveBeenCalledWith(
-        expect.objectContaining({
-          kind: 'tab-attach',
-          tab: expect.objectContaining({ url: `/app/browser?${new URLSearchParams({ url })}` })
-        })
-      )
-      expect(shell.openExternal).not.toHaveBeenCalled()
-      vi.mocked(navigation.showMainWindow).mockClear()
-      for (const invalid of ['javascript:alert(1)', 'https://user:pass@example.com'])
-        expect(() => svc.openBrowserTab(invalid)).toThrow('Unsupported browser URL')
-      expect(navigation.showMainWindow).not.toHaveBeenCalled()
-    })
-    it('opens an explicit local HTML URL in a browser tab', () => {
-      const url = 'file:///tmp/local%20page.html'
-      svc.openBrowserTab(url)
-      const navigation = createMockApplication().get('MainWindowService') as MainWindowService
-      expect(navigation.showMainWindow).toHaveBeenCalledWith(
-        expect.objectContaining({
-          kind: 'tab-attach',
-          tab: expect.objectContaining({ url: `/app/browser?${new URLSearchParams({ url })}` })
-        })
-      )
-      expect(shell.openExternal).not.toHaveBeenCalled()
     })
     it('uses the system browser by default', async () => {
       await svc.openWebsite('https://example.com')

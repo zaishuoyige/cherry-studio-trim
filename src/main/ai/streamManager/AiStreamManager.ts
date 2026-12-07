@@ -6,7 +6,6 @@ import { omit } from 'es-toolkit'
 
 import { application } from '@application'
 import { cloneObservationValue } from '@cherrystudio/agent-runtime'
-import type { TokenUsageSource } from '@cherrystudio/analytics-client'
 import { loggerService } from '@logger'
 import { CHAT_STREAM_IDLE_TIMEOUT_MS } from '@main/ai/constants'
 import { logAiFailure } from '@main/ai/errorReporting'
@@ -139,7 +138,6 @@ type ManagedAiStreamRequest = AiStreamRequest & {
   requestOptions?: AsInProcess<AiStreamRequest>['requestOptions']
   taskIds?: readonly string[]
   usageContext?: InProcessUsageContext
-  tokenUsageSource?: TokenUsageSource
   resolvedModel?: AsInProcess<AiStreamRequest>['resolvedModel']
 }
 
@@ -1086,8 +1084,6 @@ export class AiStreamManager extends BaseService {
     idleTimeoutMs?: number
     /** In-process agent correlation for gateway-owned provider-request records. */
     usageContext?: InProcessUsageContext
-    /** Trusted in-process classification for remote token analytics. */
-    tokenUsageSource?: TokenUsageSource
     source?: SourceSnapshot | null
     /** Per-request retry limit; `0` also disables model fallback. */
     maxRetries?: number
@@ -1118,7 +1114,6 @@ export class AiStreamManager extends BaseService {
       serviceTier: input.serviceTier,
       fastMode: input.fastMode,
       ...(input.usageContext ? { usageContext: input.usageContext } : {}),
-      ...(input.tokenUsageSource ? { tokenUsageSource: input.tokenUsageSource } : {}),
       source: input.source,
       ...(input.idleTimeoutMs !== undefined || input.maxRetries !== undefined || input.onModelTransportFailure
         ? {

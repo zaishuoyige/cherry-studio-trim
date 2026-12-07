@@ -6,6 +6,7 @@ import parseRange from 'range-parser'
 import { loggerService } from '@logger'
 import { BaseService, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
 import { isAppRendererUrl } from '@main/core/security/validateSender'
+import { isCherryHostedUrl } from '@shared/utils/cherryHostedUrl'
 
 import { CHERRY_MEDIA_SCHEME, MEDIA_KINDS, type MediaEntry, type MediaKind } from './types'
 
@@ -35,9 +36,13 @@ export class MediaProtocolService extends BaseService {
     // `protocol.handle` requires an app-ready process, hence Phase.WhenReady.
     protocol.handle(CHERRY_MEDIA_SCHEME, (request) => this.handleRequest(request))
     session.defaultSession.webRequest.onBeforeRequest(
-      { urls: [`${CHERRY_MEDIA_SCHEME}://*/*`] },
+      { urls: ['<all_urls>', `${CHERRY_MEDIA_SCHEME}://*/*`] },
       (details, callback) => {
         const url = new URL(details.url)
+        if (url.protocol !== `${CHERRY_MEDIA_SCHEME}:`) {
+          callback({ cancel: isCherryHostedUrl(url) })
+          return
+        }
         const entry = this.stores.get(url.hostname as MediaKind)?.get(url.pathname.slice(1))
         const access = entry?.access
         const isToolResult = url.hostname === 'tool-result'

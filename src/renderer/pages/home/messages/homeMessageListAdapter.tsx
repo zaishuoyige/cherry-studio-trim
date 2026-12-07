@@ -793,10 +793,6 @@ export function useHomeMessageListProviderValue({
           multiple={false}
           value={currentMentionModel}
           filter={mentionModelFilter}
-          offerFilter={(offer) =>
-            !messageParts.some((part) => part.type === 'file' && part.mediaType?.startsWith('image/')) ||
-            Boolean(offer.capabilities?.includes('image-recognition'))
-          }
           onSelect={onSelectMentionModel}
           trigger={trigger}
           onOpenChange={onOpenChange}

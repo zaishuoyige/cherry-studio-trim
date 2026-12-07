@@ -71,7 +71,7 @@ export function DoctorDialog({
   const controller = useDoctorController({
     subject: { kind: 'global' },
     initialDescription,
-    initialPanel,
+    initialPanel: initialPanel === 'report' ? 'export' : initialPanel,
     initialRunTier,
     onNavigate: navigate
   })

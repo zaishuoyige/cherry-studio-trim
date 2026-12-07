@@ -1,4 +1,4 @@
-﻿import { Plus, RefreshCw, Settings2, X } from 'lucide-react'
+﻿import { Plus, RefreshCw, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -17,7 +17,6 @@ import {
 import { usePreference } from '@data/hooks/usePreference'
 import { useExitPresence } from '@renderer/hooks/useExitPresence'
 import { ipcApi } from '@renderer/ipc'
-import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
 import { toast } from '@renderer/services/toast'
 import { IpcError } from '@shared/ipc/errors/IpcError'
 import { skillErrorCodes } from '@shared/ipc/errors/skill'
@@ -125,10 +124,6 @@ export function SkillSubscriptionBar({
           </Button>
         </>
       ) : null}
-      <Button size="sm" variant="ghost" className="shrink-0" onClick={() => openSettingsTab('/settings/skills')}>
-        <Settings2 className="size-4" />
-        {t('plugins.manage_skills')}
-      </Button>
       {addDialog.isPresent ? (
         <AddSubscriptionDialog
           open={active && adding}

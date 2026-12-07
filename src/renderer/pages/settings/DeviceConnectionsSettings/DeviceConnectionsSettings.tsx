@@ -44,8 +44,6 @@ import { toast } from '@renderer/services/toast'
 import { cn } from '@renderer/utils/style'
 import type { OutputFor } from '@shared/ipc/types'
 
-import { MobileAppDownload } from './MobileAppDownload'
-import { MobileAppShowcase } from './MobileAppShowcase'
 import { RemoteEndpointSettings } from './RemoteEndpointSettings'
 
 const ENDPOINT_PREFERENCE_OPTIONS = { optimistic: false }
@@ -317,7 +315,6 @@ const DeviceConnectionsSettings: FC = () => {
           <div className="flex min-w-0 items-center justify-center py-8">
             <div className="w-full max-w-sm space-y-8 text-center">
               <p className="text-muted-foreground text-sm leading-6">{t('deviceConnections.downloadMobileHint')}</p>
-              <MobileAppDownload />
               <Button className="w-full" onClick={() => setStep('connect')}>
                 {t('deviceConnections.guide.continue')}
                 <ArrowRight className="size-4 rtl:rotate-180" />
@@ -366,7 +363,6 @@ const DeviceConnectionsSettings: FC = () => {
                                   {t('deviceConnections.downloadMobileHint')}
                                 </DialogDescription>
                               </DialogHeader>
-                              <MobileAppDownload />
                             </DialogContent>
                           </Dialog>
                         )}
@@ -607,7 +603,6 @@ const DeviceConnectionsSettings: FC = () => {
             )}
           </div>
         )}
-        <MobileAppShowcase />
       </div>
     </SettingsContentColumn>
   )

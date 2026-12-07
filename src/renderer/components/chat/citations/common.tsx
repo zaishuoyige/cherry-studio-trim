@@ -3,7 +3,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useTemporaryValue } from '@renderer/hooks/useTemporaryValue'
-import { openRoute } from '@renderer/services/mainWindowNavigation'
+import { openExternalWebsite } from '@renderer/services/website'
 import type { Citation } from '@renderer/types/message'
 import { clampSurrogateBoundary } from '@shared/utils/text'
 import { isHttpUrl } from '@shared/utils/url'
@@ -41,7 +41,7 @@ export const handleLinkClick = (
   if (isHttpUrl(url)) {
     event.preventDefault()
     if (event.button === 0 && actions?.openBrowserUrl) actions.openBrowserUrl(url)
-    else openRoute('/app/browser', { url })
+    else void openExternalWebsite(url)
     return
   }
 

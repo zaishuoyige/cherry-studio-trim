@@ -22,8 +22,7 @@ const NotificationSettings: FC = () => {
   const { t } = useTranslation()
   const categoryLabels = {
     system: t('notification.center.system'),
-    usage: t('notification.center.usage'),
-    official: t('notification.center.official')
+    usage: t('notification.center.usage')
   }
   const { theme } = useTheme()
 
@@ -31,11 +30,9 @@ const NotificationSettings: FC = () => {
     assistant: 'app.notification.assistant.enabled',
     backup: 'app.notification.backup.enabled',
     knowledge: 'app.notification.knowledge.enabled',
-    update: 'app.notification.update.enabled',
     'mini-app': 'app.notification.mini_app.enabled',
     system: 'app.notification.center.system.enabled',
     usage: 'app.notification.center.usage.enabled',
-    official: 'app.notification.center.official.enabled',
     usagePopups: 'app.notification.usage.os.enabled',
     completionSound: 'app.notification.completion_sound.enabled',
     budget: 'app.notification.daily_budget.tokens',
@@ -57,7 +54,7 @@ const NotificationSettings: FC = () => {
       <SettingGroup theme={theme}>
         <SettingTitle>{t('settings.notification.center')}</SettingTitle>
         <SettingDivider />
-        {(['system', 'usage', 'official'] as const).map((category) => (
+        {(['system', 'usage'] as const).map((category) => (
           <Fragment key={category}>
             <SettingRow id={`setting-notifications-${category}-center`} className="scroll-mt-6">
               <SettingRowTitle>{categoryLabels[category]}</SettingRowTitle>
@@ -178,15 +175,6 @@ const NotificationSettings: FC = () => {
             aria-label={t('settings.notification.usage_popups')}
             checked={notificationSettings.usagePopups}
             onCheckedChange={(value) => void saveSettings({ usagePopups: value })}
-          />
-        </SettingRow>
-        <SettingDivider />
-        <SettingRow id="setting-notifications-update-notification" className="scroll-mt-6">
-          <SettingRowTitle>{t('settings.notification.update')}</SettingRowTitle>
-          <Switch
-            aria-label={t('settings.notification.update')}
-            checked={notificationSettings.update}
-            onCheckedChange={(v) => handleNotificationChange('update', v)}
           />
         </SettingRow>
         <SettingDivider />

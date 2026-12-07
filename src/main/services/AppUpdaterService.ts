@@ -16,7 +16,7 @@ import { isWin } from '@main/core/platform'
 import { WindowType } from '@main/core/window/types'
 import { getAppLanguage, t } from '@main/i18n'
 import { regionService } from '@main/services/RegionService'
-import { generateUserAgent, getClientId } from '@main/utils/systemInfo'
+import { generateUserAgent } from '@main/utils/systemInfo'
 import type { RetryPolicy } from '@shared/data/api/schemas/jobs'
 import { UpgradeChannel } from '@shared/data/preference/preferenceTypes'
 import { IpcError, IpcErrorCode } from '@shared/ipc/errors/IpcError'
@@ -86,7 +86,6 @@ function getUpdateHeaders(region: ReleaseRegion) {
   return {
     'User-Agent': generateUserAgent(),
     'Cache-Control': 'no-cache',
-    'Client-Id': getClientId(),
     'App-Name': APP_NAME,
     'App-Version': `v${app.getVersion()}`,
     OS: process.platform,
@@ -439,8 +438,6 @@ export class AppUpdaterService extends BaseService {
    * broadcast (see `registerAutoUpdaterListeners`), not the return value.
    */
   private async performUpdateCheck() {
-    void application.get('AnalyticsService').trackAppUpdate()
-
     if (this.isPortable()) {
       return {
         currentVersion: app.getVersion(),

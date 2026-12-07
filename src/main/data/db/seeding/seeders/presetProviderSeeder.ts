@@ -10,12 +10,14 @@ import { generateOrderKeySequenceBetween } from '@data/services/utils/orderKey'
 import { resolveRegistryPaths } from '@data/services/utils/registryDataPaths'
 import { describeRegistryLoadFailure } from '@data/services/utils/registryLoadFailure'
 import { loggerService } from '@logger'
+import { isManagedCherryProviderId } from '@shared/data/presets/cherryai'
 import type { AuthConfig } from '@shared/data/types/provider'
+import { SystemProviderIds } from '@shared/utils/systemProviderId'
 
 import type { DbType, ISeeder } from '../../types'
 
 const logger = loggerService.withContext('PresetProviderSeeder')
-const SEEDER_REVISION = 1
+const SEEDER_REVISION = 2
 const LEGACY_INVALID_ORDER_KEY = 'zz'
 
 /**
@@ -85,7 +87,14 @@ export class PresetProviderSeeder implements ISeeder {
       throw new Error('PresetProviderSeeder: failed to load registry providers', { cause: error })
     }
 
-    const rows = rawProviders.map(toDbRow)
+    const rows = rawProviders
+      .filter(
+        ({ id, presetProviderId }) =>
+          !isManagedCherryProviderId(id) &&
+          id !== SystemProviderIds.cherryin &&
+          presetProviderId !== SystemProviderIds.cherryin
+      )
+      .map(toDbRow)
 
     db.transaction((tx) => {
       const invalidProviders = tx

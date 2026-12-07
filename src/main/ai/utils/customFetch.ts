@@ -1,6 +1,7 @@
 import type { FetchFunction } from '@ai-sdk/provider-utils'
 import { net, session } from 'electron'
 
+import { isCherryHostedUrl } from '@shared/utils/cherryHostedUrl'
 import { classifyErrorCategory } from '@shared/utils/errorCategory'
 
 /** A transport failure identified at Electron's provider network boundary. */
@@ -31,22 +32,6 @@ const PROVIDER_USER_AGENT_HEADER = 'x-cherry-studio-user-agent'
 const MAX_REDIRECTS = 20
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 const SENSITIVE_REDIRECT_HEADERS = new Set(['authorization', 'cookie', 'cookie2', 'proxy-authorization'])
-
-/**
- * Symbol-keyed slot carried on a `RequestInit` between the HTTP-trace wrapper
- * (`createHttpTraceFetch`) and this innermost fetch. Provider fetch wrappers
- * rewrite the body (DashScope web_extractor, Ark include-stripping, Codex/Grok
- * body coercion) between the two, so the trace would otherwise record the
- * pre-transform request. `customFetch` writes the final on-wire body here; the
- * trace reads it back and overwrites its `inputs` attribute.
- */
-export const HTTP_TRACE_FINAL_BODY_SLOT: unique symbol = Symbol('httpTrace.finalBody')
-
-/** Slot value stored under {@link HTTP_TRACE_FINAL_BODY_SLOT}. */
-export interface HttpTraceFinalBodySlot {
-  /** The body this request actually sent. */
-  body?: BodyInit | null
-}
 
 /**
  * Resolve the effective `User-Agent` from a {@link HeadersInit} with
@@ -151,22 +136,16 @@ async function fetchFollowingRedirects(
  * session-proxy handling (PAC, SOCKS, proxy auth).
  *
  * Shaped as the AI SDK {@link FetchFunction} (`typeof globalThis.fetch`) so it
- * composes as the innermost layer: higher-level wrappers (HTTP trace, provider
- * request signing) take an inner `FetchFunction` and delegate the actual network
- * call to this one.
+ * composes as the innermost layer for provider-specific request wrappers.
  */
 export const customFetch: FetchFunction = (input: RequestInfo | URL, init?: RequestInit) => {
   // `net.fetch` accepts only `string | Request`; FetchFunction may hand us a URL.
   const target = input instanceof URL ? input.href : input
 
-  // Record the final on-wire body for the HTTP-trace layer (see
-  // HTTP_TRACE_FINAL_BODY_SLOT). Innermost means the body here is the one really
-  // sent — after every provider transform — so the trace can correct its span.
-  const finalBodySlot = (init as { [HTTP_TRACE_FINAL_BODY_SLOT]?: HttpTraceFinalBodySlot } | undefined)?.[
-    HTTP_TRACE_FINAL_BODY_SLOT
-  ]
   const sendRequest = async (requestTarget: string | Request, requestInit?: RequestInit) => {
-    if (finalBodySlot) finalBodySlot.body = requestInit?.body ?? null
+    if (isCherryHostedUrl(typeof requestTarget === 'string' ? requestTarget : requestTarget.url)) {
+      throw new Error('Cherry-hosted services are disabled')
+    }
     try {
       return await net.fetch(requestTarget, requestInit)
     } catch (error) {

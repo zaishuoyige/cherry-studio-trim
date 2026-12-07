@@ -12,10 +12,11 @@ import { OAuthSignInCancelledError } from '../../errors'
 import { LoopbackCallbackTransport } from '../LoopbackCallbackTransport'
 import { OAuthRuntimeService } from '../OAuthRuntimeService'
 import type * as ProviderDefinitions from '../providerDefinitions'
+import { cherryInOAuthProvider } from '../providers/cherryin'
 
 vi.mock('../providerDefinitions', async (importOriginal) => {
   const actual = await importOriginal<typeof ProviderDefinitions>()
-  const cherryin = actual.oauthProviderDefinitions.cherryin
+  const cherryin = cherryInOAuthProvider
   return {
     ...actual,
     oauthProviderDefinitions: {

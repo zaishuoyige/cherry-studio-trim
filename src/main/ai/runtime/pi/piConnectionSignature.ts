@@ -82,7 +82,7 @@ export async function capturePiConnectionSnapshot(
   const provider = providerService.getByProviderId(parsed.providerId)
   const model = modelService.getByKey(parsed.providerId, parsed.modelId)
   const linkedChannel = resolveLinkedNotifyChannel(sessionId, agent.id)
-  const { enabledSkills, workspaceSkillPaths } = await listPiSessionSkillSources(agent, session, linkedChannel !== null)
+  const { enabledSkills, workspaceSkillPaths } = await listPiSessionSkillSources(agent, session)
   const mcpServerSnapshots = new Map<string, ReturnType<typeof mcpServerService.findByIdOrName>>()
   const mcpServers = (agent.mcps ?? []).map((idOrName) => {
     const server = mcpServerService.findByIdOrName(idOrName)

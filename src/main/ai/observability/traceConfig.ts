@@ -9,7 +9,6 @@ export interface TraceConfig extends TelemetryConfig {
   maxAttributesPerSpan?: number
 }
 
-/** Mutated in place by {@link NodeTracer.init}; readers pick up the tracer name set at boot. */
 export const defaultConfig: TelemetryConfig = {
   serviceName: 'default',
   headers: {},

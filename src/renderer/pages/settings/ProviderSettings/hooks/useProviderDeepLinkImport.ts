@@ -126,7 +126,7 @@ export function useProviderDeepLinkImport(
     try {
       const parsed = ImportedProviderSearchDataSchema.safeParse(JSON.parse(searchAddProviderData))
 
-      if (!parsed.success) {
+      if (!parsed.success || parsed.data.id.toLowerCase() === 'cherryin') {
         toast.error(t('settings.models.provider_key_add_failed_by_invalid_data'))
         void navigate({ to: '/settings/provider' })
         return

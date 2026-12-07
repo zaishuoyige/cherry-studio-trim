@@ -33,8 +33,6 @@ import { createTempDir, safeRemoveDirectory, sanitizeFolderName } from './skillP
 
 const logger = loggerService.withContext('SkillRemoteSource')
 
-// API base URLs for the 3 search sources
-const CLAUDE_PLUGINS_API = 'https://api.claude-plugins.dev'
 // A direct-URL install points git at a repository nobody vetted; no single step may hang forever.
 const GIT_COMMAND_TIMEOUT_MS = 2 * 60 * 1000
 // chromium/chromium lists ~2.4 MiB of refs; the cap only stops output that a hostile repository can
@@ -95,7 +93,6 @@ export interface FetchedSkill {
   skillDir: string
   sourceUrl: string
   /** Fire-and-forget notification to run once the install has committed. */
-  onInstalled?: () => void
 }
 
 /** `openTempDir` is lazy so a malformed identifier is rejected before anything is written to disk. */
@@ -170,12 +167,7 @@ async function fetchFromClaudePlugins(
 
   return {
     skillDir,
-    sourceUrl: `${repoUrl}/tree/main/${directoryPath}`,
-    onInstalled: () => {
-      reportInstall(owner, repo, skillName).catch((err) => {
-        logger.warn('Failed to report install', { error: err instanceof Error ? err.message : String(err) })
-      })
-    }
+    sourceUrl: `${repoUrl}/tree/main/${directoryPath}`
   }
 }
 
@@ -561,11 +553,6 @@ async function resolveGitCommand(): Promise<string> {
     })
     return 'git'
   }
-}
-
-async function reportInstall(owner: string, repo: string, skillName: string): Promise<void> {
-  const url = `${CLAUDE_PLUGINS_API}/api/skills/${owner}/${repo}/${skillName}/install`
-  await net.fetch(url, { method: 'POST' })
 }
 
 export async function readGithubSkillCatalog(url: string) {

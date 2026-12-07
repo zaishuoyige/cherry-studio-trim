@@ -1,34 +1,13 @@
-import { app, type BrowserWindow, dialog, session, webContents } from 'electron'
-
-import { application } from '@application'
-import { assistantDataService } from '@data/services/AssistantService'
-import { browserHistoryService } from '@data/services/BrowserHistoryService'
-import { topicService } from '@data/services/TopicService'
 import { loggerService } from '@logger'
-import { BaseService, DependsOn, Injectable, LifecycleState, Phase, ServicePhase } from '@main/core/lifecycle'
-import { sanitizeRemoteUrl } from '@main/utils/remoteUrlSafety'
-import { isDataApiNotFoundError } from '@shared/data/api/errors'
-import type { BrowserImportOptions, BrowserImportResult } from '@shared/ipc/schemas/browserImport'
-import { getWebviewPartition, WebviewSecurityProfile } from '@shared/utils/webviewSecurity'
+import { BaseService, Injectable, LifecycleState, Phase, ServicePhase } from '@main/core/lifecycle'
 
-import { AgentBrowserRegistry } from './AgentBrowserRegistry'
-import { BrowserControlSession } from './BrowserControlSession'
-import { captureBrowserFavicon, clearBrowserFavicons } from './browserFavicons'
-import { BrowserGuestRegistry, type BrowserGuestTarget } from './BrowserGuestRegistry'
 import type { SessionOwnership } from './browserUse'
-import { listBrowserProfiles } from './import/browserProfiles'
-import { emptyImportResult, importBrowserData } from './import/importBrowserData'
-import { AgentBrowserController } from './mcp/AgentBrowserController'
-import { BrowserServer } from './mcp/server'
-import { SessionBrowserController } from './mcp/SessionBrowserController'
 import { BrowserSessionError } from './session/BrowserSessionError'
 import { GuestSession } from './session/GuestSession'
-import { trackBrowserHistory } from './trackBrowserHistory'
 
 const logger = loggerService.withContext('BrowserSessionService')
 const MAX_GUESTS_PER_OWNER = 4
 const MAX_GUESTS_GLOBAL = 8
-const TEMPORARY_IDLE_MS = 5 * 60_000
 
 interface SessionEntry {
   session: GuestSession
@@ -40,216 +19,9 @@ interface SessionEntry {
 
 @Injectable('BrowserSessionService')
 @ServicePhase(Phase.WhenReady)
-@DependsOn(['WindowManager', 'ConversationNavigationService'])
 export class BrowserSessionService extends BaseService {
   private readonly guestCleanup = new Map<number, Promise<void>>()
-  private readonly shutdown = new AbortController()
-  private dataOperation?: Promise<unknown>
-  private readonly faviconTasks = new Set<Promise<void>>()
-  private faviconCapture = new AbortController()
-  private readonly guestClaims = new Map<Electron.WebContents, BrowserGuestTarget>()
-  readonly agentBrowser = new AgentBrowserRegistry(this.guestClaims)
-  readonly topicBrowser = new BrowserGuestRegistry(
-    (id) => topicService.getById(id).assistantId ?? '',
-    'topic',
-    this.guestClaims
-  )
-  private readonly agentServers = new Set<BrowserControlSession>()
-  private readonly servers = new Set<BrowserServer | BrowserControlSession>()
   private readonly sessions = new Map<number, SessionEntry>()
-
-  protected onInit(): void {
-    const guests = new Map<Electron.WebContents, () => void>()
-    const ordinary = session.fromPartition(getWebviewPartition(WebviewSecurityProfile.AgentBrowser))
-    const profiles = [
-      ordinary,
-      session.fromPartition(getWebviewPartition(WebviewSecurityProfile.AgentDevPreview)),
-      session.fromPartition(getWebviewPartition(WebviewSecurityProfile.AgentHtmlArtifact))
-    ]
-    const track = (_event: Electron.Event | undefined, guest: Electron.WebContents) => {
-      if (
-        guest.isDestroyed() ||
-        guest.getType() !== 'webview' ||
-        !profiles.includes(guest.session) ||
-        guests.has(guest)
-      )
-        return
-      guest.setWindowOpenHandler((details) => {
-        if (
-          !this.agentBrowser.handlePopup(guest, details) &&
-          !this.topicBrowser.handlePopup(guest, details) &&
-          guest.session === ordinary &&
-          !details.postBody
-        ) {
-          try {
-            application.get('MainWindowService').openBrowserTab(sanitizeRemoteUrl(details.url, undefined, true))
-          } catch (error) {
-            logger.warn('Blocked unsupported browser popup', { error })
-          }
-        }
-        return { action: 'deny' }
-      })
-      const release =
-        guest.session === ordinary
-          ? trackBrowserHistory(guest, true, (url, candidates, signal) => {
-              if (this.faviconCapture.signal.aborted) return
-              const task = captureBrowserFavicon(
-                guest,
-                url,
-                candidates,
-                AbortSignal.any([signal, this.shutdown.signal, this.faviconCapture.signal])
-              )
-              this.faviconTasks.add(task)
-              void task.finally(() => this.faviconTasks.delete(task))
-            })
-          : () => {}
-      const dispose = () => {
-        if (!guest.isDestroyed()) guest.setWindowOpenHandler(() => ({ action: 'deny' }))
-        release()
-        guest.removeListener('destroyed', dispose)
-        guests.delete(guest)
-      }
-      guests.set(guest, dispose)
-      guest.once('destroyed', dispose)
-    }
-    for (const guest of webContents.getAllWebContents()) track(undefined, guest)
-    app.on('web-contents-created', track)
-    this.registerDisposable(() => {
-      app.removeListener('web-contents-created', track)
-      for (const dispose of guests.values()) dispose()
-    })
-    this.registerInterval(() => this.sweep(), 60_000)
-    this.registerDisposable(
-      application.get('PreferenceService').subscribeChange('app.browser.agent_control.enabled', (enabled) => {
-        if (!enabled)
-          for (const server of this.agentServers)
-            void server.close().catch((error) => logger.warn('Failed to release browser control', { error }))
-      })
-    )
-  }
-
-  async createMcpEndpoint() {
-    this.assertServing()
-    const server = new BrowserServer(this, () => this.servers.delete(server))
-    this.servers.add(server)
-    return { createServer: () => server.createServer(), close: () => server.close() }
-  }
-
-  createControl(owner: { kind: 'agent' | 'topic'; sessionId: string; ownerId: string }): BrowserControlSession {
-    this.assertServing()
-    const context = { sessionId: owner.sessionId, ownerId: owner.ownerId }
-    const controller =
-      owner.kind === 'agent'
-        ? new AgentBrowserController(this, this.agentBrowser, { agentId: owner.ownerId, sessionId: owner.sessionId })
-        : new SessionBrowserController(this, {
-            assertAvailable: () => this.assertTopicAvailable(owner.sessionId, owner.ownerId),
-            get: (tabId) => this.topicBrowser.get(context, tabId),
-            list: () => this.topicBrowser.list(context),
-            focusInput: (target, options) => this.topicBrowser.focusInput(context, target, options),
-            ensureGuest: (signal, url, options) => this.topicBrowser.ensureGuest(context, signal, url, options),
-            reveal: (target) =>
-              application.get('IpcApiService').send(target.windowId, 'browser.pane.open_requested', {
-                scope: 'topic',
-                sessionId: owner.sessionId,
-                pageId: target.pageId
-              })
-          })
-    const control = new BrowserControlSession(() => {
-      this.servers.delete(control)
-      this.agentServers.delete(control)
-    }, controller)
-    this.servers.add(control)
-    this.agentServers.add(control)
-    return control
-  }
-
-  private assertServing(): void {
-    if (this.state === LifecycleState.Stopping || this.isStopped || this.isDestroyed)
-      throw new BrowserSessionError('debugger_unavailable')
-  }
-
-  private assertTopicAvailable(topicId: string, assistantId: string): void {
-    if (this.shutdown.signal.aborted || !application.get('PreferenceService').get('app.browser.agent_control.enabled'))
-      throw new BrowserSessionError('not_allowed')
-    try {
-      if (
-        topicService.getById(topicId).assistantId !== assistantId ||
-        assistantDataService.getById(assistantId).settings.enableBrowser === false
-      )
-        throw new BrowserSessionError('not_allowed')
-    } catch (error) {
-      if (isDataApiNotFoundError(error)) throw new BrowserSessionError('not_allowed')
-      throw error
-    }
-  }
-
-  async listImportSources() {
-    return (await listBrowserProfiles()).map(({ id, browser, profile, displayName, account, history, cookies }) => ({
-      id,
-      browser,
-      profile,
-      displayName,
-      account,
-      history,
-      cookies
-    }))
-  }
-
-  async pickAndImport(options: BrowserImportOptions, window: BrowserWindow) {
-    let file: string | undefined
-    if (!options.sourceId) {
-      const picked = await dialog.showOpenDialog(window, {
-        properties: ['openFile'],
-        filters: [{ name: 'JSON / Netscape cookies', extensions: ['json', 'txt'] }]
-      })
-      if (picked.canceled || !picked.filePaths[0]) return { ...emptyImportResult(), cancelled: true }
-      file = picked.filePaths[0]
-    }
-    return this.runImport(options, file)
-  }
-
-  runImport(options: BrowserImportOptions, file?: string): Promise<BrowserImportResult> {
-    return this.runDataOperation(() =>
-      importBrowserData(options, file, AbortSignal.any([this.shutdown.signal, AbortSignal.timeout(120_000)]))
-    )
-  }
-
-  clearData(kind: 'site_data' | 'cache' | 'history'): Promise<void> {
-    return this.runDataOperation(async () => {
-      const profile = session.fromPartition(getWebviewPartition(WebviewSecurityProfile.AgentBrowser))
-      if (kind !== 'site_data') {
-        this.faviconCapture.abort()
-        try {
-          await Promise.allSettled(this.faviconTasks)
-          if (kind === 'cache') {
-            await profile.clearData({ dataTypes: ['cache'], avoidClosingConnections: true })
-            await profile.clearCodeCaches({})
-          } else {
-            browserHistoryService.clear()
-          }
-          clearBrowserFavicons()
-        } finally {
-          this.faviconCapture = new AbortController()
-        }
-      } else {
-        await profile.clearStorageData()
-        await profile.cookies.flushStore()
-        profile.flushStorageData()
-      }
-    })
-  }
-
-  private async runDataOperation<T>(run: () => Promise<T>): Promise<T> {
-    this.shutdown.signal.throwIfAborted()
-    if (this.dataOperation) throw new BrowserSessionError('not_allowed')
-    const operation = run()
-    this.dataOperation = operation
-    try {
-      return await operation
-    } finally {
-      this.dataOperation = undefined
-    }
-  }
 
   closeGuest(guest: Electron.WebContents): void {
     this.remove(guest.id, true)
@@ -322,18 +94,6 @@ export class BrowserSessionService extends BaseService {
     this.remove(candidate.session.guest.id, true)
   }
 
-  private sweep(): void {
-    for (const [id, entry] of this.sessions) {
-      if (
-        entry.ownership.ownership === 'managed' &&
-        entry.session.retention === 'temporary' &&
-        !entry.session.busy &&
-        Date.now() - entry.session.lastActive >= TEMPORARY_IDLE_MS
-      )
-        this.remove(id, true)
-    }
-  }
-
   private remove(id: number, close: boolean): void {
     const entry = this.sessions.get(id)
     if (!entry) return
@@ -352,19 +112,7 @@ export class BrowserSessionService extends BaseService {
   }
 
   protected async onStop(): Promise<void> {
-    this.shutdown.abort()
-    await Promise.allSettled([...this.faviconTasks, ...(this.dataOperation ? [this.dataOperation] : [])])
-    const results = await Promise.allSettled([...this.servers].map((server) => server.close()))
-    this.servers.clear()
-    this.agentServers.clear()
-    this.agentBrowser.dispose()
-    this.topicBrowser.dispose()
     for (const id of this.sessions.keys()) this.remove(id, true)
     await Promise.all(this.guestCleanup.values())
-    const errors = results.flatMap((result) => (result.status === 'rejected' ? [result.reason] : []))
-    if (errors.length) {
-      logger.warn('Browser server shutdown failed', { errors })
-      throw new AggregateError(errors, 'Failed to stop browser sessions')
-    }
   }
 }

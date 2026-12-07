@@ -5,7 +5,6 @@ import path from 'node:path'
 
 import { setupTestDatabase } from '@test-helpers/db'
 import { MockApplicationUtils } from '@test-mocks/main/application'
-import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { agentSessionTable } from '@data/db/schemas/agentSession'
@@ -13,15 +12,12 @@ import { agentWorkspaceTable } from '@data/db/schemas/agentWorkspace'
 import { agentSessionContextService as contexts } from '@data/services/AgentSessionContextService'
 import { packWorkspaceDirectory, unpackWorkspaceArchive } from '@main/ai/agents/agentWorkspaceStorage'
 import { BaseService, LifecycleManager, ServiceContainer } from '@main/core/lifecycle'
-import { deriveRootSpanId } from '@shared/data/types/trace'
 
 import { prepareClaudeBranch } from '../claudeContext'
 
-const { startupMock, buildWarmRequestMock, traceModeEnabledMock, prepareTraceMock } = vi.hoisted(() => ({
+const { startupMock, buildWarmRequestMock } = vi.hoisted(() => ({
   startupMock: vi.fn(),
-  buildWarmRequestMock: vi.fn(),
-  traceModeEnabledMock: vi.fn(),
-  prepareTraceMock: vi.fn()
+  buildWarmRequestMock: vi.fn()
 }))
 
 vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
@@ -61,10 +57,6 @@ describe('ClaudeCodeWarmQueryManager', () => {
     BaseService.resetInstances()
     vi.clearAllMocks()
     vi.useFakeTimers()
-    MockApplicationUtils.setService('ClaudeCodeTraceBridgeService', {
-      isTraceModeEnabled: traceModeEnabledMock,
-      prepareTrace: prepareTraceMock
-    })
     startupMock.mockReset()
     buildWarmRequestMock.mockReset()
     dbh.db
@@ -75,7 +67,6 @@ describe('ClaudeCodeWarmQueryManager', () => {
       .insert(agentSessionTable)
       .values({ id: 'session-1', workspaceId: 'workspace-1', name: 'Root', orderKey: 'a0' })
       .run()
-    traceModeEnabledMock.mockReturnValue(false)
   })
 
   afterEach(() => {
@@ -244,26 +235,6 @@ describe('ClaudeCodeWarmQueryManager', () => {
 
     expect(tenantA).not.toBe(tenantB)
     expect(tenantA).not.toContain('tenant-secret-a')
-  })
-
-  // The driver has no trace branch around `consume`: a traced turn simply asks with the OTEL env
-  // merged in, and this divergence is what keeps it off a query parked without tracing. Telemetry
-  // env is fixed at spawn, so reusing such a park would silently produce an untraced turn.
-  it('changes the signature when Claude Code trace env is present', () => {
-    const traceless = createClaudeCodeWarmQuerySignature({
-      model: 'sonnet',
-      env: { ANTHROPIC_BASE_URL: 'https://api.example.com' }
-    })
-    const traced = createClaudeCodeWarmQuerySignature({
-      model: 'sonnet',
-      env: {
-        ANTHROPIC_BASE_URL: 'https://api.example.com',
-        CLAUDE_CODE_ENABLE_TELEMETRY: '1',
-        TRACEPARENT: `00-${'0'.repeat(32)}-${'1'.repeat(16)}-01`
-      }
-    })
-
-    expect(traced).not.toBe(traceless)
   })
 
   it('does not mutate the caller env when stripping credentials for the signature', () => {
@@ -544,51 +515,6 @@ describe('ClaudeCodeWarmQueryManager', () => {
     })
 
     expect(context.nativeThreadId).not.toBe('stale-token')
-    expect(consumed?.warmQuery).toBe(warm)
-  })
-
-  // Telemetry env is fixed at spawn and is part of the warm signature, so the park is only reusable
-  // by a traced turn if it was spawned with the very env that turn will ask with.
-  it('bakes the session trace env into the park so a traced turn can consume it', async () => {
-    traceModeEnabledMock.mockReturnValue(true)
-    const traceId = '0'.repeat(31) + 'a'
-    dbh.db.update(agentSessionTable).set({ traceId }).where(eq(agentSessionTable.id, 'session-1')).run()
-    const traceEnv = {
-      CLAUDE_CODE_ENABLE_TELEMETRY: '1',
-      TRACEPARENT: `00-${traceId}-${deriveRootSpanId(traceId)}-01`
-    }
-    prepareTraceMock.mockResolvedValue(traceEnv)
-    const resume = 'e659f18e-cfec-4a88-b4eb-f78a73103922'
-    const env = { CLAUDE_CONFIG_DIR: '/test/claude', ANTHROPIC_BASE_URL: 'https://api.example.com' }
-    const context = prepareClaudeBranch('session-1', '/test/claude', resume)
-    contexts.bindContext(context.id, resume)
-    const manager = new ClaudeCodeWarmQueryManager()
-    const warm = warmQuery()
-    buildWarmRequestMock.mockResolvedValueOnce({
-      key: 'session-1',
-      options: { model: 'sonnet', resume, env }
-    })
-    startupMock.mockResolvedValueOnce(warm)
-
-    await manager.prewarmAgentSession('session-1')
-
-    expect(startupMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        options: expect.objectContaining({
-          env: { ...env, ...traceEnv }
-        })
-      })
-    )
-
-    // What the driver asks with for a traced turn: same options, trace env merged.
-    const consumed = await manager.consume({
-      key: 'session-1',
-      options: {
-        model: 'sonnet',
-        resume,
-        env: { ...env, ...traceEnv }
-      }
-    })
     expect(consumed?.warmQuery).toBe(warm)
   })
 

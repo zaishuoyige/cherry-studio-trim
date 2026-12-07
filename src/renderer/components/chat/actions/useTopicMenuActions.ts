@@ -56,7 +56,6 @@ export function createTopicActionContext({
   isArchiveBlocked,
   isActiveInCurrentTab,
   isRenaming,
-  notesPath,
   assistantMoveTargets = [],
   onAutoRename,
   onClearMessages,
@@ -148,10 +147,6 @@ export function createTopicActionContext({
       } catch {
         toast.error(t('chat.save.topic.knowledge.error.save_failed'))
       }
-    },
-    onSaveToNotes: async (topic) => {
-      const { exportTopicToNotes } = await import('@renderer/services/ExportService')
-      return exportTopicToNotes(topic, notesPath)
     },
     onStartRename,
     panePosition,

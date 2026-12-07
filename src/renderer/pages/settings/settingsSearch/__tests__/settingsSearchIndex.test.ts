@@ -129,9 +129,9 @@ describe('settings search index', () => {
   it.each([
     { locale: enUS, language: 'en-US' },
     { locale: zhCN, language: 'zh-CN' }
-  ])('finds the browser start page row by its translated title in $language', ({ locale }) => {
+  ])('omits the removed browser setting in $language', ({ locale }) => {
     const t = (key: string) => String(lookup(locale, key) ?? key)
-    expect(rankEntries(t('settings.browser.startPage'), settingsSearchSections, t)).toContainEqual(
+    expect(rankEntries(t('settings.browser.startPage'), settingsSearchSections, t)).not.toContainEqual(
       expect.objectContaining({ route: '/settings/browser', focusId: 'setting-browser-start-page' })
     )
   })

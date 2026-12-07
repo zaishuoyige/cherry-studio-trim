@@ -1409,7 +1409,7 @@ describe('desktop Pi Durable connection', () => {
     expect(text(parent.events)).toContain('source remains usable')
   })
 
-  it('uses native Durable tool phases and forwards the generation phase parent', async () => {
+  it('keeps native Durable tool execution untraced in developer mode', async () => {
     const captured: SpanEntity[] = []
     const provider = new BasicTracerProvider()
     vi.spyOn(trace, 'getTracer').mockImplementation((name) => provider.getTracer(name))
@@ -1451,25 +1451,8 @@ describe('desktop Pi Durable connection', () => {
       await done(current.events)
       await current.connection.close()
       expect(text(current.events)).toContain('finished')
-      const submission = captured.find((span) => span.name === 'pi.durable.submit')
-      expect(submission).toMatchObject({ traceId: input.trace.traceId, parentId: input.trace.rootSpanId })
-      const tool = captured.find((span) => span.attributes?.['tool.call_id'] === 'native-tool')
-      expect(tool).toMatchObject({
-        name: 'pi.durable.phase',
-        status: 'OK',
-        attributes: { 'tool.name': 'bash', outcome: 'done' }
-      })
-      expect(tool?.events?.some((event) => event.name === 'pi.durable.entry')).toBe(true)
-      expect(parents).toHaveLength(2)
-      for (const parent of parents) {
-        expect(parent).toMatchObject({ sessionId: input.sessionId, traceId: input.trace.traceId })
-        expect(captured.find((span) => span.id === parent?.rootSpanId)?.name).toBe('pi.durable.phase')
-      }
-      expect(
-        captured.some((span) =>
-          ['pi.generate_content', 'pi.execute_tool', 'pi.ai.request', 'pi.ai.poll'].includes(span.name)
-        )
-      ).toBe(false)
+      expect(captured).toEqual([])
+      expect(parents).toEqual([undefined, undefined])
     } finally {
       await preferences.set('app.developer_mode.enabled', previous)
       await provider.shutdown()

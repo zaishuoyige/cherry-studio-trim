@@ -21,7 +21,6 @@ import { SELECTION_BUILTIN_ACTION_ID, type SelectionAction } from '@shared/types
 
 import { getSelectionActionErrorMessage } from '../errorMessage'
 import { ResultReadAloudButton } from './ResultReadAloudButton'
-import { ResultSaveToNotesButton } from './ResultSaveToNotesButton'
 import WindowFooter from './WindowFooter'
 
 // Lazy boundary (S6b): keeps the heavy message-content chain out of the action
@@ -214,7 +213,6 @@ const ActionGeneral: FC<Props> = React.memo(({ action, sourceEntityId, scrollToB
         {!isStreaming && !isPreparing && !error && content.trim() && (
           <>
             <ResultReadAloudButton text={content} sourceEntityId={sourceEntityId} />
-            <ResultSaveToNotesButton selectedText={action.selectedText} resultText={content} />
           </>
         )}
       </WindowFooter>

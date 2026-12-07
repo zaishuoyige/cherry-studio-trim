@@ -21,8 +21,6 @@ export interface DefaultModelSelectorProps extends ModelSelectorTriggerProps {
   filter: ModelSelectorFilter
   isModelDisabled?: ModelSelectorFilter
   includeAgentOnlyModels?: boolean
-  showSubscriptionOffers?: boolean
-  forUtilityTask?: boolean
   noneOptionLabel?: string
   onSelect: (model: Model | undefined) => void
 }
@@ -77,8 +75,6 @@ export const DefaultModelSelector: FC<DefaultModelSelectorProps> = ({
   isModelDisabled,
   includeAgentOnlyModels,
   noneOptionLabel,
-  showSubscriptionOffers,
-  forUtilityTask,
   onSelect
 }) => (
   <ModelSelector
@@ -89,8 +85,6 @@ export const DefaultModelSelector: FC<DefaultModelSelectorProps> = ({
     isModelDisabled={isModelDisabled}
     includeAgentOnlyModels={includeAgentOnlyModels}
     noneOptionLabel={noneOptionLabel}
-    showSubscriptionOffers={showSubscriptionOffers}
-    forUtilityTask={forUtilityTask}
     trigger={
       <ModelSelectorTriggerButton model={model} providers={providers} placeholder={placeholder} compact={compact} />
     }

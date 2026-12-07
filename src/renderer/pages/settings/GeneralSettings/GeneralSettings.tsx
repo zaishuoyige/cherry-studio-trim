@@ -21,7 +21,6 @@ import { cn } from '@cherrystudio/ui/lib/utils'
 import { useMultiplePreferences, usePreference } from '@data/hooks/usePreference'
 import { CherryCloudModelSelector as ModelSelector } from '@renderer/components/cherryCloud/CherryCloudModelSelector'
 import { useCherryCloudModelSelectorData } from '@renderer/components/cherryCloud/useCherryCloudModelSelectorData'
-import CopyButton from '@renderer/components/CopyButton'
 import {
   countStaleSelectedModelIds,
   hasStaleSelectedModelIds,
@@ -116,7 +115,6 @@ const GeneralSettings: FC = () => {
   const [remoteDebuggingPort, setRemoteDebuggingPort] = usePreference('BootConfig.app.remote_debugging.port', {
     optimistic: false
   })
-  const [clientId] = usePreference('app.user.id')
   const [retryEnabled, setRetryEnabled] = usePreference('chat.retry.enabled')
   const [retryMaxAttempts, setRetryMaxAttempts] = usePreference('chat.retry.max_attempts')
   const [retryBackoffEnabled, setRetryBackoffEnabled] = usePreference('chat.retry.backoff_enabled')
@@ -695,20 +693,6 @@ const GeneralSettings: FC = () => {
             </SettingRow>
           </>
         )}
-        {enableDeveloperMode && clientId ? (
-          <>
-            <SettingDivider />
-            <SettingRow className="gap-3">
-              <SettingRowTitle>{t('settings.developer.client_id')}</SettingRowTitle>
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="select-text break-all text-right font-mono text-foreground-tertiary text-xs">
-                  {clientId}
-                </span>
-                <CopyButton textToCopy={clientId} successFeedback="icon" />
-              </div>
-            </SettingRow>
-          </>
-        ) : null}
       </SettingGroup>
     </SettingsContentColumn>
   )

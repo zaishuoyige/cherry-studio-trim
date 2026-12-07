@@ -1,19 +1,15 @@
 import {
-  Activity,
   Archive,
   AudioLines,
   Bell,
-  Bot,
   Cloud,
   Command,
   Crop,
   FileBox,
   FileCode,
-  Globe,
   HardDrive,
   Info,
   MonitorSmartphone,
-  MousePointer2,
   Package,
   Palette,
   PictureInPicture2,
@@ -23,7 +19,6 @@ import {
   Settings2,
   Terminal,
   TextCursorInput,
-  ToolCase,
   UserRound,
   Zap
 } from 'lucide-react'
@@ -70,13 +65,6 @@ export const BUILTIN_TOOLS_GROUP_KEY = 'settings.menuGroups.builtinTools'
 export const settingsMenu: readonly SettingsMenuEntry[] = [
   { route: '/settings/profile', titleKey: 'settings.profile.title', icon: createElement(UserRound) },
   { route: '/settings/provider', titleKey: 'settings.provider.title', icon: createElement(Cloud) },
-  {
-    route: '/settings/local-agents',
-    titleKey: 'local_agents.title',
-    icon: createElement(Bot),
-    badgeKey: 'local_agents.beta_badge',
-    badgeTooltipKey: 'local_agents.beta_tooltip'
-  },
   { route: '/settings/model', titleKey: 'settings.model', icon: createElement(Package) },
   {
     route: '/settings/local-models',
@@ -91,27 +79,9 @@ export const settingsMenu: readonly SettingsMenuEntry[] = [
     groupKey: 'settings.menuGroups.capabilities'
   },
   {
-    route: '/settings/skills',
-    titleKey: 'settings.skills.title',
-    icon: createElement(ToolCase),
-    groupKey: 'settings.menuGroups.capabilities'
-  },
-  {
     route: '/settings/prompts',
     titleKey: 'settings.prompts.title',
     icon: createElement(Zap),
-    groupKey: BUILTIN_TOOLS_GROUP_KEY
-  },
-  {
-    route: '/settings/computer-use',
-    titleKey: 'settings.computerUse.title',
-    icon: createElement(MousePointer2),
-    groupKey: BUILTIN_TOOLS_GROUP_KEY
-  },
-  {
-    route: '/settings/browser',
-    titleKey: 'settings.browser.title',
-    icon: createElement(Globe),
     groupKey: BUILTIN_TOOLS_GROUP_KEY
   },
   {
@@ -166,12 +136,6 @@ export const settingsMenu: readonly SettingsMenuEntry[] = [
     route: '/settings/archive',
     titleKey: 'settings.data.trash.title',
     icon: createElement(Archive),
-    groupKey: 'settings.menuGroups.personal'
-  },
-  {
-    route: '/settings/usage',
-    titleKey: 'settings.usage.title',
-    icon: createElement(Activity),
     groupKey: 'settings.menuGroups.personal'
   },
   {

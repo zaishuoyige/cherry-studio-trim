@@ -1,39 +1,28 @@
 import { arrayMove } from '@dnd-kit/helpers'
 import { useNavigate } from '@tanstack/react-router'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button, ScrollArea } from '@cherrystudio/ui'
+import { ScrollArea } from '@cherrystudio/ui'
 import { Sortable } from '@cherrystudio/ui'
 import { usePreference } from '@data/hooks/usePreference'
-import agentsIcon from '@renderer/assets/images/apps/launchpad-agents.svg'
 import apiGatewayIcon from '@renderer/assets/images/apps/launchpad-api-gateway.svg'
 import assistantsIcon from '@renderer/assets/images/apps/launchpad-assistants.svg'
-import codeToolsIcon from '@renderer/assets/images/apps/launchpad-code-tools.svg'
 import filesIcon from '@renderer/assets/images/apps/launchpad-files.svg'
 import knowledgeIcon from '@renderer/assets/images/apps/launchpad-knowledge.svg'
 import marketplaceIcon from '@renderer/assets/images/apps/launchpad-marketplace.svg'
-import miniAppIcon from '@renderer/assets/images/apps/launchpad-mini-app.svg'
-import notesIcon from '@renderer/assets/images/apps/launchpad-notes.svg'
 import paintingsIcon from '@renderer/assets/images/apps/launchpad-paintings.svg'
-import scheduledTasksIcon from '@renderer/assets/images/apps/launchpad-scheduled-tasks.svg'
 import translateIcon from '@renderer/assets/images/apps/launchpad-translate.svg'
 import { CommandContextMenu, type CommandContextMenuExtraItem } from '@renderer/components/command'
 import SidebarShortcutIcon from '@renderer/components/icons/SidebarShortcutIcon'
-import App from '@renderer/components/MiniApp/MiniApp'
 import { useLaunchpadAppOrder } from '@renderer/hooks/useLaunchpadAppOrder'
-import { useMiniApps } from '@renderer/hooks/useMiniApps'
 import { useSidebarShortcuts } from '@renderer/hooks/useSidebarShortcuts'
 import { getSidebarIconLabelKey } from '@renderer/i18n/label'
-import { openSettingsTab } from '@renderer/services/mainWindowNavigation'
-import { toast } from '@renderer/services/toast'
 import { parseAppRouteUrl } from '@renderer/utils/appRouteUrl'
 import type { SidebarAppId } from '@renderer/utils/sidebar'
 import { createSidebarShortcutTarget, getSidebarMenuPath, SIDEBAR_SHORTCUT_PROVIDER_IDS } from '@renderer/utils/sidebar'
-import type { MiniApp as MiniAppType } from '@shared/data/types/miniApp'
 
 const LAUNCHPAD_GRID_CLASS = 'grid grid-cols-[repeat(auto-fit,minmax(max(92px,calc((100%_-_40px)/6)),1fr))] gap-2 px-2'
-const LAUNCHPAD_ITEM_CLASS = 'mx-auto w-[92px]'
 const APP_ICON_SURFACE_CLASS =
   'relative flex size-14 items-center justify-center overflow-hidden rounded-2xl bg-muted group-focus-visible:inset-ring-2 group-focus-visible:inset-ring-ring'
 const APP_ICON_FRAME_CLASS =
@@ -41,18 +30,13 @@ const APP_ICON_FRAME_CLASS =
 const APP_ICON_CLASS = 'size-full object-contain'
 const SORTABLE_CONTENTS_STYLE = { display: 'contents' } as const
 
-const APP_ICON_SOURCES: Record<SidebarAppId, string> = {
+const APP_ICON_SOURCES: Partial<Record<SidebarAppId, string>> = {
   assistants: assistantsIcon,
-  agents: agentsIcon,
-  scheduled_tasks: scheduledTasksIcon,
   paintings: paintingsIcon,
   marketplace: marketplaceIcon,
   translate: translateIcon,
-  mini_app: miniAppIcon,
   knowledge: knowledgeIcon,
   files: filesIcon,
-  code_tools: codeToolsIcon,
-  notes: notesIcon,
   api_gateway: apiGatewayIcon
 }
 
@@ -60,48 +44,11 @@ export default function LaunchpadPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [defaultPaintingProvider] = usePreference('feature.paintings.default_provider')
-  const {
-    pinned,
-    openedKeepAliveMiniApps,
-    currentMiniAppId,
-    miniAppShow,
-    updateAppStatus,
-    hideMiniApp,
-    removeCustomMiniApp,
-    reorderMiniAppsByStatus
-  } = useMiniApps()
-  const { shortcuts, isPinned, setPinned } = useSidebarShortcuts()
+  const { isPinned, setPinned } = useSidebarShortcuts()
   const { orderedAppIds, reorderApps } = useLaunchpadAppOrder()
   const suppressClickUntilRef = useRef(0)
   const draggedItemIdRef = useRef<string | null>(null)
 
-  const miniAppFavoriteIdSet = useMemo(
-    () =>
-      new Set(
-        shortcuts.flatMap((shortcut) =>
-          shortcut.target.locator.providerId === SIDEBAR_SHORTCUT_PROVIDER_IDS.MINI_APP
-            ? [shortcut.target.locator.resourceId]
-            : []
-        )
-      ),
-    [shortcuts]
-  )
-  const openedMiniAppIdSet = useMemo(
-    () => new Set(openedKeepAliveMiniApps.map((app) => app.appId)),
-    [openedKeepAliveMiniApps]
-  )
-  const toggleMiniApp = useCallback(
-    (appId: string) => {
-      const app = pinned.find((item) => item.appId === appId)
-      const fallbackLabel = app ? (app.nameKey ? t(app.nameKey) : app.name) : undefined
-      setPinned(
-        createSidebarShortcutTarget(SIDEBAR_SHORTCUT_PROVIDER_IDS.MINI_APP, appId),
-        !miniAppFavoriteIdSet.has(appId),
-        fallbackLabel
-      )
-    },
-    [pinned, t, setPinned, miniAppFavoriteIdSet]
-  )
   const handleSortableDragStart = useCallback((event: { activeId: string | number }) => {
     draggedItemIdRef.current = String(event.activeId)
     suppressClickUntilRef.current = Date.now() + 500
@@ -137,27 +84,10 @@ export default function LaunchpadPage() {
 
   const openLaunchpadItem = (favorite: SidebarAppId) => {
     if (shouldSuppressLaunchClick(favorite)) return
-    if (favorite === 'code_tools') {
-      openSettingsTab('/settings/local-agents')
-      return
-    }
-
-    // Launchpad opens each app at its base entry (chat -> new conversation,
-    // agents -> new session). Resuming the last-used instance is the sidebar's
-    // job, not the launcher's.
     const path = getSidebarMenuPath(favorite, defaultPaintingProvider)
     if (!path) return
     void navigateToUrl(path)
   }
-
-  const openMiniApp = useCallback(
-    (appId: string) => {
-      if (shouldSuppressLaunchClick(appId)) return
-
-      void navigateToUrl(`/app/mini-app/${appId}`)
-    },
-    [navigateToUrl, shouldSuppressLaunchClick]
-  )
 
   const pinToSidebar = useCallback(
     (favorite: SidebarAppId) => {
@@ -196,41 +126,20 @@ export default function LaunchpadPage() {
   const appMenuItems = useMemo(
     () =>
       orderedAppIds.flatMap((favorite) => {
-        if (!getSidebarMenuPath(favorite, defaultPaintingProvider)) return []
+        const iconSrc = APP_ICON_SOURCES[favorite]
+        if (!iconSrc) return []
 
         return [
           {
             id: favorite,
-            iconSrc: APP_ICON_SOURCES[favorite],
+            iconSrc,
             text: t(favorite === 'api_gateway' ? 'launchpad.api_gateway' : getSidebarIconLabelKey(favorite)),
             menuItems: getAppContextMenuItems(favorite)
           }
         ]
       }),
-    [defaultPaintingProvider, getAppContextMenuItems, orderedAppIds, t]
+    [getAppContextMenuItems, orderedAppIds, t]
   )
-
-  // Mini app tiles are ordered by their global `orderKey` (shared with the mini
-  // app settings page), independent of the sidebar favorites. Every pinned mini
-  // app is drag-sortable in one grid; reordering persists purely to `orderKey`.
-  const sortedMiniApps = useMemo(
-    () => [...pinned].sort((a, b) => (a.orderKey < b.orderKey ? -1 : a.orderKey > b.orderKey ? 1 : 0)),
-    [pinned]
-  )
-
-  // Hold the drop result in local optimistic state so the Sortable keeps the tile
-  // at its dropped slot while the async order-key write settles. Without this the
-  // tile snaps back to its old position for one render — before the reordered
-  // `/mini-apps` cache lands — and then jumps forward, a visible flashback. The
-  // resync preserves the reference only when the refreshed list contains the same
-  // objects in the same order; a rename/logo refresh with the same ids still adopts
-  // the fresh objects.
-  const [orderedMiniApps, setOrderedMiniApps] = useState(sortedMiniApps)
-  useEffect(() => {
-    setOrderedMiniApps((prev) => (sameMiniAppItems(prev, sortedMiniApps) ? prev : sortedMiniApps))
-  }, [sortedMiniApps])
-
-  const launchpadMiniAppsVisible = orderedMiniApps.length > 0
 
   const handleAppsSortEnd = useCallback(
     ({ oldIndex, newIndex }: { oldIndex: number; newIndex: number }) => {
@@ -238,17 +147,6 @@ export default function LaunchpadPage() {
       reorderApps(nextItems.map((item) => item.id))
     },
     [appMenuItems, reorderApps]
-  )
-
-  const handleMiniAppsSortEnd = useCallback(
-    ({ oldIndex, newIndex }: { oldIndex: number; newIndex: number }) => {
-      const nextItems = arrayMove(orderedMiniApps, oldIndex, newIndex)
-      setOrderedMiniApps(nextItems)
-      reorderMiniAppsByStatus('pinned', nextItems).catch(() => {
-        toast.error(t('miniApp.reorder_failed'))
-      })
-    },
-    [orderedMiniApps, reorderMiniAppsByStatus, t]
   )
 
   const renderAppMenuItem = (item: (typeof appMenuItems)[number]) => (
@@ -268,27 +166,6 @@ export default function LaunchpadPage() {
         <span className="w-full truncate text-[12px] text-foreground">{item.text}</span>
       </button>
     </CommandContextMenu>
-  )
-
-  const renderMiniAppItem = (app: MiniAppType) => (
-    <div
-      key={app.appId}
-      className={`${LAUNCHPAD_ITEM_CLASS} flex justify-center rounded-[8px] px-0 py-2 transition-transform duration-200 hover:scale-105 active:scale-95`}>
-      <App
-        app={app}
-        size={56}
-        variant="launchpad"
-        onOpen={openMiniApp}
-        onUpdateStatus={updateAppStatus}
-        onHide={hideMiniApp}
-        onRemoveCustom={removeCustomMiniApp}
-        onToggleSidebarFavorite={toggleMiniApp}
-        isPinned
-        isSidebarFavorite={miniAppFavoriteIdSet.has(app.appId)}
-        isOpened={openedMiniAppIdSet.has(app.appId)}
-        isActive={miniAppShow && currentMiniAppId === app.appId}
-      />
-    </div>
   )
 
   return (
@@ -313,44 +190,8 @@ export default function LaunchpadPage() {
               />
             </div>
           </section>
-
-          {launchpadMiniAppsVisible && (
-            <section className="flex flex-col gap-2">
-              <h2 className="m-0 px-9 py-0 font-semibold text-[14px] text-foreground">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="inline min-h-0 p-0 align-baseline text-inherit opacity-80 [font:inherit] hover:bg-transparent hover:text-inherit hover:opacity-100 focus-visible:bg-transparent focus-visible:text-inherit focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring"
-                  onClick={() => openLaunchpadItem('mini_app')}>
-                  {t('launchpad.miniApps')}
-                </Button>
-              </h2>
-              <div className={LAUNCHPAD_GRID_CLASS}>
-                <Sortable
-                  items={orderedMiniApps}
-                  itemKey="appId"
-                  layout="grid"
-                  listStyle={SORTABLE_CONTENTS_STYLE}
-                  onDragStart={handleSortableDragStart}
-                  onDragEnd={handleSortableDragSettled}
-                  onDragCancel={handleSortableDragSettled}
-                  onSortEnd={handleMiniAppsSortEnd}
-                  renderItem={(app) => renderMiniAppItem(app)}
-                />
-              </div>
-            </section>
-          )}
         </div>
       </ScrollArea>
     </div>
   )
-}
-
-/** Same pinned mini app objects in the same order. */
-function sameMiniAppItems(a: MiniAppType[], b: MiniAppType[]): boolean {
-  if (a.length !== b.length) return false
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i]) return false
-  }
-  return true
 }

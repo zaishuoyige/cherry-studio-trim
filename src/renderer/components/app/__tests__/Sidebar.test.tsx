@@ -284,7 +284,7 @@ describe('app Sidebar', () => {
     await waitFor(() => expect(screen.getByTestId('account-menu')).toHaveFocus())
   })
 
-  it('marks the account avatar until a Subscribe touchpoint has been used', async () => {
+  it('does not promote subscriptions for a signed-out user', async () => {
     mocks.subscribePromptSeen = false
     vi.mocked(window.api.ipcApi.request).mockImplementation(async (route) =>
       route === 'cherry_cloud.account.get'
@@ -300,19 +300,9 @@ describe('app Sidebar', () => {
           }
         : { ok: true, data: undefined }
     )
-    const { unmount } = render(<Sidebar />)
-
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'User' })).toHaveAccessibleDescription(
-        'settings.subscription.go_to_subscribe'
-      )
-    )
-
-    unmount()
-    mocks.subscribePromptSeen = true
     render(<Sidebar />)
 
-    expect(screen.getByRole('button', { name: 'User' })).not.toHaveAccessibleDescription()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'User' })).not.toHaveAccessibleDescription())
   })
 
   it('does not mark the account avatar in the global edition', async () => {
@@ -375,14 +365,9 @@ describe('app Sidebar', () => {
     expect(screen.getByTestId('floating-sidebar')).toBeVisible()
   })
 
-  it('keeps the update action independent from the account menu', async () => {
-    const user = userEvent.setup()
+  it('does not show an updater in the sidebar', () => {
     render(<Sidebar />)
-
-    await user.click(screen.getByRole('button', { name: 'Install update' }))
-
-    expect(mocks.showUpdatePopup).toHaveBeenCalledOnce()
-    expect(screen.queryByTestId('account-menu')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Install update' })).not.toBeInTheDocument()
   })
 
   it.each([170, 50, 0])('moves help into the account menu at sidebar width %s', async (width) => {
@@ -398,35 +383,20 @@ describe('app Sidebar', () => {
     const accountMenu = screen.getByLabelText('sidebar.account_menu')
     await user.click(within(accountMenu).getByRole('button', { name: 'help.title' }))
 
-    expect(screen.getByRole('button', { name: 'help.whats_new' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'help.guide' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'help.whats_new' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'help.guide' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'settings.about.feedback.diagnostics.title' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'help.feedback' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'help.feedback' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'settings.doctor.entry.title' })).toBeVisible()
 
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('button', { name: 'help.whats_new' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'settings.doctor.entry.title' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('sidebar.account_menu')).toBeVisible()
     expect(within(accountMenu).getByRole('button', { name: 'help.title' })).toHaveFocus()
 
     await user.click(within(accountMenu).getByRole('button', { name: 'help.title' }))
-    await user.click(screen.getByRole('button', { name: 'help.whats_new' }))
+    await user.click(screen.getByRole('button', { name: 'settings.doctor.entry.title' }))
     await waitFor(() => expect(screen.queryByLabelText('sidebar.account_menu')).not.toBeInTheDocument())
-  })
-
-  it('closes both menus and gives focus to the feedback dialog', async () => {
-    const user = userEvent.setup()
-    render(<Sidebar />)
-
-    await user.click(screen.getByRole('button', { name: 'User' }))
-    await user.click(screen.getByRole('button', { name: 'help.title' }))
-    await user.click(screen.getByRole('button', { name: 'help.feedback' }))
-
-    const dialog = await screen.findByRole('dialog', { name: 'settings.about.feedback.dialog.title' })
-    expect(screen.queryByLabelText('sidebar.account_menu')).not.toBeInTheDocument()
-    await waitFor(() =>
-      expect(within(dialog).getByRole('button', { name: /settings.about.feedback.diagnostics.title/ })).toHaveFocus()
-    )
   })
 
   it('keeps a missing resource in place, disables activation, and allows removal', () => {

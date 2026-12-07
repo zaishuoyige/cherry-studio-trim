@@ -1,11 +1,6 @@
 import { normalizeHeaders } from '@ai-sdk/provider-utils'
 
-export const defaultAppHeaders = () => {
-  return {
-    'HTTP-Referer': 'https://cherry-ai.com',
-    'X-Title': 'Cherry Studio'
-  }
-}
+export const defaultAppHeaders = () => ({ 'X-Title': 'Cherry Studio' })
 
 /**
  * Merge header records with case-insensitive last-writer-wins.

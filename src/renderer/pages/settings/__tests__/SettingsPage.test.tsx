@@ -186,27 +186,21 @@ describe('SettingsPage', () => {
     expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/dependencies' })
   })
 
-  it('opens skills and built-in prompt management', () => {
+  it('opens prompt management from Built-in Tools and omits removed settings', () => {
     render(<SettingsPage />)
 
-    const skillsItem = screen.getByRole('button', { name: '技能' })
-
-    fireEvent.click(skillsItem)
-    expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/skills' })
-
-    const builtinToolsItem = screen.getByRole('button', { name: '内置工具' })
-    fireEvent.click(builtinToolsItem)
+    expect(screen.queryByRole('button', { name: '技能' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '智能体服务' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '内置工具' }))
     expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/prompts' })
   })
 
-  it('shows the six built-in settings destinations in a secondary menu and preserves their routes', () => {
-    locationMock.pathname = '/settings/browser'
+  it('shows the remaining built-in settings destinations in a secondary menu and preserves their routes', () => {
+    locationMock.pathname = '/settings/websearch'
     render(<SettingsPage />)
     const menu = within(screen.getByRole('navigation', { name: '内置工具' }))
     const destinations = [
       ['提示词', '/settings/prompts'],
-      ['电脑操作', '/settings/computer-use'],
-      ['浏览器', '/settings/browser'],
       ['网络搜索', '/settings/websearch'],
       ['文档处理', '/settings/file-processing'],
       ['OCR', '/settings/ocr']
@@ -223,30 +217,20 @@ describe('SettingsPage', () => {
   })
 
   it('updates the secondary selection on direct navigation and removes it on other settings pages', () => {
-    locationMock.pathname = '/settings/browser'
+    locationMock.pathname = '/settings/websearch'
     const { rerender } = render(<SettingsPage />)
     const selectedItem = () => within(screen.getByRole('navigation', { name: '内置工具' }))
-    expect(selectedItem().getByRole('button', { name: '浏览器' })).toHaveAttribute('data-active', 'true')
+    expect(selectedItem().getByRole('button', { name: '网络搜索' })).toHaveAttribute('data-active', 'true')
     expect(screen.getByRole('button', { name: '内置工具' })).toHaveAttribute('data-active', 'true')
 
     locationMock.pathname = '/settings/ocr'
     rerender(<SettingsPage />)
-    expect(selectedItem().getByRole('button', { name: '浏览器' })).not.toHaveAttribute('data-active')
+    expect(selectedItem().getByRole('button', { name: '网络搜索' })).not.toHaveAttribute('data-active')
     expect(selectedItem().getByRole('button', { name: 'OCR' })).toHaveAttribute('data-active', 'true')
 
     locationMock.pathname = '/settings/data'
     rerender(<SettingsPage />)
     expect(screen.queryByRole('navigation', { name: '内置工具' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '内置工具' })).not.toHaveAttribute('data-active')
-  })
-
-  it('shows a Beta badge with tooltip copy on the Agent services menu item and navigates when clicked', () => {
-    render(<SettingsPage />)
-
-    const localAgentsItem = screen.getByRole('button', { name: '智能体服务' })
-    expect(within(localAgentsItem).getByText('Beta')).toBeInTheDocument()
-
-    fireEvent.click(localAgentsItem)
-    expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/local-agents' })
   })
 })

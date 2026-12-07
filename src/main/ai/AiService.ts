@@ -20,7 +20,6 @@ import {
   type RuntimeProviderCallEvent,
   type RuntimeProviderCallHandler
 } from '@cherrystudio/ai-core'
-import type { TokenUsageSource } from '@cherrystudio/analytics-client'
 import { endpointImpliedCapability, type ParamValues } from '@cherrystudio/provider-registry'
 import {
   type AiUsageCaptureContext,
@@ -68,13 +67,11 @@ import {
 import { isExternalCliProvider, isOllamaProvider } from '@shared/utils/provider'
 import { getDefaultProviderBilling } from '@shared/utils/providerBillingDefaults'
 
-import { createAnalyticsHook } from './hooks/analyticsHook'
 import { createAiUsagePlugin } from './hooks/billingHook'
 import { resolveAttachmentBudget } from './messages/attachmentBudget'
 import { prepareChatMessages } from './messages/attachmentRouting'
 import { resolveMediaCapabilities, resolveToolResultMediaCapabilities } from './messages/messageCapabilities'
 import type { NativeFileSupport } from './messages/nativeFileSupport'
-import { applyHttpTrace } from './observability'
 import { resolveProviderAiSdkConfig } from './provider/config'
 import { hasImageTransport, resolveImageTransport } from './provider/custom/imageTransportRegistry'
 import { deleteImageInputEntries, imageGenerationJobHandler } from './provider/custom/tasks/imageGenerationJobHandler'
@@ -308,8 +305,6 @@ export interface AiRequestOptions extends AiTransportOptions {
 /** Widens `requestOptions` to accept the in-process shape on `AiService.*` method signatures. */
 export type AsInProcess<T extends AiRequest> = Omit<T, 'requestOptions'> & {
   requestOptions?: AiRequestOptions
-  /** Trusted in-process classification for remote token analytics. */
-  tokenUsageSource?: TokenUsageSource
   resolvedModel?: { readonly provider: Provider; readonly model: Model; readonly replayRouteId?: string }
 }
 
@@ -451,14 +446,7 @@ export interface AiRerankResult {
  */
 @Injectable('AiService')
 @ServicePhase(Phase.WhenReady)
-@DependsOn([
-  'McpRuntimeService',
-  'McpCatalogService',
-  'AiStreamManager',
-  'JobManager',
-  'AutomationReplService',
-  'RuntimeActivityService'
-])
+@DependsOn(['McpRuntimeService', 'McpCatalogService', 'AiStreamManager', 'JobManager', 'RuntimeActivityService'])
 export class AiService extends BaseService {
   // Per-request AbortControllers for the cancellable one-shot routes (`ai.image.generate`,
   // `ai.text.generate`), paired with their `*.abort` routes. Key is the renderer-generated
@@ -854,7 +842,6 @@ export class AiService extends BaseService {
       system,
       options: wrapModel ? { ...options, maxRetries: sdkMaxRetries, repairToolCall } : options,
       hookParts: [
-        this.analyticsHookPart(model, request.tokenUsageSource ?? 'chat'),
         ...(reportTransportFailure
           ? [
               {
@@ -893,10 +880,6 @@ export class AiService extends BaseService {
     } finally {
       hold.dispose()
     }
-  }
-
-  private analyticsHookPart(model: Model, source: TokenUsageSource = 'chat'): Partial<AgentLoopHooks> {
-    return createAnalyticsHook(model, (trackedModel, usage) => this.trackUsage(trackedModel, usage, source))
   }
 
   // ── Request-scoped cancellation ──
@@ -1075,7 +1058,7 @@ export class AiService extends BaseService {
       tools,
       system,
       options: wrapModel ? { ...options, maxRetries: sdkMaxRetries, repairToolCall } : options,
-      hookParts: [this.analyticsHookPart(model, request.tokenUsageSource ?? 'chat'), ...hookParts],
+      hookParts,
       mediaCapabilities,
       toolResultMediaCapabilities: resolveToolResultMediaCapabilities(
         mediaCapabilities,
@@ -1801,7 +1784,6 @@ export class AiService extends BaseService {
       resolveEffectiveEndpoint(provider, model),
       request.apiKeyOverride
     )
-    applyHttpTrace(sdkConfig.providerSettings, { modelName: model.name ?? model.id })
     return { provider, model, assistant, sdkConfig, credentialReceipt }
   }
 
@@ -1826,31 +1808,6 @@ export class AiService extends BaseService {
       compactionSink: request.compactionSink
     })
     return { ...built, provider, model, assistant }
-  }
-
-  // ── Token usage tracking ──
-
-  private trackUsage(
-    model: Model,
-    usage?: { inputTokens?: number; outputTokens?: number },
-    source: TokenUsageSource = 'chat'
-  ): void {
-    if (!usage || !model.providerId || !model.apiModelId) return
-    const inputTokens = usage.inputTokens ?? 0
-    const outputTokens = usage.outputTokens ?? 0
-
-    try {
-      const analyticsService = application.get('AnalyticsService')
-      analyticsService.trackTokenUsage({
-        provider: model.providerId,
-        model: model.apiModelId ?? model.id,
-        input_tokens: inputTokens,
-        output_tokens: outputTokens,
-        source
-      })
-    } catch {
-      // AnalyticsService may not be activated (data collection disabled)
-    }
   }
 
   /** Priority: explicit `uniqueModelId` > `assistant.modelId`. */

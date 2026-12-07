@@ -9,8 +9,6 @@ import {
 import { CURSOR_PERMISSION_MODES, resolveCursorModelId } from '@cherrystudio/agent-runtime-cursor/cli'
 import { getShellEnv } from '@main/utils/shellEnv'
 
-import { acquireLocalAgentBrowserLease } from '../../mcp/localAgentBrowserBridge'
-import type { LocalAgentBrowserLease } from '../../mcp/LocalAgentMcpBridgeService'
 import { LocalAgentSessionRestoreError } from '../LocalAgentSessionRestoreError'
 import { LocalConnection } from '../LocalConnection'
 import { localContent } from '../localContent'
@@ -21,7 +19,6 @@ import { cursorCredentialSelection } from './cursorDriver'
 export class CursorConnection extends LocalConnection {
   private agent?: SDKAgent
   private modelForEffort?: NonNullable<Awaited<ReturnType<typeof openCursorSession>>['effort']>['modelFor']
-  private browser?: LocalAgentBrowserLease
   private get mode() {
     const currentValue = this.localSessionInfo.mode?.currentValue
     return (
@@ -59,14 +56,6 @@ export class CursorConnection extends LocalConnection {
     if (!this.headless)
       this.localSessionInfo.mode = { ...CURSOR_PERMISSION_MODES, options: [...CURSOR_PERMISSION_MODES.options] }
     this.supportedCommands = []
-    this.browser = await acquireLocalAgentBrowserLease({
-      sessionId: this.sessionId,
-      agentId: this.agentId,
-      config: this.config,
-      headless: this.headless,
-      signal: this.abort.signal,
-      isReadOnly: () => this.mode.permissionMode === 'plan'
-    })
     this.abort.signal.throwIfAborted()
     const { agent, effort } = await openCursorSession({
       cwd,
@@ -76,8 +65,7 @@ export class CursorConnection extends LocalConnection {
       model,
       agentId: resume,
       headless: this.headless,
-      signal: this.abort.signal,
-      browser: this.browser && { type: 'http', url: this.browser.url, headers: this.browser.headers }
+      signal: this.abort.signal
     }).catch((error: unknown) => {
       if (resume && error instanceof Error && 'code' in error && error.code === 'agent_not_found')
         throw new LocalAgentSessionRestoreError(error.message, { cause: error })
@@ -250,7 +238,6 @@ export class CursorConnection extends LocalConnection {
       }
     } finally {
       this.agent?.close()
-      await this.browser?.dispose()
     }
   }
 }

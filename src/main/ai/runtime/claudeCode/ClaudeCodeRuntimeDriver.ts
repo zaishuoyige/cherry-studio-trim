@@ -94,26 +94,14 @@ class ClaudeCodeRuntimeConnection extends ClaudeSdkConnection<AgentRuntimeConnec
     if (!this.context.nativeThreadId || !isUuid(this.context.nativeThreadId))
       return unavailableNativeContext(this.context, 'Invalid Claude session identity')
 
-    const traceEnv = await this.prepareTraceEnv()
     const coldProcessDiagnostics = createClaudeCodeProcessDiagnostics()
     const options: Options = {
       ...request.options,
       ...claudeBranchQueryIdentity(this.context, storedResume ?? undefined),
-      ...(traceEnv
-        ? {
-            env: {
-              ...request.options.env,
-              ...traceEnv
-            }
-          }
-        : {}),
       abortController: this.abortController,
       spawnClaudeCodeProcess: createSpawnClaudeCodeProcess(coldProcessDiagnostics)
     }
     if (!options.resume) this.resumeToken = undefined
-    // Env is part of the warm signature, so a traced turn asks with the OTEL vars merged in and can
-    // never match a query parked without them: the mismatch cold-starts and disposes the stale park,
-    // which is exactly what tracing needs (env is fixed at spawn). No trace branch required here.
     const consumedWarmQuery = await application.get('ClaudeCodeWarmQueryManager').consume({
       key: request.key,
       options,

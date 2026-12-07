@@ -7,13 +7,52 @@
 
 import { createHash } from 'node:crypto'
 
-import { convertToModelMessages, isToolUIPart, type ModelMessage, type ToolSet, type UIMessage } from 'ai'
+import type { ToolResultOutput } from '@ai-sdk/provider-utils'
+import { convertToModelMessages, isToolUIPart, type ModelMessage, tool, type ToolSet, type UIMessage } from 'ai'
+import * as z from 'zod'
 
 import { withUserDenialFeedback } from '@shared/ai/toolDenialFeedback'
 
 import { isSignedGeminiWhitespace } from './geminiTextSignature'
 import { ALL_MEDIA, type MediaCapabilities, routeToolResultMedia, stripUnsupportedMedia } from './messageCapabilities'
 import { renderPersistedToolOutputs } from './persistedOutputRendering'
+
+const UNREADABLE_OUTPUT_NOTE =
+  'This automation tool result could not be read back from the conversation history. Ignore it and observe the current state again before acting.'
+
+function formatLegacyAutomationOutput(output: unknown): ToolResultOutput {
+  const unreadable = { type: 'text', value: UNREADABLE_OUTPUT_NOTE } as const
+  if (
+    typeof output !== 'object' ||
+    output === null ||
+    Array.isArray(output) ||
+    !('content' in output) ||
+    !Array.isArray(output.content)
+  ) {
+    return unreadable
+  }
+
+  const value: Extract<ToolResultOutput, { type: 'content' }>['value'] = []
+  for (const part of output.content) {
+    if (typeof part !== 'object' || part === null || Array.isArray(part) || typeof part.type !== 'string') {
+      return unreadable
+    }
+    if (part.type === 'text') {
+      if (typeof part.text !== 'string') return unreadable
+      value.push({ type: 'text', text: part.text })
+    } else if (part.type === 'image') {
+      if (typeof part.data !== 'string' || typeof part.mimeType !== 'string') return unreadable
+      value.push({ type: 'image-data', data: part.data, mediaType: part.mimeType })
+    }
+  }
+  return { type: 'content', value }
+}
+
+// Replay formatters are used only by message conversion and are never advertised as tools.
+const legacyAutomationReplayTool = tool({
+  inputSchema: z.record(z.string(), z.unknown()),
+  toModelOutput: ({ output }) => formatLegacyAutomationOutput(output)
+})
 
 /** A string/array `content` → a flat parts array (`[]` for an empty string). */
 function contentToParts(content: unknown): unknown[] {
@@ -369,7 +408,11 @@ export async function toModelMessages(
   })
   const model = await convertToModelMessages(renderEditedReasoningAsThinkText(replayable), {
     ignoreIncompleteToolCalls: true,
-    tools
+    tools: {
+      automation_repl: legacyAutomationReplayTool,
+      automation_repl_reset: legacyAutomationReplayTool,
+      ...tools
+    }
   })
   const gated = routeToolResultMedia(model, caps ?? ALL_MEDIA, toolResultCaps ?? caps ?? ALL_MEDIA)
   return ensureNonEmptyAssistantContent(coalesceConsecutiveSameRole(gated))

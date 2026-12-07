@@ -860,7 +860,6 @@
   "chat.default.name": "Asystent Cherry",
   "chat.default.topic.name": "Domyślna rozmowa",
   "chat.home.welcome_title": "O czym dzisiaj porozmawiamy?",
-  "chat.input.ai_disclaimer": "Treść wygenerowana przez AI, wyłącznie w celach informacyjnych",
   "chat.input.cancel_editing": "Anuluj edycję",
   "chat.input.clear.content": "Czy chcesz wyczyścić wszystkie wiadomości w bieżącej rozmowie?",
   "chat.input.clear.title": "Wyczyścić wszystkie wiadomości?",

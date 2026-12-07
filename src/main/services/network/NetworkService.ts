@@ -2,6 +2,7 @@ import { net, session } from 'electron'
 
 import { application } from '@application'
 import { BaseService, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
+import { isCherryHostedUrl } from '@shared/utils/cherryHostedUrl'
 
 import { builtinEndpoints } from './endpoints'
 import { httpReach, resolveHost, tlsHandshake } from './probes'
@@ -71,6 +72,7 @@ export class NetworkService extends BaseService {
    */
   async diagnoseEndpoint(endpoint: NetworkEndpoint, signal: AbortSignal): Promise<EndpointDiagnosis> {
     const target = new URL(endpoint.url)
+    if (isCherryHostedUrl(target)) throw new Error('Cherry-hosted services are disabled')
     const proxy = await this.effectiveProxy(endpoint.url)
     const viaProxy = proxyHost(proxy.effective)
     const dns = await resolveHost(viaProxy ?? target.hostname, signal)
