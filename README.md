@@ -1,3 +1,8 @@
+# Cherry Studio Trim
+
+This fork is based on Cherry Studio Community Edition v2.2.6 and was modified on 2026-12-07. It removes hosted telemetry, update checks, and selected bundled features. It is distributed under the same GNU Affero General Public License v3.0 (AGPL-3.0) as Cherry Studio.
+
+[Upstream source at v2.2.6](https://github.com/CherryHQ/cherry-studio/tree/v2.2.6) · [License](LICENSE)
 
 <h1 align="center">
   <a href="https://github.com/CherryHQ/cherry-studio/releases">
