@@ -11,15 +11,11 @@ import { hasWritePermission, untildify } from '@main/utils/legacyFile'
 import type { UnifiedPreferenceKeyType } from '@shared/data/preference/preferenceTypes'
 import {
   AUTO_BACKUP_TYPES,
-  BACKUP_WEBDAV_TOO_LARGE_ERROR_CODE,
   type AutoBackupEvent,
   type AutoBackupEventInput,
   type AutoBackupSnapshot,
-  type AutoBackupType,
-  type S3Config,
-  type WebDavConfig
+  type AutoBackupType
 } from '@shared/types/backup'
-import { NUTSTORE_HOST } from '@shared/utils/nutstore'
 
 import {
   BackupActiveWritersError,
@@ -27,7 +23,6 @@ import {
   classifyBackupFailure,
   legacyBackupManager
 } from './LegacyBackupManager'
-import { decryptToken } from './nutstore/NutstoreService'
 
 const logger = loggerService.withContext('AutoBackupService')
 
@@ -39,10 +34,7 @@ const STARTUP_GRACE_PERIOD_MS = 60_000
 const ACTIVE_WRITERS_POLL_MS = 30_000
 
 const WATCHED_PREFERENCES: Record<AutoBackupType, UnifiedPreferenceKeyType[]> = {
-  webdav: ['data.backup.webdav.auto_sync', 'data.backup.webdav.host', 'data.backup.webdav.sync_interval'],
-  s3: ['data.backup.s3.auto_sync', 'data.backup.s3.endpoint', 'data.backup.s3.sync_interval'],
-  local: ['data.backup.local.auto_sync', 'data.backup.local.dir', 'data.backup.local.sync_interval'],
-  nutstore: ['data.backup.nutstore.auto_sync', 'data.backup.nutstore.token', 'data.backup.nutstore.sync_interval']
+  local: ['data.backup.local.auto_sync', 'data.backup.local.dir', 'data.backup.local.sync_interval']
 }
 
 type ScheduleMode = 'immediate' | 'startup' | 'fromLastSyncTime' | 'fromNow'
@@ -71,7 +63,6 @@ const createScheduleState = (): ScheduleState => ({
 @DependsOn([
   'SchedulerService',
   'WindowManager',
-  'ChannelManager',
   'AiStreamManager',
   'AgentSessionRuntimeService',
   'JobManager',
@@ -86,10 +77,7 @@ export class AutoBackupService extends BaseService {
   private readonly pendingNotifications = new Map<AutoBackupType, AutoBackupEvent>()
   private readonly pendingRuns = new Map<AutoBackupType, number>()
   private readonly schedules: Record<AutoBackupType, ScheduleState> = {
-    webdav: createScheduleState(),
-    s3: createScheduleState(),
-    local: createScheduleState(),
-    nutstore: createScheduleState()
+    local: createScheduleState()
   }
 
   protected override onInit(): void {
@@ -179,7 +167,7 @@ export class AutoBackupService extends BaseService {
     if (!this.isCurrent(type, generation)) return
 
     this.unregisterSchedule(type)
-    const settings = this.getScheduleSettings(type)
+    const settings = this.getScheduleSettings()
     if (!settings.enabled || settings.intervalMs <= 0) {
       logger.debug('Automatic backup is disabled or incomplete', { type })
       return
@@ -241,7 +229,7 @@ export class AutoBackupService extends BaseService {
 
     try {
       logger.info('Starting automatic backup', { type, attempt: state.retryCount + 1, maxAttempts: MAX_ATTEMPTS })
-      const cleanupError = await this.runBackup(type, signal)
+      const cleanupError = await this.runBackup(signal)
 
       if (!this.isEnabled(type, generation)) {
         this.markStopped(type)
@@ -284,8 +272,7 @@ export class AutoBackupService extends BaseService {
       }
 
       state.retryCount++
-      const payloadTooLarge = error instanceof Error && error.message.includes(BACKUP_WEBDAV_TOO_LARGE_ERROR_CODE)
-      if (!payloadTooLarge && state.retryCount < MAX_ATTEMPTS) {
+      if (state.retryCount < MAX_ATTEMPTS) {
         const delay = 2 ** (state.retryCount - 1) * 10_000 - 3_000
         logger.warn('Automatic backup failed; retry scheduled', { type, retry: state.retryCount, delayMs: delay })
         this.scheduleNext(type, 'immediate', generation, delay)
@@ -299,7 +286,7 @@ export class AutoBackupService extends BaseService {
       const errorMessage = error instanceof Error ? error.message : String(error)
       logFailure(
         logger,
-        payloadTooLarge ? 'Automatic backup rejected: HTTP 413' : 'Automatic backup failed after all attempts',
+        'Automatic backup failed after all attempts',
         error,
         'backup.automatic',
         classifyBackupFailure(error)
@@ -309,71 +296,20 @@ export class AutoBackupService extends BaseService {
     }
   }
 
-  private async runBackup(type: AutoBackupType, signal: AbortSignal): Promise<Error | null> {
+  private async runBackup(signal: AbortSignal): Promise<Error | null> {
     const preferenceService = application.get('PreferenceService')
-
-    if (type === 'webdav') {
-      const config: WebDavConfig = {
-        webdavHost: preferenceService.get('data.backup.webdav.host'),
-        webdavUser: preferenceService.get('data.backup.webdav.user'),
-        webdavPass: preferenceService.get('data.backup.webdav.pass'),
-        webdavPath: preferenceService.get('data.backup.webdav.path'),
-        maxBackups: preferenceService.get('data.backup.webdav.max_backups'),
-        skipBackupFile: preferenceService.get('data.backup.webdav.skip_backup_file'),
-        disableStream: preferenceService.get('data.backup.webdav.disable_stream'),
-        allowSelfSignedTls: preferenceService.get('data.backup.webdav.allow_self_signed_tls') ?? false
-      }
-      const { result: success, cleanupError } = await legacyBackupManager.backupToWebdav(null, config, signal)
-      if (success === false) throw new Error('WebDAV automatic backup failed')
-      return cleanupError
-    }
-
-    if (type === 's3') {
-      const config: S3Config = {
-        endpoint: preferenceService.get('data.backup.s3.endpoint'),
-        region: preferenceService.get('data.backup.s3.region'),
-        bucket: preferenceService.get('data.backup.s3.bucket'),
-        accessKeyId: preferenceService.get('data.backup.s3.access_key_id'),
-        secretAccessKey: preferenceService.get('data.backup.s3.secret_access_key'),
-        root: preferenceService.get('data.backup.s3.root'),
-        skipBackupFile: preferenceService.get('data.backup.s3.skip_backup_file'),
-        autoSync: preferenceService.get('data.backup.s3.auto_sync'),
-        syncInterval: preferenceService.get('data.backup.s3.sync_interval'),
-        maxBackups: preferenceService.get('data.backup.s3.max_backups')
-      }
-      const { cleanupError } = await legacyBackupManager.backupToS3(null, config, signal)
-      return cleanupError
-    }
-
-    if (type === 'local') {
-      const directory = path.resolve(untildify(preferenceService.get('data.backup.local.dir')))
-      await this.validateLocalBackupDirectory(directory)
-      const { cleanupError } = await legacyBackupManager.backupToLocalDir(
-        null,
-        undefined,
-        {
-          localBackupDir: directory,
-          maxBackups: preferenceService.get('data.backup.local.max_backups'),
-          skipBackupFile: preferenceService.get('data.backup.local.skip_backup_file')
-        },
-        signal
-      )
-      return cleanupError
-    }
-
-    const credentials = await decryptToken(preferenceService.get('data.backup.nutstore.token'))
-    if (!credentials) throw new Error('Nutstore credentials are unavailable')
-
-    const config: WebDavConfig = {
-      webdavHost: NUTSTORE_HOST,
-      webdavUser: credentials.username,
-      webdavPass: credentials.access_token,
-      webdavPath: preferenceService.get('data.backup.nutstore.path'),
-      maxBackups: preferenceService.get('data.backup.nutstore.max_backups'),
-      skipBackupFile: preferenceService.get('data.backup.nutstore.skip_backup_file')
-    }
-    const { result: success, cleanupError } = await legacyBackupManager.backupToWebdav(null, config, signal)
-    if (success === false) throw new Error('Nutstore automatic backup failed')
+    const directory = path.resolve(untildify(preferenceService.get('data.backup.local.dir')))
+    await this.validateLocalBackupDirectory(directory)
+    const { cleanupError } = await legacyBackupManager.backupToLocalDir(
+      null,
+      undefined,
+      {
+        localBackupDir: directory,
+        maxBackups: preferenceService.get('data.backup.local.max_backups'),
+        skipBackupFile: preferenceService.get('data.backup.local.skip_backup_file')
+      },
+      signal
+    )
     return cleanupError
   }
 
@@ -390,42 +326,17 @@ export class AutoBackupService extends BaseService {
     }
   }
 
-  private getScheduleSettings(type: AutoBackupType): ScheduleSettings {
+  private getScheduleSettings(): ScheduleSettings {
     const preferenceService = application.get('PreferenceService')
-    if (type === 'webdav') {
-      return {
-        enabled:
-          preferenceService.get('data.backup.webdav.auto_sync') &&
-          Boolean(preferenceService.get('data.backup.webdav.host')),
-        intervalMs: preferenceService.get('data.backup.webdav.sync_interval') * 60_000
-      }
-    }
-    if (type === 's3') {
-      return {
-        enabled:
-          preferenceService.get('data.backup.s3.auto_sync') &&
-          Boolean(preferenceService.get('data.backup.s3.endpoint')),
-        intervalMs: preferenceService.get('data.backup.s3.sync_interval') * 60_000
-      }
-    }
-    if (type === 'local') {
-      return {
-        enabled:
-          preferenceService.get('data.backup.local.auto_sync') &&
-          Boolean(preferenceService.get('data.backup.local.dir')),
-        intervalMs: preferenceService.get('data.backup.local.sync_interval') * 60_000
-      }
-    }
     return {
       enabled:
-        preferenceService.get('data.backup.nutstore.auto_sync') &&
-        Boolean(preferenceService.get('data.backup.nutstore.token')),
-      intervalMs: preferenceService.get('data.backup.nutstore.sync_interval') * 60_000
+        preferenceService.get('data.backup.local.auto_sync') && Boolean(preferenceService.get('data.backup.local.dir')),
+      intervalMs: preferenceService.get('data.backup.local.sync_interval') * 60_000
     }
   }
 
   private isEnabled(type: AutoBackupType, generation: number): boolean {
-    const settings = this.getScheduleSettings(type)
+    const settings = this.getScheduleSettings()
     return this.isCurrent(type, generation) && settings.enabled && settings.intervalMs > 0
   }
 

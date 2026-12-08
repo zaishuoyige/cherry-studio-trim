@@ -6,14 +6,6 @@ import type { MessageExportView } from '@renderer/types/messageExport'
 
 import { useMessageExportActions } from '../useMessageExportActions'
 
-const { createPage, appendBlocks } = vi.hoisted(() => ({ createPage: vi.fn(), appendBlocks: vi.fn() }))
-vi.mock('@notionhq/client', () => ({
-  Client: class {
-    pages = { create: createPage }
-  }
-}))
-vi.mock('notion-helper', () => ({ appendBlocks }))
-
 const first: MessageExportView = {
   id: 'first',
   role: 'user',
@@ -34,23 +26,18 @@ const second: MessageExportView = {
 const save = vi.fn()
 const write = vi.fn()
 const ipcRequest = vi.fn()
-const showObsidian = vi.fn()
 const fetchMock = vi.fn()
 const renderExports = (topicName?: string) =>
   renderHook(() =>
     useMessageExportActions({
-      topicName,
-      exportToObsidian: showObsidian
+      topicName
     })
   ).result
 
 beforeEach(async () => {
   vi.clearAllMocks()
   save.mockResolvedValue('/tmp/export.md')
-  showObsidian.mockResolvedValue(true)
   ipcRequest.mockResolvedValue({ ok: true, data: true })
-  createPage.mockResolvedValue({ id: 'page' })
-  appendBlocks.mockResolvedValue({ apiResponses: [] })
   Object.defineProperty(window, 'api', {
     configurable: true,
     value: {
@@ -159,69 +146,4 @@ describe('message export actions', () => {
       expect(await result.current.exportMessages([first], 'word')).toBe(false)
     })
   })
-
-  it('uses the supplied Obsidian interaction for both entry points and returns cancellation', async () => {
-    const result = renderExports('Folder\\Topic')
-    await act(async () => {
-      await result.current.exportToObsidian?.(first)
-    })
-    expect(showObsidian).toHaveBeenCalledWith('Folder_Topic', [first])
-    showObsidian.mockResolvedValueOnce(false)
-    await act(async () => {
-      expect(await result.current.exportMessages([first, second], 'obsidian')).toBe(false)
-    })
-    expect(showObsidian).toHaveBeenLastCalledWith('Folder_Topic', [first, second])
-  })
-
-  it('preserves the extra Notion topic heading only for selected-message exports', async () => {
-    await preferenceService.set('data.integration.notion.api_key', 'test-key')
-    await preferenceService.set('data.integration.notion.database_id', 'test-database')
-    const result = renderExports('Topic name')
-    await act(async () => {
-      await result.current.exportToNotion?.(first)
-    })
-    const singleBlocks = JSON.stringify(appendBlocks.mock.calls[0][0].children)
-    expect(singleBlocks).toContain('Question')
-    expect(singleBlocks).not.toContain('Topic name')
-    await act(async () => {
-      expect(await result.current.exportMessages([first, second], 'notion')).toBe(true)
-    })
-    const multipleBlocks = JSON.stringify(appendBlocks.mock.calls[1][0].children)
-    expect(multipleBlocks).toMatch(/Topic name[\s\S]*Question[\s\S]*Answer/)
-    appendBlocks.mockResolvedValueOnce({ error: 'write failed' })
-    await act(async () => {
-      expect(await result.current.exportMessages([first], 'notion')).toBe(false)
-    })
-  })
-
-  it.each(['yuque', 'joplin', 'siyuan'] as const)(
-    'reports %s HTTP failures and exports real combined content on retry',
-    async (target) => {
-      await preferenceService.set('data.integration.yuque.token', 'test-token')
-      await preferenceService.set('data.integration.yuque.repo_id', 'repo')
-      await preferenceService.set('data.integration.joplin.url', 'http://joplin.test')
-      await preferenceService.set('data.integration.joplin.token', 'test-token')
-      await preferenceService.set('data.integration.siyuan.api_url', 'http://siyuan.test')
-      await preferenceService.set('data.integration.siyuan.token', 'test-token')
-      await preferenceService.set('data.integration.siyuan.box_id', 'box')
-      const result = renderExports('Topic')
-      fetchMock.mockResolvedValueOnce({ ok: false, status: 500 })
-      await act(async () => {
-        expect(await result.current.exportMessages([first, second], target)).toBe(false)
-      })
-      fetchMock.mockImplementation(async (url: string) => ({
-        ok: true,
-        json: async () => ({ code: 0, data: url.endsWith('renderSprig') ? '/exports' : { id: 'document' } })
-      }))
-      await act(async () => {
-        expect(await result.current.exportMessages([first, second], target)).toBe(true)
-      })
-      const payloads = fetchMock.mock.calls
-        .map(([, options]) => options?.body)
-        .filter(Boolean)
-        .join('\n')
-      expect(payloads).toMatch(/Question[\s\S]*Answer/)
-      expect(payloads).toContain('Topic')
-    }
-  )
 })

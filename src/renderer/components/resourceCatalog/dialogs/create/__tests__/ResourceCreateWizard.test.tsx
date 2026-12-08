@@ -1,4 +1,3 @@
-import { MockUseDataApiUtils } from '@test-mocks/renderer/useDataApi'
 import { act, cleanup, fireEvent, render, type RenderResult, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Activity, type ComponentProps, type ReactNode, useState } from 'react'
@@ -1751,35 +1750,6 @@ describe('ResourceCreateWizard result page', () => {
     expect(summaryValue(KNOWLEDGE_ROW)).toHaveTextContent(`${RESULT}.empty.not_linked`)
     expect(summaryValue(HEARTBEAT_ROW)).toHaveTextContent(`${RESULT}.heartbeat_off`)
     expect(summaryValue('settings.channels.title')).toHaveTextContent(`${RESULT}.empty.not_connected`)
-  })
-
-  it("lists the Agent's channels and starts a pending QR login from the result page", async () => {
-    MockUseDataApiUtils.mockQueryResult('/agent-channels', {
-      data: [
-        { id: 'ch-wechat', type: 'wechat', name: 'WeChat bot', isActive: false, config: { token_path: '' } },
-        { id: 'ch-telegram', type: 'telegram', name: 'Ops bot', isActive: true, config: { bot_token: 't' } }
-      ] as never
-    })
-    const request = vi.mocked(window.api.ipcApi.request)
-    request.mockResolvedValue({ ok: true, data: undefined })
-    const user = userEvent.setup()
-    render(<ResultHost kind="agent" onSubmit={vi.fn().mockResolvedValue('agent-1')} />)
-
-    await createManually(user)
-
-    const channels = await waitFor(() => summaryValue('settings.channels.title')!)
-    expect(channels).toHaveTextContent(`WeChat bot${RESULT}.qr_pending${RESULT}.qr_login${LIST_SEPARATOR}Ops bot`)
-    await user.click(screen.getByRole('button', { name: `${RESULT}.qr_login` }))
-    expect(request).toHaveBeenCalledWith('channel.qr_login.begin', {
-      channelId: 'ch-wechat',
-      requestId: expect.any(String)
-    })
-    const attempt = request.mock.calls.find(([route]) => route === 'channel.qr_login.begin')?.[1]
-
-    // Abandoning the login switches the channel off again, so it stays pending instead of polling.
-    const qrDialog = screen.getByRole('heading', { name: 'agent.channels.wechat.qrTitle' }).closest('[role="dialog"]')!
-    await user.click(qrDialog.querySelector<HTMLElement>('[data-slot="dialog-close"]')!)
-    await waitFor(() => expect(request).toHaveBeenCalledWith('channel.qr_login.cancel', attempt))
   })
 
   it('counts a tool switched off and shows the heartbeat interval', async () => {

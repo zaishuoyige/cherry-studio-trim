@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import i18n from 'i18next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CommandSharedPreferencesContext, ContextKeySnapshotContext } from '@renderer/hooks/command'
+import { CommandSharedPreferencesContext } from '@renderer/hooks/command'
 import type * as PlatformUtils from '@renderer/utils/platform'
 
 import { DictationShortcutSettings } from '../DictationShortcutSettings'
@@ -57,36 +57,6 @@ describe('dictation shortcut settings', () => {
     await waitFor(() =>
       expect(MockUsePreferenceUtils.getPreferenceValue('feature.voice.dictation.mouse_hold_enabled')).toBe(false)
     )
-  })
-  it.each([false, true])('respects whether a configured screenshot shortcut is enabled (%s)', async (enabled) => {
-    render(
-      <ContextKeySnapshotContext value={new Map([['feature.screenshot.enabled', enabled]])}>
-        <CommandSharedPreferencesContext
-          value={{
-            shortcutPreferences: {
-              'screenshot.capture': { binding: ['CommandOrControl', 'Shift', 'A'], enabled: true }
-            },
-            menuPresentationMode: undefined
-          }}>
-          <DictationShortcutSettings />
-        </CommandSharedPreferencesContext>
-      </ContextKeySnapshotContext>
-    )
-    const hold = screen.getByRole('button', { name: 'Long press' })
-    await user.click(hold)
-    for (const code of ['ControlLeft', 'ShiftLeft', 'KeyA']) fireEvent.keyDown(hold, { code, key: code })
-    fireEvent.keyUp(hold, { code: 'KeyA', key: 'a', ctrlKey: true, shiftKey: true })
-    if (enabled) {
-      expect(screen.getByRole('alert')).toHaveTextContent('already in use')
-      expect(MockUsePreferenceUtils.getPreferenceValue('feature.voice.dictation.hold_shortcut')).toBe('AltLeft')
-    } else {
-      await waitFor(() =>
-        expect(MockUsePreferenceUtils.getPreferenceValue('feature.voice.dictation.hold_shortcut')).toBe(
-          'ControlLeft+KeyA+ShiftLeft'
-        )
-      )
-      expect(screen.queryByRole('alert')).toBeNull()
-    }
   })
   it.each(['KeyG', 'MetaLeft'])('rejects a Dvorak character conflict when releasing %s', async (released) => {
     platform.isMac = true

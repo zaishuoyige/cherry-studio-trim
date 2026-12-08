@@ -17,7 +17,6 @@ import SessionItem, { type SessionItemMenuActions } from './SessionItem'
 
 interface SessionListBodyProps {
   activeSessionId: string | null
-  channelTypeMap: Record<string, string>
   displayMode: AgentSessionDisplayMode
   error?: unknown
   isDraggable: boolean
@@ -42,7 +41,6 @@ interface SessionListBodyProps {
 
 export function SessionListBody({
   activeSessionId,
-  channelTypeMap,
   displayMode,
   error,
   isDraggable,
@@ -76,7 +74,6 @@ export function SessionListBody({
         session={session}
         shortcutHint={shortcutHints.get(session.id)}
         active={session.id === activeSessionId}
-        channelType={channelTypeMap[session.id]}
         pinned={session.pinned}
         reserveLeadingIconSlot={
           (displayMode === 'agent' && !session.pinned) ||
@@ -100,7 +97,6 @@ export function SessionListBody({
     ),
     [
       activeSessionId,
-      channelTypeMap,
       deletingSessionId,
       displayMode,
       onDeletePermanently,

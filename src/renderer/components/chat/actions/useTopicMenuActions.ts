@@ -9,7 +9,6 @@ import {
   type TopicExportMenuOptions,
   type TopicMoveAssistantTarget
 } from '@renderer/components/chat/actions/topicContextMenuActions'
-import { getTopicMessages } from '@renderer/hooks/useTopic'
 import { ipcApi } from '@renderer/ipc'
 import { copyTopicAsMarkdown, copyTopicAsPlainText } from '@renderer/services/copy'
 import { EVENT_NAMES, EventEmitter } from '@renderer/services/EventService'
@@ -91,11 +90,6 @@ export function createTopicActionContext({
     onDeletePermanently,
     permanentDeleteShortcut,
     onExportImage: onExportImage ?? ((topic) => void EventEmitter.emit(EVENT_NAMES.EXPORT_TOPIC_IMAGE, topic)),
-    onExportJoplin: async (topic) => {
-      const { exportMarkdownToJoplin } = await import('@renderer/services/ExportService')
-      const topicMessages = await getTopicMessages(topic.id)
-      void exportMarkdownToJoplin(topic.name, topicMessages)
-    },
     onExportMarkdown: async (topic) => {
       const { exportTopicAsMarkdown } = await import('@renderer/services/ExportService')
       return exportTopicAsMarkdown(topic, false, undefined, chooseImageExportMode)
@@ -104,19 +98,6 @@ export function createTopicActionContext({
       const { exportTopicAsMarkdown } = await import('@renderer/services/ExportService')
       return exportTopicAsMarkdown(topic, true, undefined, chooseImageExportMode)
     },
-    onExportNotion: async (topic) => {
-      const { exportTopicToNotion } = await import('@renderer/services/ExportService')
-      await exportTopicToNotion(topic)
-    },
-    onExportObsidian: async (topic) => {
-      const { default: ObsidianExportPopup } = await import('@renderer/components/ObsidianExportPopup')
-      await ObsidianExportPopup.show({ title: topic.name, topic, processingMethod: '3' })
-    },
-    onExportSiyuan: async (topic) => {
-      const { exportMarkdownToSiyuan, topicToMarkdown } = await import('@renderer/services/ExportService')
-      const markdown = await topicToMarkdown(topic)
-      void exportMarkdownToSiyuan(topic.name, markdown)
-    },
     onExportWord: async (topic) => {
       const { topicToMarkdown } = await import('@renderer/services/ExportService')
       const markdown = await topicToMarkdown(topic)
@@ -124,11 +105,6 @@ export function createTopicActionContext({
         markdown,
         fileName: removeSpecialCharactersForFileName(topic.name)
       })
-    },
-    onExportYuque: async (topic) => {
-      const { exportMarkdownToYuque, topicToMarkdown } = await import('@renderer/services/ExportService')
-      const markdown = await topicToMarkdown(topic)
-      void exportMarkdownToYuque(topic.name, markdown)
     },
     assistantMoveTargets: assistantMoveTargets.filter((target) => target.id !== topic.assistantId),
     onMoveToAssistant,

@@ -5,13 +5,11 @@ import { useTranslation } from 'react-i18next'
 import { Button, FormField, FormItem, Textarea } from '@cherrystudio/ui'
 import { cn } from '@cherrystudio/ui/lib/utils'
 import { loggerService } from '@logger'
-import { AgentChannels } from '@renderer/components/channel/AgentChannels'
 import { DiscardChangesDialog } from '@renderer/components/DiscardChangesDialog'
 import type { ModelSelectorFilter } from '@renderer/components/ModelSelector'
 import { PermissionModeSelect } from '@renderer/components/PermissionModeOption'
 import { SkillCatalogPicker } from '@renderer/components/resourceCatalog/dialogs/skill'
 import { useInvalidateCache } from '@renderer/data/hooks/useDataApi'
-import { useChannels } from '@renderer/hooks/agent/useChannels'
 import { useAgentTasks } from '@renderer/hooks/agent/useTasks'
 import { useAgentMutationsById } from '@renderer/hooks/resourceCatalog'
 import { useCloseConversationTabs } from '@renderer/hooks/tab'
@@ -34,7 +32,7 @@ import type { AgentPromptOverrides } from '@shared/ai/agentPromptSections'
 import { AGENT_RUNTIME_CAPABILITIES } from '@shared/ai/agentRuntimeCapabilities'
 import { isSealedBuiltinAgentRole } from '@shared/ai/builtinAgent'
 import { LEGACY_DSH_TOOL_PREFIX } from '@shared/ai/retiredAgentRuntime'
-import type { AgentPermissionMode, UpdateAgentDto } from '@shared/data/api/schemas/agents'
+import type { UpdateAgentDto } from '@shared/data/api/schemas/agents'
 import { AGENT_WORKSPACE_TYPE } from '@shared/data/api/schemas/agentWorkspaces'
 import type { UniqueModelId } from '@shared/data/types/model'
 import type { AgentMemoryFileKey } from '@shared/ipc/schemas/agent'
@@ -107,7 +105,6 @@ function agentSubPages(resource: AgentDetail): Set<EditSubPage> {
     'prompt',
     'tools',
     'memory',
-    'channels',
     'tasks',
     ...(caps.heartbeat ? (['heartbeat'] as const) : []),
     ...(caps.skills && !sealedSkills ? (['skills'] as const) : []),
@@ -547,7 +544,6 @@ function AgentEditDialogContent({
     skills: t('library.config.agent.section.tools.tab.skills'),
     knowledge: t('library.config.dialogs.edit.knowledge_tab'),
     mcp: t('library.config.dialogs.edit.page.mcp'),
-    channels: t('library.config.dialogs.edit.page.channels'),
     tasks: t('settings.scheduledTasks.title'),
     heartbeat: t('agent.heartbeat.tasks'),
     memory: t('agent.memory.button'),
@@ -708,14 +704,6 @@ function AgentEditDialogContent({
         />
       ) : null}
       {page === 'mcp' ? <AgentMcpPage form={form} portalContainer={dialogContentElement} /> : null}
-      {page === 'channels' ? (
-        <AgentChannels
-          agentId={resource.id}
-          agentType={resource.type}
-          permissionMode={values.permissionMode as AgentPermissionMode}
-          portalContainer={dialogContentElement}
-        />
-      ) : null}
       {page === 'tasks' ? (
         <AgentTasksPage
           agentId={resource.id}
@@ -771,7 +759,6 @@ function AgentSettingsCards({
   })
   const { bases } = useKnowledgeBases()
   const { mcpServers } = useMcpServers()
-  const { channels } = useChannels({ agentId: agent.id })
   const { total: taskTotal = 0, activeTotal: activeTaskTotal = 0 } = useAgentTasks(agent.id)
 
   const tools = getAgentBuiltinTools(agent.type, knowledgeBaseIds.length > 0)
@@ -807,12 +794,6 @@ function AgentSettingsCards({
       page: 'mcp',
       label: t('library.config.dialogs.edit.page.mcp'),
       summary: countSummary(t, 'enabled', servers.filter((server) => mcps.includes(server.id)).length, servers.length)
-    },
-    {
-      page: 'channels',
-      label: t('library.config.dialogs.edit.page.channels'),
-      hint: t('library.config.dialogs.edit.channels_hint'),
-      summary: countSummary(t, 'enabled', channels.filter((channel) => channel.isActive).length, channels.length)
     },
     {
       page: 'tasks',

@@ -195,12 +195,7 @@ describe('MultiSelectionPopup', () => {
         ...defaultMessageMenuExportOptions,
         markdown: true,
         markdown_reason: true,
-        docx: true,
-        notion: true,
-        yuque: true,
-        obsidian: true,
-        joplin: true,
-        siyuan: true
+        docx: true
       } satisfies MessageMenuExportOptions,
       onClose: vi.fn(),
       ...overrides

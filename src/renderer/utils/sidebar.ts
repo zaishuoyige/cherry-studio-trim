@@ -81,10 +81,6 @@ const SIDEBAR_APP_DEFINITIONS = [
     routePrefix: '/app/marketplace'
   },
   {
-    id: 'translate',
-    routePrefix: '/app/translate'
-  },
-  {
     id: 'mini_app',
     routePrefix: '/app/mini-app',
     exactRouteFocus: true

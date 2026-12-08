@@ -99,13 +99,11 @@ overrides:
 patchedDependencies:
   # Preserve the parsed diagram background in the single-SVG TeaVM renderer (issue #25658).
   "@plantuml/mcp-js@0.2.4": patches/@plantuml__mcp-js@0.2.4.patch
-  "@larksuiteoapi/node-sdk@1.73.0": patches/@larksuiteoapi__node-sdk@1.73.0.patch
   # Accumulate streaming chat-completions tool-call deltas missing id and synthesize stable IDs (Issue #23741).
   # Remove only when an upstream version tolerates first deltas without id and all repository regressions pass unpatched.
   "@ai-sdk/mistral@3.0.30": patches/@ai-sdk__mistral@3.0.30.patch
   # Forward native idle facts so runtime observation can confirm backup quiescence.
   "@anthropic-ai/claude-agent-sdk@0.3.311": patches/@anthropic-ai__claude-agent-sdk@0.3.311.patch
-  dingtalk-stream@2.1.7-beta.1: patches/dingtalk-stream@2.1.7-beta.1.patch
   "@napi-rs/system-ocr@1.2.0": patches/@napi-rs__system-ocr@1.2.0.patch
   "tesseract.js@6.0.1": patches/tesseract.js-npm-6.0.1-2562a7e46d.patch
   "electron-updater@6.7.0": patches/electron-updater-npm-6.7.0-47b11bb0d4.patch
@@ -175,7 +173,6 @@ allowBuilds:
   onnxruntime-node: true
   protobufjs: true
   registry-js: true
-  selection-hook: true
   sharp: true
   tesseract.js: true
   unrs-resolver: true
@@ -189,6 +186,10 @@ supportedArchitectures:
   cpu:
     - x64
     - arm64
+
+# Claude Code downloads verified native binaries on demand.
+ignoredOptionalDependencies:
+  - "@anthropic-ai/claude-agent-sdk-*"
 
 minimumReleaseAgeExclude:
   - "@ai-sdk/open-responses@1.0.34"

@@ -20,10 +20,6 @@ import { claudeCodeBinaryManifest } from './scripts/claudeCodeBinaryManifest'
 import { uiContractPlugin } from './scripts/uiContract/vitePlugin'
 import { parseReleaseHistory, validateCurrentReleaseHistory } from './src/shared/utils/releaseNotes'
 
-const { buildSelectionPanel, sourcePath: selectionPanelSource } = createRequire(import.meta.url)(
-  './native/selection-panel/build'
-)
-
 const { buildExternalApp, sourceFiles: externalAppSources } = createRequire(import.meta.url)(
   './native/external-app/build.cjs'
 )
@@ -154,13 +150,6 @@ export default defineConfig({
       __CLAUDE_CODE_BINARY_MANIFEST__: JSON.stringify(claudeCodeBinaryManifest(__dirname))
     },
     plugins: [
-      {
-        name: 'cherry-selection-panel',
-        buildStart() {
-          this.addWatchFile(selectionPanelSource)
-          if (process.env.CHERRY_RELEASE_JS_ONLY !== 'true') buildSelectionPanel()
-        }
-      },
       {
         name: 'cherry-external-app',
         apply: 'build',
@@ -321,15 +310,9 @@ export default defineConfig({
       rolldownOptions: {
         input: {
           index: resolve(__dirname, 'src/renderer/windows/main/index.html'),
-          quickAssistant: resolve(__dirname, 'src/renderer/windows/quickAssistant/index.html'),
-          selectionToolbar: resolve(__dirname, 'src/renderer/windows/selection/toolbar/index.html'),
-          selectionAction: resolve(__dirname, 'src/renderer/windows/selection/action/index.html'),
-          selectionAgent: resolve(__dirname, 'src/renderer/windows/selection/agent/index.html'),
-          selectionCapsule: resolve(__dirname, 'src/renderer/windows/selection/capsule/index.html'),
           legacyUpgrade: resolve(__dirname, 'src/renderer/windows/legacyUpgrade/index.html'),
           userDataRelocation: resolve(__dirname, 'src/renderer/windows/userDataRelocation/index.html'),
-          subWindow: resolve(__dirname, 'src/renderer/windows/subWindow/index.html'),
-          screenshot: resolve(__dirname, 'src/renderer/windows/screenshot/index.html')
+          subWindow: resolve(__dirname, 'src/renderer/windows/subWindow/index.html')
         },
         onwarn(warning, warn) {
           if (warning.code === 'COMMONJS_VARIABLE_IN_ESM') return

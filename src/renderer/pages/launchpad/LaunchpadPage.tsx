@@ -12,7 +12,6 @@ import filesIcon from '@renderer/assets/images/apps/launchpad-files.svg'
 import knowledgeIcon from '@renderer/assets/images/apps/launchpad-knowledge.svg'
 import marketplaceIcon from '@renderer/assets/images/apps/launchpad-marketplace.svg'
 import paintingsIcon from '@renderer/assets/images/apps/launchpad-paintings.svg'
-import translateIcon from '@renderer/assets/images/apps/launchpad-translate.svg'
 import { CommandContextMenu, type CommandContextMenuExtraItem } from '@renderer/components/command'
 import SidebarShortcutIcon from '@renderer/components/icons/SidebarShortcutIcon'
 import { useLaunchpadAppOrder } from '@renderer/hooks/useLaunchpadAppOrder'
@@ -34,7 +33,6 @@ const APP_ICON_SOURCES: Partial<Record<SidebarAppId, string>> = {
   assistants: assistantsIcon,
   paintings: paintingsIcon,
   marketplace: marketplaceIcon,
-  translate: translateIcon,
   knowledge: knowledgeIcon,
   files: filesIcon,
   api_gateway: apiGatewayIcon

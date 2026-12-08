@@ -78,17 +78,7 @@ export class TrayService extends BaseService implements Activatable {
       }
     })
 
-    this.tray.on('click', () => {
-      const preferenceService = application.get('PreferenceService')
-      const quickAssistantEnabled = preferenceService.get('feature.quick_assistant.enabled')
-      const clickTrayToShowQuickAssistant = preferenceService.get('feature.quick_assistant.click_tray_to_show')
-
-      if (quickAssistantEnabled && clickTrayToShowQuickAssistant) {
-        application.get('QuickAssistantService').showQuickAssistant()
-      } else {
-        application.get('MainWindowService').showMainWindow()
-      }
-    })
+    this.tray.on('click', () => application.get('MainWindowService').showMainWindow())
   }
 
   onDeactivate(): void {
@@ -100,32 +90,17 @@ export class TrayService extends BaseService implements Activatable {
   }
 
   private updateContextMenu() {
-    const preferenceService = application.get('PreferenceService')
-    const quickAssistantEnabled = preferenceService.get('feature.quick_assistant.enabled')
-    const selectionAssistantEnabled = preferenceService.get('feature.selection.enabled')
-
-    const template = [
+    const template: MenuItemConstructorOptions[] = [
       {
         label: t('tray.show_window'),
         click: () => application.get('MainWindowService').showMainWindow()
-      },
-      quickAssistantEnabled && {
-        label: t('tray.show_quick_assistant'),
-        click: () => application.get('QuickAssistantService').showQuickAssistant()
-      },
-      (isWin || isMac) && {
-        label: t('selection.name') + (selectionAssistantEnabled ? ' - On' : ' - Off'),
-        click: () => {
-          application.get('SelectionService').toggleEnabled()
-          this.updateContextMenu()
-        }
       },
       { type: 'separator' },
       {
         label: t('tray.quit'),
         click: () => this.quit()
       }
-    ].filter(Boolean) as MenuItemConstructorOptions[]
+    ]
 
     this.contextMenu = Menu.buildFromTemplate(template)
     if (isLinux) this.tray?.setContextMenu(this.contextMenu)
@@ -148,16 +123,6 @@ export class TrayService extends BaseService implements Activatable {
     )
     this.registerDisposable(
       preferenceService.subscribeChange('app.language', () => {
-        if (this.isActivated) this.updateContextMenu()
-      })
-    )
-    this.registerDisposable(
-      preferenceService.subscribeChange('feature.quick_assistant.enabled', () => {
-        if (this.isActivated) this.updateContextMenu()
-      })
-    )
-    this.registerDisposable(
-      preferenceService.subscribeChange('feature.selection.enabled', () => {
         if (this.isActivated) this.updateContextMenu()
       })
     )

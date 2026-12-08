@@ -10,7 +10,12 @@ const retiredWorkspaceRoutes = [
   '/settings/computer-use',
   '/settings/local-agents',
   '/settings/scheduled-tasks',
-  '/settings/skills'
+  '/settings/skills',
+  '/app/translate',
+  '/settings/channels',
+  '/settings/quick-assistant',
+  '/settings/selection-assistant',
+  '/settings/screenshot'
 ]
 
 export function isRetiredWorkspaceRoute(path: string): boolean {

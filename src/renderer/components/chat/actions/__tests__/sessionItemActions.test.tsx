@@ -7,14 +7,9 @@ const t = ((key: string) => key) as SessionActionContext['t']
 const exportMenuOptions: SessionActionContext['exportMenuOptions'] = {
   docx: true,
   image: true,
-  joplin: true,
   markdown: true,
   markdown_reason: true,
-  notion: true,
-  obsidian: true,
-  plain_text: true,
-  siyuan: true,
-  yuque: true
+  plain_text: true
 }
 
 function createSessionActionFixture(overrides: Partial<SessionActionContext> = {}): SessionActionContext {
@@ -27,14 +22,9 @@ function createSessionActionFixture(overrides: Partial<SessionActionContext> = {
     onCopyPlainText: vi.fn(),
     onDelete: vi.fn(),
     onExportImage: vi.fn(),
-    onExportJoplin: vi.fn(),
     onExportMarkdown: vi.fn(),
     onExportMarkdownReason: vi.fn(),
-    onExportNotion: vi.fn(),
-    onExportObsidian: vi.fn(),
-    onExportSiyuan: vi.fn(),
     onExportWord: vi.fn(),
-    onExportYuque: vi.fn(),
     onSaveToKnowledge: vi.fn(),
     onSaveToNotes: vi.fn(),
     onSetPanePosition: vi.fn(),

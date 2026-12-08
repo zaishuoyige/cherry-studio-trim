@@ -49,24 +49,4 @@ describe('Notes optional workflow lazy boundaries', () => {
     },
     PROBE_TIMEOUT
   )
-
-  it(
-    'positive control: the optional modules remain loadable on demand',
-    async () => {
-      await Promise.all([
-        import('@renderer/services/ExportService'),
-        import('@renderer/hooks/useKnowledgeBase'),
-        import('@renderer/components/ObsidianExportPopup'),
-        import('@renderer/components/SaveToKnowledgePopup'),
-        import('../NotesSettings')
-      ])
-
-      expect(optionalModules.exportServiceEvaluated).toHaveBeenCalledTimes(1)
-      expect(optionalModules.knowledgeHookEvaluated).toHaveBeenCalledTimes(1)
-      expect(optionalModules.notesSettingsEvaluated).toHaveBeenCalledTimes(1)
-      expect(optionalModules.obsidianPopupEvaluated).toHaveBeenCalledTimes(1)
-      expect(optionalModules.saveToKnowledgePopupEvaluated).toHaveBeenCalledTimes(1)
-    },
-    PROBE_TIMEOUT
-  )
 })

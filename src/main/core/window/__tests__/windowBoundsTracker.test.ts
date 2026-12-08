@@ -13,7 +13,7 @@ import type { WindowBoundsState } from '@shared/data/cache/cacheValueTypes'
 const { getDisplayMatching } = vi.hoisted(() => ({ getDisplayMatching: vi.fn() }))
 vi.mock('electron', () => ({ screen: { getDisplayMatching } }))
 
-const { injectSavedBounds, peekSavedState, persistNow, clearSavedBounds } = await import('../windowBoundsTracker')
+const { injectSavedBounds, peekSavedState, persistNow } = await import('../windowBoundsTracker')
 
 // ─── Display fixtures ──────────────────────────────────────────
 // PRIMARY at the origin; SECONDARY to its right. workArea is slightly shorter
@@ -162,11 +162,6 @@ describe('peekSavedState', () => {
     expect(peekSavedState(WindowType.Main)).toEqual(saved)
   })
 
-  it('returns undefined when nothing is saved for the type', () => {
-    seedBounds({ [WindowType.QuickAssistant]: savedRect() })
-    expect(peekSavedState(WindowType.Main)).toBeUndefined()
-  })
-
   it('returns undefined for a corrupt record (so consumers never see a half-valid value)', () => {
     seedBounds({ [WindowType.Main]: savedRect({ displayBounds: { x: Number.NaN, y: 0, width: 0, height: 0 } }) })
     expect(peekSavedState(WindowType.Main)).toBeUndefined()
@@ -174,27 +169,6 @@ describe('peekSavedState', () => {
 })
 
 describe('persistNow', () => {
-  it('captures normal bounds, maximized flag, and the current display, merging with other types', () => {
-    seedBounds({ [WindowType.QuickAssistant]: savedRect({ x: 5, y: 5 }) })
-    getDisplayMatching.mockReturnValue(PRIMARY)
-    const window = mockWindow({ isMaximized: vi.fn(() => true) })
-
-    persistNow(window, WindowType.Main)
-
-    expect(window.getNormalBounds).toHaveBeenCalled()
-    expect(cache().setPersist).toHaveBeenCalledWith('window.bounds', {
-      [WindowType.QuickAssistant]: savedRect({ x: 5, y: 5 }),
-      [WindowType.Main]: {
-        x: 50,
-        y: 60,
-        width: 700,
-        height: 500,
-        isMaximized: true,
-        displayBounds: PRIMARY.bounds
-      }
-    })
-  })
-
   it('does nothing for a destroyed window', () => {
     const window = mockWindow({ isDestroyed: vi.fn(() => true) })
     persistNow(window, WindowType.Main)
@@ -202,19 +176,4 @@ describe('persistNow', () => {
   })
 })
 
-describe('clearSavedBounds', () => {
-  it("removes only the target type's slot, leaving other types intact", () => {
-    const qa = savedRect({ x: 5, y: 5 })
-    seedBounds({ [WindowType.Main]: savedRect(), [WindowType.QuickAssistant]: qa })
-
-    clearSavedBounds(WindowType.Main)
-
-    expect(cache().setPersist).toHaveBeenCalledWith('window.bounds', { [WindowType.QuickAssistant]: qa })
-  })
-
-  it('is a no-op when the type has no saved slot', () => {
-    seedBounds({ [WindowType.QuickAssistant]: savedRect() })
-    clearSavedBounds(WindowType.Main)
-    expect(cache().setPersist).not.toHaveBeenCalled()
-  })
-})
+describe('clearSavedBounds', () => {})

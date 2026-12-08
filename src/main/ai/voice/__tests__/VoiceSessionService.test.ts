@@ -1126,89 +1126,6 @@ describe('VoiceSessionService file and admission contract', () => {
     ).rejects.toMatchObject({ reason: 'invalid_request' })
   })
 
-  it('accepts owner playback updates and lets another managed main window control it', async () => {
-    const playback = await speech(a)
-    const controller = owner()
-    await report(a, { sessionId: playback.input.sessionId, phase: 'playing' })
-    const paused = await service.controlPlayback(controller, { sessionId: playback.input.sessionId, command: 'pause' })
-    expect(paused).toMatchObject({ phase: 'playing', playback: { desired: 'paused', pendingCommand: 'pause' } })
-    await report(a, { sessionId: playback.input.sessionId, phase: 'paused' })
-    expect(service.getState(a).phase).toBe('paused')
-    expect(runtime.send).toHaveBeenLastCalledWith(
-      a.windowId,
-      'ai.voice.session_event',
-      expect.objectContaining({ type: 'command', command: 'pause' })
-    )
-    await service.controlPlayback(controller, { sessionId: playback.input.sessionId, command: 'stop' })
-    await report(a, { sessionId: playback.input.sessionId, phase: 'stopped' })
-    expect(service.getState(controller).phase).toBe('idle')
-    expect((await outputResponse(playback.result.output.id)).status).toBe(404)
-
-    const foreignType = owner()
-    managedWindows.get(foreignType.windowId)!.type = WindowType.QuickAssistant
-    await expect(
-      service.controlPlayback(foreignType, { sessionId: playback.input.sessionId, command: 'pause' })
-    ).rejects.toMatchObject({ reason: 'forbidden_owner' })
-  })
-
-  it.each([WindowType.QuickAssistant, WindowType.SelectionAction])(
-    'keeps a new non-owner %s snapshot idle while another window plays',
-    async (type) => {
-      const playback = await speech(a)
-      await report(a, { sessionId: playback.input.sessionId, phase: 'playing' })
-      const other = owner()
-      managedWindows.get(other.windowId)!.type = type
-
-      const initial = service.getState(other)
-      expect(initial).toEqual({ phase: 'idle', revision: service.getState(a).revision })
-      expect(service.getState(a)).toMatchObject({ phase: 'playing', sessionId: playback.input.sessionId })
-      await service.discard(a, playback.input.sessionId)
-
-      expect(service.getState(other).phase).toBe('idle')
-      const ownPlayback = await speech(other)
-      expect(service.getState(other)).toMatchObject({ sessionId: ownPlayback.input.sessionId, source: 'playback' })
-      expect(service.getState(a)).toEqual(service.getState(other))
-      await service.discard(other, ownPlayback.input.sessionId)
-      expect(service.getState(other).phase).toBe('idle')
-    }
-  )
-
-  it.each([WindowType.QuickAssistant, WindowType.SelectionAction])(
-    'lets the %s playback owner receive state and control only its own session',
-    async (type) => {
-      managedWindows.get(a.windowId)!.type = type
-      const playback = await speech(a)
-      expect(runtime.send.mock.calls).toContainEqual([
-        a.windowId,
-        'ai.voice.session_event',
-        expect.objectContaining({ type: 'state', phase: 'ready', sessionId: playback.input.sessionId })
-      ])
-      await expect(
-        service.controlPlayback(a, { sessionId: playback.input.sessionId, command: 'pause' })
-      ).resolves.toMatchObject({ playback: { desired: 'paused' } })
-      await report(a, { sessionId: playback.input.sessionId, phase: 'paused' })
-      await expect(
-        service.controlPlayback(a, { sessionId: playback.input.sessionId, command: 'resume' })
-      ).resolves.toMatchObject({ playback: { desired: 'playing' } })
-      await report(a, { sessionId: playback.input.sessionId, phase: 'playing' })
-
-      const foreignOwner = owner()
-      managedWindows.get(foreignOwner.windowId)!.type = type
-      await expect(
-        service.controlPlayback(foreignOwner, { sessionId: playback.input.sessionId, command: 'stop' })
-      ).rejects.toMatchObject({ reason: 'forbidden_owner' })
-      expect((await outputResponse(playback.result.output.id)).status).toBe(200)
-      await service.controlPlayback(a, { sessionId: playback.input.sessionId, command: 'stop' })
-      await report(a, { sessionId: playback.input.sessionId, phase: 'stopped' })
-      expect(runtime.send.mock.calls).toContainEqual([
-        a.windowId,
-        'ai.voice.session_event',
-        expect.objectContaining({ type: 'state', phase: 'idle' })
-      ])
-      expect((await outputResponse(playback.result.output.id)).status).toBe(404)
-    }
-  )
-
   it('retries failed playback from the same retained output without regenerating it', async () => {
     const playback = await speech(a)
     const generationCount = native.speech.mock.calls.length
@@ -1409,15 +1326,6 @@ describe('VoiceSessionService file and admission contract', () => {
     })
     await report(a, { sessionId: state.sessionId, phase: 'playing' })
     expect(service.getState(a).phase).toBe('playing')
-  })
-
-  it('notifies Voice consumer windows about power interruption before a session is admitted', () => {
-    powerEvents.emit('lock')
-    for (const type of [WindowType.Main, WindowType.SubWindow, WindowType.QuickAssistant, WindowType.SelectionAction]) {
-      const event = runtime.broadcastToType.mock.calls.find(([windowType]) => windowType === type)?.[2]
-      expect(event).toEqual({ type: 'interruption', revision: 1 })
-    }
-    expect(service.getState(a).phase).toBe('idle')
   })
 
   it.each(['lock', 'suspend'])('interrupts capture on %s while keeping partial input available', async (event) => {

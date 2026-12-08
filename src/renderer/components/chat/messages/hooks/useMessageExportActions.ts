@@ -4,36 +4,19 @@ import type { MessageListActions } from '@renderer/components/chat/messages/type
 import { useNotesSettings } from '@renderer/hooks/useNotesSettings'
 import { ipcApi } from '@renderer/ipc'
 import { chooseImageExportMode } from '@renderer/services/imageExportModeChooser'
-import type {
-  ExportMessages,
-  ExportMessagesToObsidian,
-  MessageExportTarget,
-  MessageExportView
-} from '@renderer/types/messageExport'
+import type { ExportMessages, MessageExportTarget, MessageExportView } from '@renderer/types/messageExport'
 
 type MessageExportActions = Pick<
   MessageListActions,
-  | 'saveTextFile'
-  | 'saveImage'
-  | 'saveToKnowledge'
-  | 'exportMessageAsMarkdown'
-  | 'exportToNotes'
-  | 'exportToWord'
-  | 'exportToNotion'
-  | 'exportToYuque'
-  | 'exportToObsidian'
-  | 'exportToJoplin'
-  | 'exportToSiyuan'
+  'saveTextFile' | 'saveImage' | 'saveToKnowledge' | 'exportMessageAsMarkdown' | 'exportToNotes' | 'exportToWord'
 >
 
 interface MessageExportActionParams {
   topicName?: string
-  exportToObsidian: ExportMessagesToObsidian
 }
 
 export function useMessageExportActions({
-  topicName,
-  exportToObsidian: showObsidianExport
+  topicName
 }: MessageExportActionParams): MessageExportActions & { exportMessages: ExportMessages } {
   const { notesPath } = useNotesSettings()
 
@@ -42,11 +25,10 @@ export function useMessageExportActions({
       const { exportMessagesToTarget } = await import('@renderer/services/ExportService')
       return exportMessagesToTarget(messages, target, {
         title,
-        exportToObsidian: showObsidianExport,
         chooseImageMode: chooseImageExportMode
       })
     },
-    [showObsidianExport]
+    []
   )
 
   const exportMessages = useCallback<ExportMessages>(
@@ -89,42 +71,6 @@ export function useMessageExportActions({
     [notesPath]
   )
 
-  const exportToNotion = useCallback(async (message: MessageExportView) => {
-    const { exportMessageToNotion, getMessageTitle, messageToMarkdown } =
-      await import('@renderer/services/ExportService')
-    const title = await getMessageTitle(message)
-    const markdown = await messageToMarkdown(message)
-    await exportMessageToNotion(title, markdown, message)
-  }, [])
-
-  const exportToYuque = useCallback(
-    async (message: MessageExportView) => {
-      await exportContent([message], 'yuque')
-    },
-    [exportContent]
-  )
-
-  const exportToObsidian = useCallback(
-    async (message: MessageExportView) => {
-      await exportContent([message], 'obsidian', topicName || 'Untitled')
-    },
-    [exportContent, topicName]
-  )
-
-  const exportToJoplin = useCallback(
-    async (message: MessageExportView) => {
-      await exportContent([message], 'joplin')
-    },
-    [exportContent]
-  )
-
-  const exportToSiyuan = useCallback(
-    async (message: MessageExportView) => {
-      await exportContent([message], 'siyuan')
-    },
-    [exportContent]
-  )
-
   return useMemo(
     () => ({
       saveTextFile,
@@ -133,26 +79,8 @@ export function useMessageExportActions({
       exportMessageAsMarkdown,
       exportMessages,
       exportToNotes,
-      exportToWord,
-      exportToNotion,
-      exportToYuque,
-      exportToObsidian,
-      exportToJoplin,
-      exportToSiyuan
+      exportToWord
     }),
-    [
-      exportMessageAsMarkdown,
-      exportMessages,
-      exportToJoplin,
-      exportToNotes,
-      exportToNotion,
-      exportToObsidian,
-      exportToSiyuan,
-      exportToWord,
-      exportToYuque,
-      saveImage,
-      saveTextFile,
-      saveToKnowledge
-    ]
+    [exportMessageAsMarkdown, exportMessages, exportToNotes, exportToWord, saveImage, saveTextFile, saveToKnowledge]
   )
 }

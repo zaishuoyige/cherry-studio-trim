@@ -154,68 +154,6 @@ export function useSessionItemMenuActions({
     [getSessionExportOptions]
   )
 
-  const handleExportSessionNotion = useCallback(
-    async (session: AgentSessionEntity) => {
-      const [{ getAgentSessionExportTitle, getAgentSessionMessagesForExport }, { exportMessagesToNotion }] =
-        await Promise.all([import('@renderer/services/agentSessionExport'), import('@renderer/services/ExportService')])
-      const title = getAgentSessionExportTitle(session)
-      const messages = await getAgentSessionMessagesForExport(session, getSessionExportOptions(session))
-      await exportMessagesToNotion(title, messages)
-    },
-    [getSessionExportOptions]
-  )
-
-  const handleExportSessionYuque = useCallback(
-    async (session: AgentSessionEntity) => {
-      const [{ agentSessionToMarkdown, getAgentSessionExportTitle }, { exportMarkdownToYuque }] = await Promise.all([
-        import('@renderer/services/agentSessionExport'),
-        import('@renderer/services/ExportService')
-      ])
-      const title = getAgentSessionExportTitle(session)
-      const markdown = await agentSessionToMarkdown(session, undefined, undefined, getSessionExportOptions(session))
-      await exportMarkdownToYuque(title, markdown)
-    },
-    [getSessionExportOptions]
-  )
-
-  const handleExportSessionObsidian = useCallback(
-    async (session: AgentSessionEntity) => {
-      const [{ getAgentSessionExportTitle, getAgentSessionMessagesForExport }, { default: ObsidianExportPopup }] =
-        await Promise.all([
-          import('@renderer/services/agentSessionExport'),
-          import('@renderer/components/ObsidianExportPopup')
-        ])
-      const title = getAgentSessionExportTitle(session)
-      const messages = await getAgentSessionMessagesForExport(session, getSessionExportOptions(session))
-      await ObsidianExportPopup.show({ title: title.replace(/\\/g, '_'), messages, processingMethod: '3' })
-    },
-    [getSessionExportOptions]
-  )
-
-  const handleExportSessionJoplin = useCallback(
-    async (session: AgentSessionEntity) => {
-      const [{ getAgentSessionExportTitle, getAgentSessionMessagesForExport }, { exportMarkdownToJoplin }] =
-        await Promise.all([import('@renderer/services/agentSessionExport'), import('@renderer/services/ExportService')])
-      const title = getAgentSessionExportTitle(session)
-      const messages = await getAgentSessionMessagesForExport(session, getSessionExportOptions(session))
-      await exportMarkdownToJoplin(title, messages)
-    },
-    [getSessionExportOptions]
-  )
-
-  const handleExportSessionSiyuan = useCallback(
-    async (session: AgentSessionEntity) => {
-      const [{ agentSessionToMarkdown, getAgentSessionExportTitle }, { exportMarkdownToSiyuan }] = await Promise.all([
-        import('@renderer/services/agentSessionExport'),
-        import('@renderer/services/ExportService')
-      ])
-      const title = getAgentSessionExportTitle(session)
-      const markdown = await agentSessionToMarkdown(session, undefined, undefined, getSessionExportOptions(session))
-      await exportMarkdownToSiyuan(title, markdown)
-    },
-    [getSessionExportOptions]
-  )
-
   const handleCopySessionImage = useCallback(
     (session: AgentSessionEntity) => {
       handleSessionImageAction('copy', session)
@@ -238,14 +176,9 @@ export function useSessionItemMenuActions({
       onCopyMarkdown: handleCopySessionMarkdown,
       onCopyPlainText: handleCopySessionPlainText,
       onExportImage: handleExportSessionImage,
-      onExportJoplin: handleExportSessionJoplin,
       onExportMarkdown: handleExportSessionMarkdown,
       onExportMarkdownReason: handleExportSessionMarkdownReason,
-      onExportNotion: handleExportSessionNotion,
-      onExportObsidian: handleExportSessionObsidian,
-      onExportSiyuan: handleExportSessionSiyuan,
       onExportWord: handleExportSessionWord,
-      onExportYuque: handleExportSessionYuque,
       onSaveToKnowledge: handleSaveSessionToKnowledge,
       onSaveToNotes: handleSaveSessionToNotes
     }),
@@ -256,14 +189,9 @@ export function useSessionItemMenuActions({
       handleCopySessionPlainText,
       handleCopySessionImage,
       handleExportSessionImage,
-      handleExportSessionJoplin,
       handleExportSessionMarkdown,
       handleExportSessionMarkdownReason,
-      handleExportSessionNotion,
-      handleExportSessionObsidian,
-      handleExportSessionSiyuan,
       handleExportSessionWord,
-      handleExportSessionYuque,
       handleSaveSessionToKnowledge,
       handleSaveSessionToNotes
     ]

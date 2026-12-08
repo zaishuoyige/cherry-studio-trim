@@ -9,13 +9,11 @@ import { assistantHandlers } from './assistant'
 import { backupHandlers } from './backup'
 import { binaryHandlers } from './binary'
 import { browserHandlers } from './browser'
-import { channelHandlers } from './channel'
 import { cherryCloudHandlers } from './cherryCloud'
 import { cherryinHandlers } from './cherryin'
 import { citationHandlers } from './citation'
 import { codeCliHandlers } from './codeCli'
 import { computerUseHandlers } from './computerUse'
-import { conversationImportHandlers } from './conversationImport'
 import { deepSeekHarnessHandlers } from './deepSeekHarness'
 import { diagnosticsHandlers } from './diagnostics'
 import { doctorHandlers } from './doctor'
@@ -40,11 +38,7 @@ import { printHandlers } from './print'
 import { profileHandlers } from './profile'
 import { providerHandlers } from './provider'
 import { proxyHandlers } from './proxy'
-import { quickAssistantHandlers } from './quickAssistant'
 import { sandboxHandlers } from './sandbox'
-import { screenshotHandlers } from './screenshot'
-import { screenshotChatHandlers } from './screenshotChat'
-import { selectionHandlers } from './selection'
 import { skillHandlers } from './skill'
 import { systemHandlers } from './system'
 import { tabHandlers } from './tab'
@@ -74,12 +68,10 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...backupHandlers,
   ...binaryHandlers,
   ...browserHandlers,
-  ...channelHandlers,
   ...cherryinHandlers,
   ...cherryCloudHandlers,
   ...citationHandlers,
   ...codeCliHandlers,
-  ...conversationImportHandlers,
   ...computerUseHandlers,
   ...deepSeekHarnessHandlers,
   ...diagnosticsHandlers,
@@ -106,11 +98,7 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...profileHandlers,
   ...proxyHandlers,
   ...providerHandlers,
-  ...quickAssistantHandlers,
   ...sandboxHandlers,
-  ...screenshotHandlers,
-  ...screenshotChatHandlers,
-  ...selectionHandlers,
   ...skillHandlers,
   ...systemHandlers,
   ...tabHandlers,

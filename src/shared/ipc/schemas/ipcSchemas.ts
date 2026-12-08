@@ -7,13 +7,11 @@ import { assistantRequestSchemas } from './assistant'
 import { type BackupEventSchemas, backupRequestSchemas } from './backup'
 import { type BinaryEventSchemas, binaryRequestSchemas } from './binary'
 import { type BrowserEventSchemas, browserRequestSchemas } from './browser'
-import { type ChannelEventSchemas, channelRequestSchemas } from './channel'
 import { type CherryCloudEventSchemas, cherryCloudRequestSchemas } from './cherryCloud'
 import { cherryinRequestSchemas } from './cherryin'
 import { citationRequestSchemas } from './citation'
 import { codeCliRequestSchemas } from './codeCli'
 import { type ComputerUseEventSchemas, computerUseRequestSchemas } from './computerUse'
-import { conversationImportRequestSchemas } from './conversationImport'
 import { deepSeekHarnessRequestSchemas } from './deepSeekHarness'
 import { diagnosticsRequestSchemas } from './diagnostics'
 import { doctorRequestSchemas } from './doctor'
@@ -38,16 +36,12 @@ import { printRequestSchemas } from './print'
 import { profileRequestSchemas } from './profile'
 import { providerRequestSchemas } from './provider'
 import { proxyRequestSchemas } from './proxy'
-import { type QuickAssistantEventSchemas, quickAssistantRequestSchemas } from './quickAssistant'
 import { sandboxRequestSchemas } from './sandbox'
-import { type ScreenshotEventSchemas, screenshotRequestSchemas } from './screenshot'
-import { screenshotChatRequestSchemas, type ScreenshotChatEventSchemas } from './screenshotChat'
-import { type SelectionEventSchemas, selectionRequestSchemas } from './selection'
 import { skillRequestSchemas } from './skill'
 import { type SystemEventSchemas, systemRequestSchemas } from './system'
 import { type TabEventSchemas, tabRequestSchemas } from './tab'
 import { toolResultRequestSchemas } from './toolResult'
-import { type TranslateEventSchemas, translateRequestSchemas } from './translate'
+import { translateRequestSchemas } from './translate'
 import { trashRequestSchemas } from './trash'
 import { type VoiceEventSchemas, voiceRequestSchemas } from './voice'
 import { type WebSearchEventSchemas, webSearchRequestSchemas } from './webSearch'
@@ -70,12 +64,10 @@ export const ipcRequestSchemas = {
   ...backupRequestSchemas,
   ...binaryRequestSchemas,
   ...browserRequestSchemas,
-  ...channelRequestSchemas,
   ...cherryinRequestSchemas,
   ...cherryCloudRequestSchemas,
   ...citationRequestSchemas,
   ...codeCliRequestSchemas,
-  ...conversationImportRequestSchemas,
   ...computerUseRequestSchemas,
   ...deepSeekHarnessRequestSchemas,
   ...diagnosticsRequestSchemas,
@@ -102,11 +94,7 @@ export const ipcRequestSchemas = {
   ...profileRequestSchemas,
   ...proxyRequestSchemas,
   ...providerRequestSchemas,
-  ...quickAssistantRequestSchemas,
   ...sandboxRequestSchemas,
-  ...screenshotRequestSchemas,
-  ...screenshotChatRequestSchemas,
-  ...selectionRequestSchemas,
   ...skillRequestSchemas,
   ...systemRequestSchemas,
   ...tabRequestSchemas,
@@ -133,7 +121,6 @@ export type IpcEventSchemas = AiEventSchemas &
   BackupEventSchemas &
   BinaryEventSchemas &
   BrowserEventSchemas &
-  ChannelEventSchemas &
   CherryCloudEventSchemas &
   ComputerUseEventSchemas &
   FileEventSchemas &
@@ -142,13 +129,8 @@ export type IpcEventSchemas = AiEventSchemas &
   MiniAppEventSchemas &
   NavigationEventSchemas &
   NotificationEventSchemas &
-  QuickAssistantEventSchemas &
-  ScreenshotEventSchemas &
-  ScreenshotChatEventSchemas &
-  SelectionEventSchemas &
   SystemEventSchemas &
   TabEventSchemas &
-  TranslateEventSchemas &
   VoiceEventSchemas &
   WebSearchEventSchemas &
   WebviewEventSchemas &

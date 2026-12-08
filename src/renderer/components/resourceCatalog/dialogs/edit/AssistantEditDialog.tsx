@@ -407,7 +407,6 @@ function AssistantEditDialogContent({
     parameters: t('library.config.basic.custom_params'),
     tools: '',
     skills: '',
-    channels: '',
     tasks: '',
     heartbeat: '',
     memory: ''

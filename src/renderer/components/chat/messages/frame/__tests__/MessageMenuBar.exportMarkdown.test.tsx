@@ -122,8 +122,7 @@ function MenuBarExportHarness({
   parts: CherryMessagePart[]
 }) {
   const exportActions = useMessageExportActions({
-    topicName: 'Export Topic',
-    exportToObsidian: vi.fn()
+    topicName: 'Export Topic'
   })
   const value: MessageListProviderValue = {
     state: {

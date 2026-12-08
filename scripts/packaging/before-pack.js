@@ -6,7 +6,6 @@ const path = require('path')
 const { parse } = require('yaml')
 
 const { ensureLinuxNativeArtifact } = require('../linux-native/download')
-const { buildSelectionPanel } = require('../../native/selection-panel/build')
 const { buildExternalApp } = require('../../native/external-app/build.cjs')
 
 // if you want to add new prebuild binaries packages with different architectures, you can add them here
@@ -69,14 +68,6 @@ const packages = [
   // under the main package, so they are declared in optionalDependencies like every other
   // family here — that is what puts them at top-level node_modules where the keep/exclude
   // filters and the asarUnpack glob can see them. loong64 is omitted: not a target arch.
-  'node-screenshots-darwin-arm64',
-  'node-screenshots-darwin-x64',
-  'node-screenshots-linux-arm64-gnu',
-  'node-screenshots-linux-x64-gnu',
-  'node-screenshots-linux-x64-musl',
-  'node-screenshots-win32-arm64-msvc',
-  'node-screenshots-win32-ia32-msvc',
-  'node-screenshots-win32-x64-msvc',
   // macOS permission prompts. Unlike everything above, one package covers both arches.
   'node-mac-permissions'
 ]
@@ -220,7 +211,6 @@ const getNativeModuleFilters = (platform, arch) => {
   return [
     ...packages.filter((name) => !keptPackages.includes(name)).map((name) => `!**/node_modules/${name}/**`),
     `!**/node_modules/better-sqlite3/prebuilds/!(${platform}-${arch}.node)`,
-    `!**/node_modules/selection-hook/prebuilds/!(${platform}-${arch})/**`,
     ...windowsFilters
   ]
 }
@@ -234,7 +224,6 @@ exports.default = async function (context) {
   prepareSystemSpeechHelper(context)
 
   await prepareNativeModulesForElectron(context)
-  buildSelectionPanel({ platform, arch })
   buildExternalApp({ platform, arch, packaging: true })
   assertPrebuiltPackages(platform, arch)
 

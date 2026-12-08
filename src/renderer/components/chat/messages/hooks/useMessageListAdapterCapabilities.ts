@@ -1,5 +1,4 @@
 import type { ErrorDetailContentProps } from '@renderer/components/ErrorDetailModal'
-import type { ExportMessagesToObsidian } from '@renderer/types/messageExport'
 import type { MessagePartRows } from '@renderer/utils/message/messagePartRows'
 import type { DoctorSubjectRef } from '@shared/types/doctor'
 
@@ -22,7 +21,6 @@ import { useMessageUiStateCache } from './useMessageUiStateCache'
 interface UseMessageListAdapterCapabilitiesOptions {
   topicId: string
   topicName: string
-  exportToObsidian: ExportMessagesToObsidian
   messages: MessageListItem[]
   partsByMessageId: MessagePartRows
   streamingLayers?: MessageStreamingLayers
@@ -42,7 +40,6 @@ interface UseMessageListAdapterCapabilitiesOptions {
 export function useMessageListAdapterCapabilities({
   topicId,
   topicName,
-  exportToObsidian,
   messages,
   partsByMessageId,
   streamingLayers,
@@ -55,7 +52,7 @@ export function useMessageListAdapterCapabilities({
   const messageActivity = useMessageActivityState(topicId)
   const { renderConfig, updateRenderConfig } = useMessageListRenderConfig()
   const menuConfig = useMessageMenuConfig()
-  const exportActions = useMessageExportActions({ topicName, exportToObsidian })
+  const exportActions = useMessageExportActions({ topicName })
   const leafCapabilities = useMessageLeafCapabilities({ partsByMessageId, streamingLayers })
   const headerCapabilities = useMessageHeaderCapabilities()
   const messageUiStateCache = useMessageUiStateCache()

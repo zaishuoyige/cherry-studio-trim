@@ -383,13 +383,6 @@ export class AgentService {
     // Prompt bindings deliberately survive trashing and disappear only at retention purge.
     promptService.notifyTargetBindingsChanged()
     agentSessionService.notifyReadModelChange(impact.affectedSessionIds, 'projection')
-    if (impact.affectedChannelIds.length > 0) {
-      const affectedChannelIds = [...new Set(impact.affectedChannelIds)]
-      notifyDataApiDataChange([
-        { endpoint: '/agent-channels', kind: 'projection', entityIds: affectedChannelIds },
-        { endpoint: '/agent-channels/:channelId', entityIds: affectedChannelIds }
-      ])
-    }
   }
 
   /**
@@ -502,15 +495,7 @@ export class AgentService {
 
     const agent = rowToAgent(row.agent, row.modelName || null, mcps, knowledgeBaseIds, avatarFileId, row.localRuntime)
     const effects: DataApiDataChangeEffect[] = [{ endpoint: '/agents', kind: 'membership', entityIds: [id] }]
-    if (row.channelIds.length) {
-      effects.push(
-        { endpoint: '/agent-workspaces', kind: 'membership' },
-        { endpoint: '/agent-channels', kind: 'membership', entityIds: row.channelIds }
-      )
-      for (const channelId of row.channelIds) {
-        effects.push({ endpoint: '/agent-channels/:channelId', routeParams: { channelId }, entityIds: [channelId] })
-      }
-    }
+    if (row.channelIds.length) effects.push({ endpoint: '/agent-workspaces', kind: 'membership' })
     notifyDataApiDataChange(effects)
     this._onAgentCreated.fire({ agentId: id, agent })
     return agent
@@ -1244,11 +1229,6 @@ export class AgentService {
     agentTaskService.notifyReadModelChange(impact.taskScheduleIds)
     getDataService('AgentSessionMessageService').publishDeliveryChanges(impact.deliveryResults)
     agentSessionService.notifyReadModelChange(impact.affectedSessionIds, impact.changeKind)
-    if (impact.affectedChannelIds.length > 0)
-      notifyDataApiDataChange([
-        { endpoint: '/agent-channels', kind: 'projection', entityIds: impact.affectedChannelIds },
-        { endpoint: '/agent-channels/:channelId', entityIds: impact.affectedChannelIds }
-      ])
     this.notifyReadModelChange([id], 'membership')
     promptService.notifyTargetBindingsChanged()
     pinService.notifyPurged()

@@ -118,14 +118,9 @@ const sessionMenuActions = Object.fromEntries(
 sessionMenuActions.exportMenuOptions = {
   docx: false,
   image: false,
-  joplin: false,
   markdown: false,
   markdown_reason: false,
-  notion: false,
-  obsidian: false,
-  plain_text: false,
-  siyuan: false,
-  yuque: false
+  plain_text: false
 }
 
 describe('SessionItem', () => {

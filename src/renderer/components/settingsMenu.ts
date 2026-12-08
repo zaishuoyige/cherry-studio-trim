@@ -4,7 +4,6 @@ import {
   Bell,
   Cloud,
   Command,
-  Crop,
   FileBox,
   FileCode,
   HardDrive,
@@ -12,13 +11,10 @@ import {
   MonitorSmartphone,
   Package,
   Palette,
-  PictureInPicture2,
-  Radio,
   ScanText,
   Search,
   Settings2,
   Terminal,
-  TextCursorInput,
   UserRound,
   Zap
 } from 'lucide-react'
@@ -139,12 +135,6 @@ export const settingsMenu: readonly SettingsMenuEntry[] = [
     groupKey: 'settings.menuGroups.personal'
   },
   {
-    route: '/settings/channels',
-    titleKey: 'settings.channels.title',
-    icon: createElement(Radio),
-    groupKey: 'settings.menuGroups.automation'
-  },
-  {
     route: '/settings/device-connections',
     titleKey: 'deviceConnections.title',
     icon: createElement(MonitorSmartphone),
@@ -154,24 +144,6 @@ export const settingsMenu: readonly SettingsMenuEntry[] = [
     route: '/settings/shortcut',
     titleKey: 'settings.shortcuts.title',
     icon: createElement(Command),
-    groupKey: 'settings.menuGroups.automation'
-  },
-  {
-    route: '/settings/quick-assistant',
-    titleKey: 'settings.quickAssistant.title',
-    icon: createElement(PictureInPicture2),
-    groupKey: 'settings.menuGroups.automation'
-  },
-  {
-    route: '/settings/selection-assistant',
-    titleKey: 'selection.name',
-    icon: createElement(TextCursorInput),
-    groupKey: 'settings.menuGroups.automation'
-  },
-  {
-    route: '/settings/screenshot',
-    titleKey: 'settings.screenshot.title',
-    icon: createElement(Crop),
     groupKey: 'settings.menuGroups.automation'
   },
   {

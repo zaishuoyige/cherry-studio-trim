@@ -8,9 +8,7 @@ import { ArtifactBackfillService } from '@main/ai/agents/ArtifactBackfillService
 import { AgentDelegationService } from '@main/ai/agentSession/AgentDelegationService'
 import { AgentSessionDeliveryService } from '@main/ai/agentSession/AgentSessionDeliveryService'
 import { AgentSessionRuntimeService } from '@main/ai/agentSession/AgentSessionRuntimeService'
-import { AgentImportService } from '@main/ai/agentSession/import/AgentImportService'
 import { AiService } from '@main/ai/AiService'
-import { ChannelManager } from '@main/ai/channels'
 import { TtsInferenceService } from '@main/ai/localModel'
 import { AsrInferenceService } from '@main/ai/localModel'
 import { EmbeddingInferenceService } from '@main/ai/localModel'
@@ -53,7 +51,6 @@ import { CitationPreviewService } from '@main/services/CitationPreviewService'
 import { CodeBuddyWebUiService } from '@main/services/CodeBuddyWebUiService'
 import { CodeCliService, LocalAgentInstallService } from '@main/services/codeCli'
 import { CommandService } from '@main/services/CommandService'
-import { ConversationImportService } from '@main/services/conversationImport/ConversationImportService'
 import { ConversationNavigationService } from '@main/services/ConversationNavigationService'
 import { ConversationNotificationService } from '@main/services/ConversationNotificationService'
 import { DeepSeekHarnessService } from '@main/services/deepSeekHarness'
@@ -78,18 +75,12 @@ import { NotificationService } from '@main/services/NotificationService'
 import { OAuthRuntimeService } from '@main/services/oauth/runtime/OAuthRuntimeService'
 import { OpenClawService } from '@main/services/OpenClawService'
 import { OvmsManager } from '@main/services/OvmsManager'
-import { PdfTranslationService } from '@main/services/PdfTranslationService'
 import { ProtocolService } from '@main/services/protocol/ProtocolService'
 import { ProxyService } from '@main/services/proxy/ProxyService'
 import { PythonService } from '@main/services/PythonService'
-import { QuickAssistantService } from '@main/services/QuickAssistantService'
 import { AttachmentPresenceService, RemoteAccessService } from '@main/services/remoteAccess'
 import { RuntimeQuitConfirmationService } from '@main/services/RuntimeQuitConfirmationService'
 import { SandboxService } from '@main/services/SandboxService'
-import { ScreenshotOverlayService } from '@main/services/screenshot'
-import { ScreenshotChatService } from '@main/services/ScreenshotChatService'
-import { SelectionAgentWindowService } from '@main/services/selection/SelectionAgentWindowService'
-import { SelectionService } from '@main/services/selection/SelectionService'
 import { ShortcutService } from '@main/services/ShortcutService'
 import { StorageMonitorService } from '@main/services/StorageMonitorService'
 import { SubWindowService } from '@main/services/SubWindowService'
@@ -124,7 +115,6 @@ import { WebviewService } from '@main/services/webview'
  * Value = service class constructor
  */
 export const services = {
-  ConversationImportService,
   RemoteAccessService,
   MainNetworkDevtoolsService,
   WindowManager,
@@ -163,16 +153,12 @@ export const services = {
   PowerService,
   RuntimeActivityService,
   RuntimeQuitConfirmationService,
-  SelectionService,
-  SelectionAgentWindowService,
   ShortcutService,
   ThemeService,
   TraceStorageService,
   OvmsManager,
   ProtocolService,
   MediaProtocolService,
-  ScreenshotOverlayService,
-  ScreenshotChatService,
   ProxyService,
   NetworkService,
   StorageMonitorService,
@@ -190,23 +176,19 @@ export const services = {
   NotificationService,
   ConversationNotificationService,
   UsageBudgetNotificationService,
-  QuickAssistantService,
   McpPackageService,
   McpRuntimeService,
   McpCatalogService,
   McpAppViewService,
   BinaryManager,
   OpenClawService,
-  PdfTranslationService,
   ClaudeCodeBinaryService,
   ClaudeCodeProcessManager,
   AgentSessionRuntimeService,
   AgentDelegationService,
-  AgentImportService,
   AgentSessionDeliveryService,
   AgentJobsService,
   AgentLifecycleService,
-  ChannelManager,
   AiService,
   VoiceSessionService,
   ClaudeCodeWarmQueryManager,

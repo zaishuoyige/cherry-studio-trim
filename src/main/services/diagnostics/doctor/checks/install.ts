@@ -13,7 +13,6 @@ import {
 import { providerRegistryService } from '@data/services/ProviderRegistryService'
 import { isPortable } from '@main/core/platform'
 import { probeOverrideSnapshot, resolveRegistryPaths } from '@main/data/services/utils/registryDataPaths'
-import { loadNativeCaptureBackend } from '@main/services/screenshot'
 import { isOutsidePath, isPathInside } from '@main/utils/file'
 import { UpgradeChannel } from '@shared/data/preference/preferenceTypes'
 
@@ -82,42 +81,6 @@ export const installUpdateAvailable = defineDoctorCheck({
   id: 'install-update-available',
   async run() {
     return { status: 'pass' }
-  },
-  fixes: {}
-})
-
-export const installNativeModules = defineDoctorCheck({
-  id: 'install-native-modules',
-  async run() {
-    try {
-      loadNativeCaptureBackend()
-      return { status: 'pass' }
-    } catch (error) {
-      return {
-        status: 'fail',
-        attribution: 'app-bug',
-        detail: { variant: 'unavailable' },
-        actions: [{ kind: 'report' }],
-        devMessage: 'The screenshot native backend is unavailable; this check covers node-screenshots only',
-        evidence: [
-          { key: 'module', value: 'node-screenshots', dataClass: 'public' },
-          {
-            key: 'error',
-            value: error instanceof Error ? error.message : String(error),
-            dataClass: 'consent_required'
-          },
-          ...(error instanceof Error && error.cause
-            ? [
-                {
-                  key: 'cause',
-                  value: error.cause instanceof Error ? error.cause.message : String(error.cause),
-                  dataClass: 'consent_required' as const
-                }
-              ]
-            : [])
-        ]
-      }
-    }
   },
   fixes: {}
 })

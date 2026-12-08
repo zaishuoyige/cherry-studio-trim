@@ -48,12 +48,10 @@ export class AgentSessionArchiveBusyError extends Error {
 @ServicePhase(Phase.WhenReady)
 @DependsOn([
   'AgentJobsService',
-  'AgentImportService',
   'AgentSessionDeliveryService',
   'AgentDelegationService',
   'AgentSessionRuntimeService',
-  'AiStreamManager',
-  'ChannelManager'
+  'AiStreamManager'
 ])
 export class AgentLifecycleService extends BaseService {
   private readonly agentLocks = new KeyedMutex()
@@ -127,7 +125,6 @@ export class AgentLifecycleService extends BaseService {
             // restoreSession; issue #21645).
             await this.cancelQueuedWorkspaceArchives(workspaces, 'Workspace restored before its archive ran')
             this.syncSchedules(scheduleIds)
-            application.get('ChannelManager').reconcileAgent(agentId)
             agentSessionService.notifyReadModelChange(restoredSessionIds, 'membership')
             agentService.notifyReadModelChange([agentId], 'membership')
             return agent
@@ -292,13 +289,9 @@ export class AgentLifecycleService extends BaseService {
   pauseIngress(reason?: string): Disposable {
     const token = Symbol(reason)
     this.ingressHolds.add(token)
-    const channelHold = application.get('ChannelManager').pause(reason)
-    const importHold = application.get('AgentImportService').pause(reason)
     return {
       dispose: () => {
         if (!this.ingressHolds.delete(token)) return
-        importHold.dispose()
-        channelHold.dispose()
       }
     }
   }
@@ -315,11 +308,7 @@ export class AgentLifecycleService extends BaseService {
   }
 
   async drainIngress(options: { timeoutMs: number }): Promise<{ stragglerIds: string[] }> {
-    const verdicts = await Promise.all([
-      application.get('ChannelManager').drainInFlight(options),
-      application.get('AgentImportService').drainInFlight(options),
-      this.drainOperations(options)
-    ])
+    const verdicts = await Promise.all([this.drainOperations(options)])
     return { stragglerIds: verdicts.flatMap((verdict) => verdict.stragglerIds) }
   }
 
@@ -335,8 +324,6 @@ export class AgentLifecycleService extends BaseService {
   listActiveWork(): Array<{ id: string; summary: string }> {
     return [
       ...[...this.inFlight.values()].map((id) => ({ id, summary: 'Agent lifecycle operation' })),
-      ...application.get('ChannelManager').listActiveWork(),
-      ...application.get('AgentImportService').listActiveWork(),
       ...application.get('AgentSessionDeliveryService').listActiveWork(),
       ...application.get('AgentSessionRuntimeService').listActiveWork()
     ]
@@ -551,7 +538,6 @@ export class AgentLifecycleService extends BaseService {
         })
         agentService.notifyDeleted(agentId, result)
         this.syncSchedules(scheduleIds)
-        application.get('ChannelManager').reconcileAgent(agentId, true)
         const manager = application.get('AiStreamManager')
         result.affectedSessionIds.forEach((sessionId) =>
           manager.pauseRuntimeTurn(buildAgentSessionTopicId(sessionId), 'target-agent-deleted')

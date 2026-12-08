@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
-import { parseAllDocuments } from 'yaml'
+import nativeManifest from './claudeCodeBinaryPackages.json'
 
 export function claudeCodeBinaryManifest(root: string) {
   const project = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
@@ -13,22 +13,21 @@ export function claudeCodeBinaryManifest(root: string) {
   if (sdk.version !== project.dependencies['@anthropic-ai/claude-agent-sdk']) {
     throw new Error('Claude SDK installation does not match package.json')
   }
-  const lock = parseAllDocuments(readFileSync(path.join(root, 'pnpm-lock.yaml'), 'utf8'))
-    .map((doc) => {
-      if (doc.errors.length) throw doc.errors[0]
-      return doc.toJS()
-    })
-    .find((doc) => doc.packages?.[`@anthropic-ai/claude-agent-sdk@${sdk.version}`])
-  if (!lock) throw new Error('Claude SDK is missing from pnpm-lock.yaml')
+  if (nativeManifest.version !== sdk.version) {
+    throw new Error('Claude binary manifest does not match the installed SDK version')
+  }
   const packages: Record<string, { name: string; integrity: string }> = {}
+  const pinned: typeof packages = nativeManifest.packages
   for (const [name, version] of Object.entries(sdk.optionalDependencies)) {
     const target = name.replace('@anthropic-ai/claude-agent-sdk-', '')
-    const integrity = lock.packages[`${name}@${version}`]?.resolution?.integrity
-    if (version !== sdk.version || !integrity?.startsWith('sha512-')) {
+    const pkg = pinned[target]
+    if (version !== sdk.version || pkg?.name !== name || !pkg.integrity.startsWith('sha512-')) {
       throw new Error(`Missing pinned Claude binary integrity: ${name}@${version}`)
     }
-    packages[target] = { name, integrity }
+    packages[target] = pkg
   }
-  if (Object.keys(packages).length === 0) throw new Error('Claude SDK has no native packages')
+  if (Object.keys(packages).length !== Object.keys(pinned).length) {
+    throw new Error('Claude binary manifest contains unrecognized targets')
+  }
   return { version: sdk.version as string, packages }
 }

@@ -157,7 +157,7 @@ vi.mock('react-i18next', () => ({
           'openclaw.title': 'OpenClaw',
           'paintings.title': 'Paintings',
           'title.launchpad': 'Launchpad',
-          'translate.title': 'Translate'
+          'translate.title': 'Knowledge'
         }[key] ??
         options?.defaultValue ??
         key
@@ -218,7 +218,7 @@ describe('LaunchpadPage', () => {
 
   it('orders app tiles by the configured launchpad order', () => {
     // Launchpad app order is independent of the sidebar favorites order.
-    mocks.appOrder = ['translate', 'assistants', 'agents']
+    mocks.appOrder = ['knowledge', 'assistants', 'agents']
     mocks.sidebarFavorites = [appFavorite('assistants')]
 
     render(<LaunchpadPage />)
@@ -228,7 +228,7 @@ describe('LaunchpadPage', () => {
       .map((button) => button.textContent)
       .filter((label): label is string =>
         [
-          'Translate',
+          'Knowledge',
           'Chat',
           'Agent',
           'Scheduled Tasks',
@@ -243,11 +243,11 @@ describe('LaunchpadPage', () => {
         ].includes(label ?? '')
       )
 
-    expect(appLabels.slice(0, 3)).toEqual(['Translate', 'Chat', 'Paintings'])
+    expect(appLabels.slice(0, 3)).toEqual(['Knowledge', 'Chat', 'Paintings'])
   })
 
   it('sorts every app tile and persists to the launchpad app order, not the sidebar favorites', () => {
-    mocks.appOrder = ['translate', 'assistants', 'agents']
+    mocks.appOrder = ['knowledge', 'assistants', 'agents']
 
     render(<LaunchpadPage />)
 
@@ -255,7 +255,7 @@ describe('LaunchpadPage', () => {
 
     // Every renderable app is in a single sortable (stored order first, canonical rest).
     expect(systemSortable.items.map((item: { id: string }) => item.id).slice(0, 3)).toEqual([
-      'translate',
+      'knowledge',
       'assistants',
       'paintings'
     ])
@@ -265,7 +265,7 @@ describe('LaunchpadPage', () => {
     })
 
     const [persisted] = mocks.setAppOrder.mock.calls.at(-1) as unknown as [SidebarAppId[]]
-    expect(persisted.slice(0, 3)).toEqual(['assistants', 'paintings', 'translate'])
+    expect(persisted.slice(0, 3)).toEqual(['assistants', 'paintings', 'knowledge'])
     expect(persisted).toHaveLength(systemSortable.items.length)
     expect(mocks.setSidebarFavorites).not.toHaveBeenCalled()
   })

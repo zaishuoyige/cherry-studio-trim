@@ -1,11 +1,9 @@
 import { useTranslation } from 'react-i18next'
 
-import { AgentChannels } from '@renderer/components/channel/AgentChannels'
 import { LocalAgentIcon } from '@renderer/components/icons/LocalAgentIcon'
 import { AgentAvatarPicker } from '@renderer/components/resourceCatalog/dialogs/components/AgentAvatarPicker'
 import { useAgent } from '@renderer/hooks/agent/useAgent'
 import { getAgentAvatar } from '@renderer/utils/agent'
-import { normalizePermissionMode } from '@shared/ai/agentPermissionMode'
 import type { Model } from '@shared/data/types/model'
 
 import { AgentProfileActivity, type AgentProfileWorkspace } from './AgentProfileActivity'
@@ -66,16 +64,6 @@ export function AgentProfilePane({
           </>
         }
         outputs={<AgentOutputs agentId={agent.id} onOpen={onOpenOutput} />}
-        channels={
-          <AgentChannels
-            key={agent.id}
-            agentId={agent.id}
-            agentType={agent.type}
-            permissionMode={normalizePermissionMode(agent.configuration?.permission_mode)}
-            portalContainer={null}
-            presentation="profile"
-          />
-        }
       />
     </ProfilePaneFrame>
   )

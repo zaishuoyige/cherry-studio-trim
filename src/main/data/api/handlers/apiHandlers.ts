@@ -13,7 +13,6 @@
  */
 import type { ApiImplementation } from '@shared/data/api/types'
 
-import { agentChannelHandlers } from './agentChannels'
 import { agentHandlers } from './agents'
 import { agentSessionMessageHandlers } from './agentSessionMessages'
 import { agentSessionHandlers } from './agentSessions'
@@ -58,7 +57,6 @@ export const apiHandlers: ApiImplementation = {
   ...artifactHandlers,
   ...archiveHandlers,
   ...assistantHandlers,
-  ...agentChannelHandlers,
   ...browserVisitHandlers,
   ...diagnosticReportHandlers,
   ...topicHandlers,

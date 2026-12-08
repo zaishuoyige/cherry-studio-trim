@@ -377,26 +377,6 @@ registerCommand('message.exportWord', async ({ actions, messageForExport }) => {
   await actions.exportToWord?.(markdown, title)
 })
 
-registerCommand('message.exportNotion', async ({ actions, messageForExport }) => {
-  await actions.exportToNotion?.(messageForExport)
-})
-
-registerCommand('message.exportYuque', async ({ actions, messageForExport }) => {
-  await actions.exportToYuque?.(messageForExport)
-})
-
-registerCommand('message.exportObsidian', async ({ actions, messageForExport }) => {
-  await actions.exportToObsidian?.(messageForExport)
-})
-
-registerCommand('message.exportJoplin', async ({ actions, messageForExport }) => {
-  await actions.exportToJoplin?.(messageForExport)
-})
-
-registerCommand('message.exportSiyuan', async ({ actions, messageForExport }) => {
-  await actions.exportToSiyuan?.(messageForExport)
-})
-
 registerCommand('message.useful', ({ message, onSelectContext }) => {
   onSelectContext?.(message.id)
 })

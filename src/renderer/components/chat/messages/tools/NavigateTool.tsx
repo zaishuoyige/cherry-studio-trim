@@ -13,7 +13,6 @@ const ROUTE_LABELS: Record<string, { icon: string; labelKey: string }> = {
   // Top-level pages
   '/app/chat': { icon: '💬', labelKey: 'agent.session.group.conversation' },
   '/app/paintings': { icon: '🎨', labelKey: 'title.paintings' },
-  '/app/translate': { icon: '🌐', labelKey: 'title.translate' },
   '/app/files': { icon: '📁', labelKey: 'title.files' },
   '/app/knowledge': { icon: '📚', labelKey: 'title.knowledge' },
   '/app/code': { icon: '💻', labelKey: 'title.code' },
@@ -38,10 +37,7 @@ const ROUTE_LABELS: Record<string, { icon: string; labelKey: string }> = {
   },
   '/settings/ocr': { icon: '🔤', labelKey: 'settings.tool.file_processing.features.image_to_text.title' },
   '/settings/shortcut': { icon: '⌨️', labelKey: 'settings.shortcuts.title' },
-  '/settings/quick-assistant': { icon: '🪟', labelKey: 'settings.quickAssistant.title' },
-  '/settings/selection-assistant': { icon: '✂️', labelKey: 'selection.name' },
   '/settings/about': { icon: 'ℹ️', labelKey: 'settings.about.label' },
-  '/settings/channels': { icon: '📡', labelKey: 'settings.channels.title' },
   '/settings/code-execution': { icon: '⚙️', labelKey: 'chat.settings.code_execution.title' },
   '/settings/dependencies': { icon: '🛠️', labelKey: 'settings.dependencies.title' },
   '/settings/profile': { icon: '👤', labelKey: 'settings.profile.title' },

@@ -11,14 +11,9 @@ const t = ((key: string) => key) as TopicActionContext['t']
 const exportMenuOptions: TopicActionContext['exportMenuOptions'] = {
   docx: true,
   image: true,
-  joplin: true,
   markdown: true,
   markdown_reason: true,
-  notion: true,
-  obsidian: true,
-  plain_text: true,
-  siyuan: true,
-  yuque: true
+  plain_text: true
 }
 
 const topic: Topic = {
@@ -47,14 +42,9 @@ function createTopicActionFixture(overrides: Partial<TopicActionContext> = {}): 
     onCopyPlainText: vi.fn(),
     onDelete: vi.fn(),
     onExportImage: vi.fn(),
-    onExportJoplin: vi.fn(),
     onExportMarkdown: vi.fn(),
     onExportMarkdownReason: vi.fn(),
-    onExportNotion: vi.fn(),
-    onExportObsidian: vi.fn(),
-    onExportSiyuan: vi.fn(),
     onExportWord: vi.fn(),
-    onExportYuque: vi.fn(),
     onPinTopic: vi.fn(),
     onSaveToKnowledge: vi.fn(),
     onStartRename: vi.fn(),

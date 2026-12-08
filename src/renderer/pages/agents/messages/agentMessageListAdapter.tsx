@@ -35,7 +35,6 @@ import { ipcApi } from '@renderer/ipc'
 import { messageProjectionService } from '@renderer/services/aiTransport'
 import { EVENT_NAMES, EventEmitter } from '@renderer/services/EventService'
 import { openRoute } from '@renderer/services/mainWindowNavigation'
-import type { ExportMessagesToObsidian } from '@renderer/types/messageExport'
 import type { Topic } from '@renderer/types/topic'
 import { formatErrorMessage } from '@renderer/utils/error'
 import { normalizeInlineFilePath, resolveInlineFilePath } from '@renderer/utils/filePath'
@@ -61,11 +60,6 @@ import {
 } from './agentSessionImageActionBus'
 import type { AgentTimelineRow } from './agentTimeline'
 import { useAgentTimeline } from './useAgentTimeline'
-
-const exportToObsidian: ExportMessagesToObsidian = async (title, messages) => {
-  const { default: popup } = await import('@renderer/components/ObsidianExportPopup')
-  return popup.show({ title, messages, processingMethod: '1' })
-}
 
 // WorkBuddy stores generated mode and clock reminders separately from the user's query.
 const workBuddyReminder =
@@ -373,7 +367,6 @@ export function useAgentMessageListProviderValue({
     selectionController,
     updateRenderConfig
   } = useMessageListAdapterCapabilities({
-    exportToObsidian,
     topicId: topic.id,
     topicName: topic.name,
     messages: messageItems,

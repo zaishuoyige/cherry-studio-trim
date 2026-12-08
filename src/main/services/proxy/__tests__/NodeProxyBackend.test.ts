@@ -2,7 +2,6 @@ import http from 'node:http'
 import https from 'node:https'
 import type { AddressInfo } from 'node:net'
 
-import { HeadBucketCommand, S3Client } from '@aws-sdk/client-s3'
 import { startTestHttpServer, startTestHttpsServer, unusedPort } from '@test-helpers/http/server'
 import { HttpProxyAgent } from 'http-proxy-agent'
 import { HttpsProxyAgent } from 'https-proxy-agent'
@@ -117,39 +116,6 @@ describe('NodeProxyBackend request binding', () => {
       }
     }
   )
-
-  it('keeps local S3 requests direct through the real AWS HTTP handler', async () => {
-    let proxyHits = 0
-    const local = await startTestHttpServer()
-    const proxy = await startTestHttpServer((_request, response) => {
-      proxyHits++
-      response.writeHead(502).end()
-    })
-    const backend = new NodeProxyBackend()
-    const client = new S3Client({
-      endpoint: local.url,
-      region: 'us-east-1',
-      forcePathStyle: true,
-      credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
-      maxAttempts: 1
-    })
-
-    try {
-      await backend.configure(
-        proxy.url,
-        { kind: 'http', url: proxy.url, displayOrigin: proxy.url },
-        ['127.0.0.1'],
-        () => {}
-      )
-      const result = await client.send(new HeadBucketCommand({ Bucket: 'backup' }))
-      expect(result.$metadata.httpStatusCode).toBe(200)
-      expect(proxyHits).toBe(0)
-    } finally {
-      await backend.configure(undefined, null, [], () => {})
-      client.destroy()
-      await Promise.all([local.close(), proxy.close()])
-    }
-  })
 
   it('keeps undici IPv6 loopback direct with the Agent NO_PROXY value while proxying other origins', async () => {
     const proxyHits: string[] = []

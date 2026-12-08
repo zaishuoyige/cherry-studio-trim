@@ -5,37 +5,31 @@ import path from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 
 import { claudeCodeBinaryManifest } from '../claudeCodeBinaryManifest'
+import pinned from '../claudeCodeBinaryPackages.json'
 
 const root = mkdtempSync(path.join(os.tmpdir(), 'claude-manifest-'))
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
-it('pins all binary integrity values from the application lockfile document and rejects SDK version drift', () => {
+it('verifies the pinned download metadata without installing the platform packages', () => {
   const sdkDir = path.join(root, 'node_modules/@anthropic-ai/claude-agent-sdk')
   mkdirSync(sdkDir, { recursive: true })
-  writeFileSync(
-    path.join(root, 'package.json'),
-    JSON.stringify({ dependencies: { '@anthropic-ai/claude-agent-sdk': '1.2.3' } })
-  )
+  const sdkManifest = {
+    version: pinned.version,
+    main: 'sdk.mjs',
+    optionalDependencies: Object.fromEntries(Object.values(pinned.packages).map(({ name }) => [name, pinned.version]))
+  }
+  const writeProject = (version: string) =>
+    writeFileSync(
+      path.join(root, 'package.json'),
+      JSON.stringify({ dependencies: { '@anthropic-ai/claude-agent-sdk': version } })
+    )
+  writeProject(pinned.version)
   writeFileSync(path.join(sdkDir, 'sdk.mjs'), '')
-  writeFileSync(
-    path.join(sdkDir, 'package.json'),
-    JSON.stringify({
-      version: '1.2.3',
-      main: 'sdk.mjs',
-      optionalDependencies: { '@anthropic-ai/claude-agent-sdk-darwin-arm64': '1.2.3' }
-    })
-  )
-  writeFileSync(
-    path.join(root, 'pnpm-lock.yaml'),
-    `---\npackages: {}\n---\npackages:\n  '@anthropic-ai/claude-agent-sdk@1.2.3': {}\n  '@anthropic-ai/claude-agent-sdk-darwin-arm64@1.2.3':\n    resolution:\n      integrity: sha512-pinned\n`
-  )
-  expect(claudeCodeBinaryManifest(root)).toEqual({
-    version: '1.2.3',
-    packages: { 'darwin-arm64': { name: '@anthropic-ai/claude-agent-sdk-darwin-arm64', integrity: 'sha512-pinned' } }
-  })
-  writeFileSync(
-    path.join(root, 'package.json'),
-    JSON.stringify({ dependencies: { '@anthropic-ai/claude-agent-sdk': '1.2.4' } })
-  )
-  expect(() => claudeCodeBinaryManifest(root)).toThrow('does not match')
+  writeFileSync(path.join(sdkDir, 'package.json'), JSON.stringify(sdkManifest))
+
+  expect(claudeCodeBinaryManifest(root)).toEqual(pinned)
+
+  writeProject('99.0.0')
+  writeFileSync(path.join(sdkDir, 'package.json'), JSON.stringify({ ...sdkManifest, version: '99.0.0' }))
+  expect(() => claudeCodeBinaryManifest(root)).toThrow('manifest does not match')
 })

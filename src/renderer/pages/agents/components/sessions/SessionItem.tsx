@@ -60,14 +60,9 @@ export interface SessionItemMenuActions {
   onCopyMarkdown: (session: AgentSessionEntity) => void | Promise<void>
   onCopyPlainText: (session: AgentSessionEntity) => void | Promise<void>
   onExportImage: (session: AgentSessionEntity) => void | Promise<void>
-  onExportJoplin: (session: AgentSessionEntity) => void | Promise<void>
   onExportMarkdown: (session: AgentSessionEntity) => void | Promise<void>
   onExportMarkdownReason: (session: AgentSessionEntity) => void | Promise<void>
-  onExportNotion: (session: AgentSessionEntity) => void | Promise<void>
-  onExportObsidian: (session: AgentSessionEntity) => void | Promise<void>
-  onExportSiyuan: (session: AgentSessionEntity) => void | Promise<void>
   onExportWord: (session: AgentSessionEntity) => void | Promise<void>
-  onExportYuque: (session: AgentSessionEntity) => void | Promise<void>
   onSaveToKnowledge: (session: AgentSessionEntity) => void | Promise<void>
   onSaveToNotes: (session: AgentSessionEntity) => void | Promise<void>
 }
@@ -192,14 +187,9 @@ const SessionItem = ({
       isDeleting,
       isBusy: isStreamPending || showAwaitingApprovalBadge,
       onExportImage: () => sessionMenuActions.onExportImage(session),
-      onExportJoplin: () => sessionMenuActions.onExportJoplin(session),
       onExportMarkdown: () => sessionMenuActions.onExportMarkdown(session),
       onExportMarkdownReason: () => sessionMenuActions.onExportMarkdownReason(session),
-      onExportNotion: () => sessionMenuActions.onExportNotion(session),
-      onExportObsidian: () => sessionMenuActions.onExportObsidian(session),
-      onExportSiyuan: () => sessionMenuActions.onExportSiyuan(session),
       onExportWord: () => sessionMenuActions.onExportWord(session),
-      onExportYuque: () => sessionMenuActions.onExportYuque(session),
       onOpenInNewTab: onOpenInNewTab ? handleOpenInNewTab : undefined,
       onOpenInNewWindow: onOpenInNewWindow ? handleOpenInNewWindow : undefined,
       onSaveToKnowledge: () => sessionMenuActions.onSaveToKnowledge(session),

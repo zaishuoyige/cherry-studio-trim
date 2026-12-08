@@ -2,7 +2,6 @@ import { bootConfigValid, hardwareAcceleration } from './checks/config'
 import { modelEndpoint, modelList, modelConversation } from './checks/connectivity'
 import {
   installArchitectureMatch,
-  installNativeModules,
   installUpdateAvailable,
   installVersionChannel,
   providerRegistryReadable
@@ -34,7 +33,6 @@ export const doctorCheckRegistry: DoctorCheckRegistry = {
   'install-architecture-match': installArchitectureMatch,
   'install-version-channel': installVersionChannel,
   'install-update-available': installUpdateAvailable,
-  'install-native-modules': installNativeModules,
   'install-provider-registry-readable': providerRegistryReadable,
   'permission-screen-capture': screenCapturePermission,
   'permission-accessibility': accessibilityPermission,

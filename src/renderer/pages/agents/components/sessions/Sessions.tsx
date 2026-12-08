@@ -248,16 +248,6 @@ const Sessions = ({
       rejectPendingActions: rejectPendingAgentSessionImageActions
     })
 
-  const { data: channels, refetch: refetchChannels } = useQuery('/agent-channels', { enabled: dataEnabled })
-  useDataChange(dataEnabled ? '/agent-channels' : [], () => void refetchChannels())
-  const channelTypeMap = useMemo(() => {
-    const map: Record<string, string> = {}
-    for (const ch of channels ?? []) {
-      if (ch.sessionId) map[ch.sessionId] = ch.type
-    }
-    return map
-  }, [channels])
-
   const displayMode: AgentSessionDisplayMode = isRightPanel
     ? 'time'
     : sessionDisplayMode === 'workdir' || sessionDisplayMode === 'agent'
@@ -1770,7 +1760,6 @@ const Sessions = ({
       <SessionHoverPreviewGroup enabled={dataEnabled}>
         <SessionListBody
           activeSessionId={activeSessionId}
-          channelTypeMap={channelTypeMap}
           displayMode={displayMode}
           error={listError}
           isDraggable={isDraggableMode}

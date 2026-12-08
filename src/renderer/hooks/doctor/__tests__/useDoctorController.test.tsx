@@ -268,7 +268,7 @@ describe('useDoctorController', () => {
       })
     )
 
-    await act(async () => result.current.executeAction('install-native-modules', { kind: 'report' }))
+    await act(async () => result.current.executeAction('install-architecture-match', { kind: 'report' }))
 
     expect(result.current.session.activePanel).toBe('export')
     expect(result.current.session.descriptionDraft).toBe('confirmed safe description')

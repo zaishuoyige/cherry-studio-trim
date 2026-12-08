@@ -6,7 +6,6 @@ export type EditPage =
   | 'skills'
   | 'knowledge'
   | 'mcp'
-  | 'channels'
   | 'tasks'
   | 'heartbeat'
   | 'memory'
@@ -24,7 +23,6 @@ const AGENT_INITIAL_PAGES: Record<string, EditPage> = {
   'tools.mcp': 'mcp',
   advanced: 'settings',
   memory: 'memory',
-  channels: 'channels',
   tasks: 'tasks'
 }
 
