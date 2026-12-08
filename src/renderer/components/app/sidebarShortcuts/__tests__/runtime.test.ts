@@ -470,14 +470,17 @@ describe('sidebar conversation navigation', () => {
       createdAt: '2026-09-15T00:00:00Z',
       updatedAt: '2026-09-15T00:00:00Z'
     })
-    const tabs = tabContext([{ id: 'chat', type: 'route', url: '/app/chat?topicId=topic-1', title: 'Chat' }])
+    const tabs = tabContext([{ id: 'current', type: 'route', url: '/app/launchpad', title: 'Launchpad' }])
     const wrapper = ({ children }: PropsWithChildren) => createElement(TabsContext, { value: tabs }, children)
     const { result, rerender } = renderHook(() => useSidebarNavigationSnapshot(), { wrapper })
+    expect(result.current.url).toBe('/app/launchpad')
+    expect(result.current.assistantId).toBeUndefined()
+    tabs.activeTab = { ...tabs.activeTab!, url: '/app/chat?topicId=topic-1' }
+    rerender()
     expect(result.current.assistantId).toBe('assistant-1')
     tabs.activeTab = { ...tabs.activeTab!, url: '/app/files' }
     rerender()
     expect(result.current.assistantId).toBeUndefined()
-    expect(result.current.agentId).toBeUndefined()
     MockUseDataApiUtils.resetMocks()
   })
 })
