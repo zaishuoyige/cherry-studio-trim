@@ -22,7 +22,7 @@ vi.mock('@main/data/services/ProviderService', () => ({
 }))
 vi.mock('@main/data/services/ModelService', () => ({ modelService: { getByKey: services.getByKey } }))
 
-const { cherryAccount, providerApiKey, providerModel } = await import('../provider')
+const { providerApiKey, providerModel } = await import('../provider')
 const signal = new AbortController().signal
 const ctx = { signal, share: <T>(_key: string, factory: (signal: AbortSignal) => Promise<T>) => factory(signal) }
 /** A global run: the parameterised checks fall back to the chat default. */
@@ -139,35 +139,6 @@ describe('provider-api-key-present', () => {
     })
   })
 
-  describe('for Cherry Cloud, which authenticates with the account session', () => {
-    const cloudSubject = { ...ctx, subject: { providerId: 'cherryai-subscription' } }
-    beforeEach(() => {
-      services.getByProviderId.mockReturnValue(
-        provider({
-          id: 'cherryai-subscription',
-          name: 'CherryAI',
-          authMethods: undefined,
-          authOptional: undefined,
-          apiKeys: []
-        })
-      )
-    })
-
-    it('passes while signed in without a user key', async () => {
-      await expect(providerApiKey.run(cloudSubject)).resolves.toEqual({ status: 'pass' })
-    })
-
-    it.each(['cn', 'global'] as const)('fails as signed out in the %s edition', async (edition) => {
-      services.edition = edition
-      services.getCherryCloudStatus.mockResolvedValue({ phase: 'signed-out', accountId: null, displayName: null })
-      await expect(providerApiKey.run(cloudSubject)).resolves.toMatchObject({
-        status: 'fail',
-        attribution: 'user-fixable',
-        detail: { variant: 'signed_out' }
-      })
-    })
-  })
-
   it('passes for providers whose authentication is optional', async () => {
     services.getByProviderId.mockReturnValue(provider({ authOptional: true, apiKeys: [] }))
     await expect(providerApiKey.run(global)).resolves.toEqual({ status: 'pass' })
@@ -221,33 +192,6 @@ describe('provider checks given a subject', () => {
     await expect(providerApiKey.run({ ...ctx, subject: { providerId: 'anthropic' } })).resolves.toMatchObject({
       status: 'fail',
       detail: { variant: 'missing', params: { provider: 'Anthropic' } }
-    })
-  })
-})
-
-describe('provider-cherry-account', () => {
-  it('does not require an account where Cherry Cloud login is unavailable', async () => {
-    services.edition = 'global'
-    await expect(cherryAccount.run(ctx)).resolves.toEqual({ status: 'pass' })
-    expect(services.getCherryCloudStatus).not.toHaveBeenCalled()
-  })
-
-  it.each(['signed-in'] as const)('passes while the Cherry account is %s', async (phase) => {
-    services.getCherryCloudStatus.mockResolvedValue({
-      phase,
-      displayName: phase === 'signed-in' ? 'Cherry User' : null
-    })
-    await expect(cherryAccount.run(ctx)).resolves.toEqual({ status: 'pass' })
-  })
-
-  it('warns and links to sign-in when there is no valid Cherry account session', async () => {
-    services.getCherryCloudStatus.mockResolvedValue({ phase: 'signed-out', accountId: null, displayName: null })
-
-    await expect(cherryAccount.run(ctx)).resolves.toMatchObject({
-      status: 'warn',
-      attribution: 'user-fixable',
-      detail: { variant: 'signed_out' },
-      actions: []
     })
   })
 })

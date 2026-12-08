@@ -7,17 +7,6 @@ const mocks = vi.hoisted(() => ({
   cacheReady: true,
   doctorState: { status: 'idle' } as DoctorState | undefined,
   readyListeners: new Set<() => void>(),
-  appUpdateState: {
-    info: null,
-    checking: false,
-    downloading: false,
-    downloaded: false,
-    downloadProgress: 0,
-    available: false,
-    ignore: false,
-    manualCheck: false,
-    lastErrorKey: null
-  },
   request: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn()
@@ -35,10 +24,6 @@ vi.mock('@data/CacheService', () => ({
 
 vi.mock('@data/hooks/useCache', () => ({
   useSharedCacheValue: () => mocks.doctorState
-}))
-
-vi.mock('@renderer/hooks/useAppUpdateState', () => ({
-  useAppUpdateState: () => ({ appUpdateState: mocks.appUpdateState })
 }))
 
 vi.mock('@renderer/ipc', () => ({
@@ -125,7 +110,6 @@ describe('useDoctorController', () => {
     mocks.cacheReady = true
     mocks.doctorState = { status: 'idle' }
     mocks.readyListeners.clear()
-    Object.assign(mocks.appUpdateState, { downloaded: false, info: null })
     mocks.request.mockResolvedValue({ status: 'completed' })
   })
 

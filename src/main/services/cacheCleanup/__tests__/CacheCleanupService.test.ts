@@ -234,6 +234,11 @@ describe('CacheCleanupService', () => {
 
   it('counts and clears browser and toolchain caches while preserving site data and installed dependencies', async () => {
     const browserRoot = rootPath('Session', 'Partitions', 'agent-browser')
+    agentBrowserSession.clearStorageData.mockImplementation(async (options) => {
+      if (options?.storages?.includes('cachestorage')) {
+        await fs.unlink(path.join(browserRoot, 'Service Worker', 'CacheStorage', 'asset'))
+      }
+    })
     const miseRoot = rootPath('Toolchain', 'mise')
     const caches = [
       path.join(browserRoot, 'Service Worker', 'CacheStorage', 'asset'),

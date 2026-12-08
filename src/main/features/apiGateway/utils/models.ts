@@ -1,4 +1,3 @@
-import { application } from '@application'
 import { modelService } from '@data/services/ModelService'
 import { providerService } from '@data/services/ProviderService'
 import { loggerService } from '@logger'
@@ -11,7 +10,6 @@ import { isGatewayRoutableModel, isPublicGatewayRoutableModel, stripClaudeContex
 import { isAgentOnlyProvider, isExternalCliProvider, isLoginBasedProvider } from '@shared/utils/provider'
 
 const logger = loggerService.withContext('ApiGatewayModels')
-const CLOUD_CATALOG_WAIT_MS = 1_000
 
 /**
  * OpenAI `/v1/models`-shaped model entry surfaced by the gateway. Defined locally —
@@ -47,26 +45,6 @@ function gatewayModelError(message: string, status: number): Error & { status: n
   const error = new Error(message) as Error & { status: number }
   error.status = status
   return error
-}
-
-async function getEntitledCherryCloudModelIds(): Promise<Set<UniqueModelId>> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  try {
-    const sync = application.getOptional('CherryCloudService')?.syncEntitledModelsIfStale()
-    if (!sync) return new Set()
-    const result = await Promise.race([
-      sync,
-      new Promise<undefined>((resolve) => {
-        timer = setTimeout(resolve, CLOUD_CATALOG_WAIT_MS, undefined)
-      })
-    ])
-    return new Set(result?.entitledModelIds)
-  } catch (error) {
-    logger.warn('Failed to check Cherry Cloud gateway model access', error as Error)
-    return new Set()
-  } finally {
-    clearTimeout(timer)
-  }
 }
 
 /** Enabled providers from the data layer (`ProviderService`, not Redux). */
@@ -126,8 +104,8 @@ export async function resolveGatewayModelAddress(
 
   const providerId = modelAddress.slice(0, sepIdx)
   const apiModelId = modelAddress.slice(sepIdx + 1)
-  if (isManagedCherryAiDefaultModel(providerId, apiModelId)) {
-    throw gatewayModelError('CherryAI managed default model is not available through the API gateway', 400)
+  if (isManagedCherryAiDefaultModel(providerId, apiModelId) || isManagedCherryCloudModel(providerId)) {
+    throw gatewayModelError('Cherry hosted models are unavailable through the API gateway', 400)
   }
 
   let provider: Provider
@@ -173,9 +151,6 @@ export async function resolveGatewayModelAddress(
 export async function getGatewayModelCatalog(): Promise<{ apiModel: ApiModel; name: string }[]> {
   try {
     const providers = getAvailableProviders()
-    const entitledCloudModels = providers.some((provider) => isManagedCherryCloudModel(provider.id))
-      ? await getEntitledCherryCloudModelIds()
-      : null
     const models = await listAllAvailableModels(providers)
 
     // Deduplicate by the gateway-addressable id ("providerId:apiModelId").
@@ -191,7 +166,7 @@ export async function getGatewayModelCatalog(): Promise<{ apiModel: ApiModel; na
       if (!isPublicGatewayRoutableModel(model)) {
         continue
       }
-      if (isManagedCherryCloudModel(model.providerId) && !entitledCloudModels?.has(model.id)) {
+      if (isManagedCherryCloudModel(model.providerId)) {
         continue
       }
 

@@ -495,7 +495,9 @@ describe('TabRouter primary route keep-alive', () => {
           <RouteStateProbe label="chat" />
           <button
             type="button"
-            onClick={() => void navigate({ to: '/app/agents', search: { sessionId: 's-from-chat' } as never })}>
+            onClick={() =>
+              void navigate({ to: '/app/agents' as never, search: { sessionId: 's-from-chat' } as never })
+            }>
             Jump to agents
           </button>
         </div>

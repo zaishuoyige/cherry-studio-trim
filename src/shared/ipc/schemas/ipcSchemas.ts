@@ -6,7 +6,6 @@ import { type AppEventSchemas, appRequestSchemas } from './app'
 import { assistantRequestSchemas } from './assistant'
 import { type BackupEventSchemas, backupRequestSchemas } from './backup'
 import { type BinaryEventSchemas, binaryRequestSchemas } from './binary'
-import { type BrowserEventSchemas, browserRequestSchemas } from './browser'
 import { type CherryCloudEventSchemas, cherryCloudRequestSchemas } from './cherryCloud'
 import { cherryinRequestSchemas } from './cherryin'
 import { citationRequestSchemas } from './citation'
@@ -25,7 +24,6 @@ import { hermesDashboardRequestSchemas } from './hermesDashboard'
 import { knowledgeRequestSchemas } from './knowledge'
 import { localModelRequestSchemas } from './localModel'
 import { type McpEventSchemas, mcpRequestSchemas } from './mcp'
-import { type MiniAppEventSchemas, miniAppRequestSchemas } from './miniApp'
 import { type NavigationEventSchemas, navigationRequestSchemas } from './navigation'
 import { type NotificationEventSchemas, notificationRequestSchemas } from './notification'
 import { oauthRequestSchemas } from './oauth'
@@ -63,7 +61,6 @@ export const ipcRequestSchemas = {
   ...appRequestSchemas,
   ...backupRequestSchemas,
   ...binaryRequestSchemas,
-  ...browserRequestSchemas,
   ...cherryinRequestSchemas,
   ...cherryCloudRequestSchemas,
   ...citationRequestSchemas,
@@ -82,7 +79,6 @@ export const ipcRequestSchemas = {
   ...knowledgeRequestSchemas,
   ...localModelRequestSchemas,
   ...mcpRequestSchemas,
-  ...miniAppRequestSchemas,
   ...navigationRequestSchemas,
   ...notificationRequestSchemas,
   ...oauthRequestSchemas,
@@ -120,13 +116,11 @@ export type IpcEventSchemas = AiEventSchemas &
   AppEventSchemas &
   BackupEventSchemas &
   BinaryEventSchemas &
-  BrowserEventSchemas &
   CherryCloudEventSchemas &
   ComputerUseEventSchemas &
   FileEventSchemas &
   FileObservationEventSchemas &
   McpEventSchemas &
-  MiniAppEventSchemas &
   NavigationEventSchemas &
   NotificationEventSchemas &
   SystemEventSchemas &

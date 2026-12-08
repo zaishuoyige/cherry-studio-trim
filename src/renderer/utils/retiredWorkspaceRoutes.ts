@@ -11,6 +11,8 @@ const retiredWorkspaceRoutes = [
   '/settings/local-agents',
   '/settings/scheduled-tasks',
   '/settings/skills',
+  '/settings/subscription',
+  '/settings/usage',
   '/app/translate',
   '/settings/channels',
   '/settings/quick-assistant',

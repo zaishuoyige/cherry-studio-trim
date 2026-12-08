@@ -31,21 +31,6 @@ vi.mock('@tanstack/react-router', () => ({
   useSearch: () => mocks.search
 }))
 
-vi.mock('@renderer/hooks/useAppUpdateState', () => ({
-  useAppUpdateState: () => ({
-    appUpdateState: {
-      available: false,
-      checking: false,
-      downloaded: false,
-      downloading: false,
-      downloadProgress: 0,
-      info: null
-    },
-    updateAppUpdateState: vi.fn(),
-    checkForUpdate: vi.fn()
-  })
-}))
-
 vi.mock('@renderer/hooks/useMiniAppPopup', () => ({
   useMiniAppPopup: () => ({ openSmartMiniApp: vi.fn() })
 }))

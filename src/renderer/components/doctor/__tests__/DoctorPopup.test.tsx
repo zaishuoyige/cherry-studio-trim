@@ -1,7 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ChangeEvent } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { popupService } from '@renderer/services/popup'
@@ -35,62 +34,6 @@ vi.mock('@data/CacheService', () => ({
 vi.mock('@data/hooks/useCache', () => ({
   useSharedCacheValue: (key: string) => (key.startsWith('doctor.state.') ? mocks.doctorState : undefined)
 }))
-vi.mock('@renderer/hooks/useAppUpdateState', () => ({
-  useAppUpdateState: () => ({
-    appUpdateState: {
-      info: null,
-      checking: false,
-      downloading: false,
-      downloaded: false,
-      downloadProgress: 0,
-      available: false,
-      ignore: false,
-      manualCheck: false,
-      lastErrorKey: null
-    }
-  })
-}))
-vi.mock('@renderer/hooks/useMcpServer', () => ({ useMcpServers: () => ({ mcpServers: [] }) }))
-vi.mock('@renderer/ipc', () => ({ ipcApi: { request: (...args: unknown[]) => mocks.request(...args) } }))
-vi.mock('@renderer/services/LoggerService', () => ({
-  loggerService: { withContext: () => ({ error: vi.fn() }) }
-}))
-vi.mock('@renderer/services/toast', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
-vi.mock('@renderer/services/mainWindowNavigation', () => ({ openSettingsTab: vi.fn() }))
-
-vi.mock('@renderer/components/feedback/DiagnosticUploadPanel', () => {
-  const React = require('react')
-  const DiagnosticUploadPanel = ({ ref, description, onBusyChange, onClose, onDescriptionChange }) => {
-    React.useImperativeHandle(ref, () => ({ requestClose: async () => true }))
-    return React.createElement(
-      React.Fragment,
-      null,
-      React.createElement('textarea', {
-        'aria-label': 'settings.about.diagnostics.report.description_label',
-        value: description,
-        onChange: (event: ChangeEvent<HTMLTextAreaElement>) => onDescriptionChange(event.target.value)
-      }),
-      React.createElement('button', { type: 'button', onClick: () => onBusyChange?.(true) }, 'Start report operation'),
-      React.createElement('button', { type: 'button', onClick: onClose }, 'Close report panel')
-    )
-  }
-  return { DiagnosticUploadPanel }
-})
-
-vi.mock('@renderer/components/feedback/DiagnosticBundlePanel', () => ({
-  default: ({ onClose, onBusyChange }) => (
-    <div>
-      settings.doctor.panels.export
-      <button type="button" onClick={() => onBusyChange(true)}>
-        Start export operation
-      </button>
-      <button type="button" onClick={onClose}>
-        Close export panel
-      </button>
-    </div>
-  )
-}))
-
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, values?: Record<string, number | string>) =>

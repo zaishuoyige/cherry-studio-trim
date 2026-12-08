@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { settleAction } from '../actions/settle'
 import { GuestSession } from '../session/GuestSession'
 import { createGuest } from './guestFixture'
 
@@ -194,26 +193,5 @@ describe('per-guest browser inspection', () => {
     first.session.dispose()
     expect(() => first.session.consoleMessages()).toThrow('debugger_unavailable')
     expect(() => first.session.networkRequests()).toThrow('debugger_unavailable')
-  })
-
-  it('clearing inspection does not let settle finish while a fetch is still running', async () => {
-    vi.useFakeTimers()
-    const { session, request, emit } = setup()
-    let settled = false
-    const action = settleAction(session, async () => {
-      request('fetch')
-    }).then(() => {
-      settled = true
-    })
-    await vi.advanceTimersByTimeAsync(500)
-    session.networkRequests(true)
-    await vi.advanceTimersByTimeAsync(500)
-    expect(settled).toBe(false)
-    emit('Network.loadingFinished', { requestId: 'fetch' })
-    await vi.advanceTimersByTimeAsync(299)
-    expect(settled).toBe(false)
-    await vi.advanceTimersByTimeAsync(51)
-    await action
-    expect(session.networkRequests().requests).toEqual([])
   })
 })

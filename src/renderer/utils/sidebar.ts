@@ -1,5 +1,4 @@
 import { parseAppRouteUrl } from '@renderer/utils/appRouteUrl'
-import { isRetiredWorkspaceRoute } from '@renderer/utils/retiredWorkspaceRoutes'
 import {
   createSidebarShortcutId,
   type SidebarFavorite,
@@ -50,14 +49,6 @@ function getConversationSearchParamFromUrl(url: string, name: string): string | 
  */
 const SIDEBAR_APP_DEFINITIONS = [
   {
-    id: 'agents',
-    routePrefix: '/app/agents',
-    conversationRoute: {
-      keyFromUrl: (url) => getConversationSearchParamFromUrl(url, CONVERSATION_ROUTES.agent.keyParam),
-      urlForKey: (key) => conversationRouteUrl({ conversationType: 'agent', conversationId: key })
-    }
-  },
-  {
     id: 'assistants',
     // `routePrefix` must stay a string literal — the knowledge-manifest generator reads it
     // with ts-morph. `conversationRoute` below carries the same path from the shared contract.
@@ -66,10 +57,6 @@ const SIDEBAR_APP_DEFINITIONS = [
       keyFromUrl: (url) => getConversationSearchParamFromUrl(url, CONVERSATION_ROUTES.assistant.keyParam),
       urlForKey: (key) => conversationRouteUrl({ conversationType: 'assistant', conversationId: key })
     }
-  },
-  {
-    id: 'scheduled_tasks',
-    routePrefix: '/app/scheduled-tasks'
   },
   {
     id: 'paintings',
@@ -81,11 +68,6 @@ const SIDEBAR_APP_DEFINITIONS = [
     routePrefix: '/app/marketplace'
   },
   {
-    id: 'mini_app',
-    routePrefix: '/app/mini-app',
-    exactRouteFocus: true
-  },
-  {
     id: 'knowledge',
     routePrefix: '/app/knowledge'
   },
@@ -93,28 +75,20 @@ const SIDEBAR_APP_DEFINITIONS = [
     id: 'files',
     routePrefix: '/app/files'
   },
-  {
-    id: 'code_tools',
-    routePrefix: '/settings/local-agents'
-  },
-  {
-    id: 'notes',
-    routePrefix: '/app/notes'
-  },
   { id: 'api_gateway', routePrefix: '/app/api-gateway' }
 ] as const satisfies readonly SidebarAppDefinition[]
 
-export type SidebarAppId = (typeof SIDEBAR_APP_DEFINITIONS)[number]['id']
+export type SidebarAppId = Exclude<SidebarFavorite, 'openclaw' | 'translate'>
 export type SidebarApp = SidebarAppDefinition<SidebarAppId>
 
 export const SIDEBAR_APPS: readonly SidebarApp[] = SIDEBAR_APP_DEFINITIONS
 
-const SIDEBAR_APP_BY_ID: Record<SidebarAppId, SidebarApp> = SIDEBAR_APPS.reduce(
+const SIDEBAR_APP_BY_ID: Partial<Record<SidebarAppId, SidebarApp>> = SIDEBAR_APPS.reduce(
   (acc, app) => {
     acc[app.id] = app
     return acc
   },
-  {} as Record<SidebarAppId, SidebarApp>
+  {} as Partial<Record<SidebarAppId, SidebarApp>>
 )
 
 export function getSidebarApp(id: SidebarAppId): SidebarApp | undefined {
@@ -134,9 +108,7 @@ export function tabBelongsToApp(app: SidebarApp, url: string): boolean {
  * 侧边栏支持的完整菜单顺序。
  * Preference 默认值可能不包含新菜单，管理态列表仍需要覆盖当前全部支持项。
  */
-export const SIDEBAR_FAVORITE_ORDER: SidebarAppId[] = SIDEBAR_APPS.filter(
-  (app) => !isRetiredWorkspaceRoute(app.routePrefix)
-).map((app) => app.id)
+export const SIDEBAR_FAVORITE_ORDER: SidebarAppId[] = SIDEBAR_APPS.map((app) => app.id)
 
 const sidebarFavoriteSet = new Set<SidebarAppId>(SIDEBAR_FAVORITE_ORDER)
 
@@ -328,25 +300,14 @@ export function addSidebarShortcut(
   const items = normalizeSidebarShortcutItems(values)
   const id = createSidebarShortcutId(target)
   if (items.some((item) => isSidebarShortcutItem(item) && item.id === id)) return items
-  const chatIndex =
-    isBuiltInAppShortcutTarget(target) && target.locator.resourceId === 'scheduled_tasks'
-      ? items.findIndex(
-          (item) =>
-            isSidebarShortcutItem(item) &&
-            isBuiltInAppShortcutTarget(item.target) &&
-            item.target.locator.resourceId === 'assistants'
-        )
-      : -1
-  const insertIndex = chatIndex === -1 ? items.length : chatIndex + 1
   return [
-    ...items.slice(0, insertIndex),
+    ...items,
     {
       type: 'shortcut',
       id,
       target,
       ...(fallbackLabel ? { fallbackLabel } : {})
-    },
-    ...items.slice(insertIndex)
+    }
   ]
 }
 

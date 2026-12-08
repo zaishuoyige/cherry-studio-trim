@@ -13,10 +13,6 @@ import { IpcError } from '@shared/ipc/errors/IpcError'
 import type { appRequestSchemas } from '@shared/ipc/schemas/app'
 import type { IpcHandlersFor } from '@shared/ipc/types'
 
-const updateUnavailable = async (): Promise<never> => {
-  throw new IpcError('APP_UPDATER_DISABLED', 'Application updates are disabled')
-}
-
 export const appHandlers: IpcHandlersFor<typeof appRequestSchemas> = {
   'app.mobile.get_android_download_url': async () => {
     throw new IpcError('MOBILE_DOWNLOAD_DISABLED', 'Official downloads are disabled')
@@ -54,9 +50,5 @@ export const appHandlers: IpcHandlersFor<typeof appRequestSchemas> = {
     handleZoomFactor(BrowserWindow.getAllWindows(), delta, reset)
     return application.get('PreferenceService').get('app.zoom_factor')
   },
-  'app.data_reset.request': async () => requestDataReset(),
-  'app.updater.check_for_update': updateUnavailable,
-  'app.updater.release_notes.get': updateUnavailable,
-  'app.updater.upgrade_notes.get': updateUnavailable,
-  'app.updater.quit_and_install': updateUnavailable
+  'app.data_reset.request': async () => requestDataReset()
 }

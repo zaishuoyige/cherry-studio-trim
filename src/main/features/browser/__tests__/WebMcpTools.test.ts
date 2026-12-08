@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Signal } from '@main/core/lifecycle'
 
-import { handleCallWebTool, handleListWebTools } from '../mcp/tools/webMcp'
 import { GuestSession } from '../session/GuestSession'
 import { createGuest } from './guestFixture'
 
@@ -64,33 +63,6 @@ afterEach(async () => {
 })
 
 describe('native website tools', () => {
-  it('discovers main-document tools and returns structured output through the MCP handlers', async () => {
-    const f = setup()
-    const controller = {
-      getSession: async () => ({ session: f.session, tabId: 'tab' }),
-      takeNewTabId: async () => undefined
-    } as unknown as Parameters<typeof handleListWebTools>[0]
-    const listed = await handleListWebTools(controller, {})
-    const data = JSON.parse((listed.content[0] as { text: string }).text)
-    expect(data).toMatchObject({
-      ok: true,
-      capability: 'cdp',
-      tabId: 'tab',
-      tools: [{ name: 'lookup', inputSchema: tool.inputSchema }]
-    })
-    expect(f.mock.debugger.sendCommand.mock.calls.map(([method]) => method)).toContain('Runtime.enable')
-    f.setExecute((id) =>
-      f.emit('WebMCP.toolResponded', { invocationId: id, status: 'Completed', output: { price: 42 } })
-    )
-    const result = await handleCallWebTool(controller, { toolId: data.tools[0].toolId, args: { sku: '123' } })
-    expect(JSON.parse((result.content[0] as { text: string }).text)).toMatchObject({
-      ok: true,
-      output: { price: 42 },
-      truncated: false
-    })
-    expect(f.calls).toHaveLength(1)
-  })
-
   it('distinguishes unsupported native capability from no registered tools', async () => {
     const f = setup()
     f.mock.debugger.sendCommand.mockImplementation(async (method, params) =>

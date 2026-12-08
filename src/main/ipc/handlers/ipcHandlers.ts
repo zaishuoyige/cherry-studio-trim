@@ -8,7 +8,6 @@ import { appHandlers } from './app'
 import { assistantHandlers } from './assistant'
 import { backupHandlers } from './backup'
 import { binaryHandlers } from './binary'
-import { browserHandlers } from './browser'
 import { cherryCloudHandlers } from './cherryCloud'
 import { cherryinHandlers } from './cherryin'
 import { citationHandlers } from './citation'
@@ -27,7 +26,6 @@ import { hermesDashboardHandlers } from './hermesDashboard'
 import { knowledgeHandlers } from './knowledge'
 import { localModelHandlers } from './localModel'
 import { mcpHandlers } from './mcp'
-import { miniAppHandlers } from './miniApp'
 import { navigationHandlers } from './navigation'
 import { notificationHandlers } from './notification'
 import { oauthHandlers } from './oauth'
@@ -67,7 +65,6 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...appHandlers,
   ...backupHandlers,
   ...binaryHandlers,
-  ...browserHandlers,
   ...cherryinHandlers,
   ...cherryCloudHandlers,
   ...citationHandlers,
@@ -86,7 +83,6 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...knowledgeHandlers,
   ...localModelHandlers,
   ...mcpHandlers,
-  ...miniAppHandlers,
   ...navigationHandlers,
   ...notificationHandlers,
   ...oauthHandlers,

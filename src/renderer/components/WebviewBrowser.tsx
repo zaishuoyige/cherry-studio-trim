@@ -21,7 +21,6 @@ import { BrowserChrome } from './BrowserChrome'
 import { BrowserOverlays } from './BrowserOverlays'
 import type { WebviewAnnotationSavedPayload } from './WebviewAnnotationControls'
 import { WebviewHost } from './WebviewHost'
-import { WebviewImportBanner } from './WebviewImportBanner'
 
 interface Props {
   initialUrl?: string
@@ -194,8 +193,7 @@ export function WebviewBrowser({
       isHostActive={isHostActive}
       target={target}
       onAnnotationSaved={onAnnotationSaved}
-      toolbarActions={toolbarActions}
-      banner={securityProfile === WebviewSecurityProfile.AgentBrowser && <WebviewImportBanner />}>
+      toolbarActions={toolbarActions}>
       <WebviewHost
         key={guestAuthorizationKey}
         id={target.id}

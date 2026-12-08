@@ -11,24 +11,8 @@ const mocks = vi.hoisted(() => ({
   getProvider: vi.fn(),
   getAuthConfig: vi.fn(),
   listProviders: vi.fn(),
-  listModels: vi.fn(),
-  syncEntitledModelsIfStale: vi.fn()
+  listModels: vi.fn()
 }))
-
-vi.mock('@application', async () => {
-  const { mockApplicationFactory } = await import('@test-mocks/main/application')
-  const { application, ...rest } = mockApplicationFactory()
-  return {
-    ...rest,
-    application: {
-      ...application,
-      get: (name: Parameters<typeof application.get>[0]) =>
-        name === 'CherryCloudService'
-          ? { syncEntitledModelsIfStale: mocks.syncEntitledModelsIfStale }
-          : application.get(name)
-    }
-  }
-})
 
 vi.mock('@data/services/ProviderService', () => ({
   providerService: {
@@ -313,7 +297,6 @@ describe('api gateway model listing', () => {
     }
 
     beforeEach(() => {
-      mocks.syncEntitledModelsIfStale.mockResolvedValue({ entitledModelIds: [cloudModel.id] })
       mocks.listProviders.mockReturnValue([
         { id: CHERRY_CLOUD_PROVIDER_ID, name: 'CherryAI', isEnabled: true },
         { id: 'openai', name: 'OpenAI', isEnabled: true }
@@ -326,52 +309,11 @@ describe('api gateway model listing', () => {
       mocks.getProvider.mockReturnValue({ id: CHERRY_CLOUD_PROVIDER_ID, name: 'CherryAI', isEnabled: true })
     })
 
-    it('lists and resolves Cherry Cloud models through the public gateway', async () => {
-      const response = await getModels()
-      expect(response.data.map((model) => model.id)).toEqual([
-        `${CHERRY_CLOUD_PROVIDER_ID}:deepseek-free`,
-        'openai:gpt-4o'
-      ])
-
-      await expect(resolveGatewayModelAddress(`${CHERRY_CLOUD_PROVIDER_ID}:deepseek-free`)).resolves.toMatchObject({
-        model: cloudModel
-      })
-    })
-
-    it('serves Cherry Cloud models to internal requests', async () => {
-      await expect(
-        resolveGatewayModelAddress(`${CHERRY_CLOUD_PROVIDER_ID}:deepseek-free`, true)
-      ).resolves.toMatchObject({ model: cloudModel })
-    })
-
-    it('omits locally stored Cloud models after the account loses access', async () => {
-      mocks.syncEntitledModelsIfStale.mockResolvedValue({ entitledModelIds: [] })
+    it('omits stored Cherry Cloud models and keeps configured providers available', async () => {
       expect((await getModels()).data.map((model) => model.id)).toEqual(['openai:gpt-4o'])
-    })
-
-    it('keeps other providers available when the Cloud sync fails', async () => {
-      mocks.syncEntitledModelsIfStale.mockRejectedValue(new Error('Cloud unavailable'))
-      expect((await getModels()).data.map((model) => model.id)).toEqual(['openai:gpt-4o'])
-    })
-
-    it('returns other providers within one second even while the Cloud sync is pending', async () => {
-      vi.useFakeTimers()
-      try {
-        const sync = Promise.withResolvers<{ entitledModelIds: string[] }>()
-        mocks.syncEntitledModelsIfStale.mockReturnValue(sync.promise)
-        const response = getModels()
-
-        await vi.advanceTimersByTimeAsync(1_000)
-        await expect(Promise.race([response, Promise.resolve(null)])).resolves.toEqual({
-          object: 'list',
-          data: [expect.objectContaining({ id: 'openai:gpt-4o' })]
-        })
-
-        sync.resolve({ entitledModelIds: [cloudModel.id] })
-        expect((await getModels()).data.map((model) => model.id)).toContain(`${CHERRY_CLOUD_PROVIDER_ID}:deepseek-free`)
-      } finally {
-        vi.useRealTimers()
-      }
+      const address = `${CHERRY_CLOUD_PROVIDER_ID}:deepseek-free`
+      await expect(resolveGatewayModelAddress(address)).rejects.toMatchObject({ status: 400 })
+      await expect(resolveGatewayModelAddress(address, true)).rejects.toMatchObject({ status: 400 })
     })
   })
 })

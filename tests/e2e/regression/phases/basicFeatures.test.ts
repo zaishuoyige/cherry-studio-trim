@@ -2,7 +2,6 @@ import { caseDefinition } from '../../../../scripts/e2e/regression/cases'
 import { expect, test } from '../fixture'
 import { dismissOnboarding, openLaunchpad, openLaunchpadApp, selectSidebarApp } from '../helpers/navigation'
 import { marketplaceNavigation } from '../scenarios/marketplaceNavigation'
-import { miniAppPinning } from '../scenarios/miniAppPinning'
 
 test(...caseDefinition('APP-01'), async ({ mainWindow: page }) => {
   await dismissOnboarding(page)
@@ -56,10 +55,6 @@ test(...caseDefinition('N-01'), async ({ app, mainWindow }) => {
   else await openLaunchpadApp(page, 'Notes')
   await page.getByText('Cherry Regression Note 31415', { exact: true }).click()
   await expect(page.locator('[data-ui~="notes.view"]')).toContainText('NOTE_AUTOSAVE_PASS_27182')
-})
-
-test(...caseDefinition('MP-103'), async ({ app, mainWindow }, testInfo) => {
-  await miniAppPinning(app, mainWindow, testInfo)
 })
 
 test(...caseDefinition('MARKET-01'), async ({ mainWindow: page }) => {

@@ -40,13 +40,11 @@ import { ApiGatewayService } from '@main/features/apiGateway/ApiGatewayService'
 import { BrowserSessionService } from '@main/features/browser'
 import { FileProcessingService, TesseractRuntimeService } from '@main/features/fileProcessing'
 import { KnowledgeService, KnowledgeVectorStoreService } from '@main/features/knowledge'
-import { MiniAppRuntimeService } from '@main/features/miniApp/runtime/MiniAppRuntimeService'
 import { IpcApiService } from '@main/ipc/IpcApiService'
 import { AppMenuService } from '@main/services/AppMenuService'
 import { AppService } from '@main/services/AppService'
 import { AutoBackupService } from '@main/services/AutoBackupService'
 import { BinaryManager } from '@main/services/binaryManager'
-import { CherryCloudService } from '@main/services/cherryCloud/CherryCloudService'
 import { CitationPreviewService } from '@main/services/CitationPreviewService'
 import { CodeBuddyWebUiService } from '@main/services/CodeBuddyWebUiService'
 import { CodeCliService, LocalAgentInstallService } from '@main/services/codeCli'
@@ -135,7 +133,6 @@ export const services = {
   ConversationNavigationService,
   CitationPreviewService,
   DesktopRegionService,
-  CherryCloudService,
   DeepSeekHarnessService,
   HermesDashboardService,
   CodeBuddyWebUiService,
@@ -201,7 +198,6 @@ export const services = {
   LocalModelService,
   KnowledgeService,
   KnowledgeVectorStoreService,
-  MiniAppRuntimeService,
   ApiGatewayService,
   AutoBackupService,
   SchedulerService,

@@ -10,7 +10,6 @@ vi.unmock('@data/hooks/useCache')
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }))
 vi.mock('@renderer/ipc', () => ({ ipcApi: { request } }))
-vi.mock('@renderer/hooks/useAppUpdateState', () => ({ useAppUpdateState: () => ({ appUpdateState: {} }) }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 
 import { useDoctorController } from '../useDoctorController'
