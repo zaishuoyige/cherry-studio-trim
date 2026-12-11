@@ -1,35 +1,23 @@
-import { createHmac, randomBytes } from 'node:crypto'
-import { hostname, networkInterfaces } from 'node:os'
+import { networkInterfaces } from 'node:os'
 
-import type { ProviderHeaders } from '@earendil-works/pi-ai'
 import { E_CANCELED, Mutex } from 'async-mutex'
 import { retry } from 'es-toolkit'
 import { v4 as uuidv4 } from 'uuid'
 
 import { application } from '@application'
-import { advertisedEndpointSchema } from '@cherrystudio/remote-protocol'
 import { loggerService } from '@logger'
-import type { RecoverableModelTransportFailure } from '@main/ai/runtime/aiSdk'
-import type { InProcessUsageContext } from '@main/ai/types'
 import { createLatestReconciler, type LatestReconciler } from '@main/core/concurrency/latestReconciler'
-import { type Activatable, BaseService, DependsOn, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
-import type { ServiceTierSelection } from '@shared/data/types/model'
-import type { RetryPartData } from '@shared/data/types/uiParts'
-import type { OutputFor } from '@shared/ipc/types'
-import type { ReasoningEffortOption } from '@shared/types/aiSdk'
+import { type Activatable, BaseService, Injectable, Phase, ServicePhase } from '@main/core/lifecycle'
 import type { ApiGatewayConfig, ApiGatewayStopOutcome } from '@shared/types/apiGateway'
 import { gatewayClientOrigin, INTERNAL_CREDENTIAL_PREFIX } from '@shared/utils/apiGateway'
 import { REDACTED } from '@shared/utils/redaction'
 
 import { isGatewayBindPermissionError, mapGatewayBindError } from './bindError'
 import { isValidToken } from './middleware/auth'
-import { createGatewayObjectTransports } from './objectStream'
 import { getInterfaceMetadata, getRemoteAddressOptions } from './remoteAddresses'
 import type { ApiGateway } from './server'
 
 const logger = loggerService.withContext('ApiGatewayService')
-const AGENT_SESSION_ID_HEADER = 'x-cherry-agent-session-id'
-const AGENT_USAGE_CAPTURE_HEADER = 'x-cherry-agent-usage-capture'
 const INTERNAL_GATEWAY_HOST = '127.0.0.1'
 const REQUEST_UNIT_BYTES = 1024 * 1024
 const INTERNAL_REQUEST_BUDGET = 32
@@ -38,7 +26,6 @@ const INTERNAL_REQUEST_BUDGET = 32
 export type InternalCredentialScope = {
   paths: readonly string[]
   model: string
-  agentSessionId?: string
 }
 
 function presentedToken(headers: Headers): string | undefined {
@@ -54,7 +41,6 @@ function presentedToken(headers: Headers): string | undefined {
 
 @Injectable('ApiGatewayService')
 @ServicePhase(Phase.WhenReady)
-@DependsOn(['RemoteAccessService'])
 export class ApiGatewayService extends BaseService implements Activatable {
   private apiGateway: ApiGateway | null = null
   private readonly lanMutex = new Mutex()
@@ -66,10 +52,8 @@ export class ApiGatewayService extends BaseService implements Activatable {
   }>()
   /** Never persisted or shown to the user; unrestricted on the internal listener. */
   private readonly internalApiKey = `${INTERNAL_CREDENTIAL_PREFIX}${uuidv4()}`
-  private readonly agentCredentialSecret = randomBytes(32)
   /** Live scoped credentials; each authorizes only its own scope until disposed. */
   private readonly scopedCredentials = new Map<string, InternalCredentialScope>()
-  private readonly usageCaptures = new Map<string, InProcessUsageContext>()
   /** Loopback listener for internal consumers, started on first use and independent of `enabled`. */
   private internalGateway: Promise<ApiGateway> | null = null
   private internalOrigin: string | undefined
@@ -103,7 +87,6 @@ export class ApiGatewayService extends BaseService implements Activatable {
       } else {
         await this.lanMutex.runExclusive(async () => {
           const host = this.listeningHost()
-          if (host === '127.0.0.1') application.get('RemoteAccessService').closeIngress()
           try {
             await this.apiGateway!.rebind(host)
           } finally {
@@ -162,9 +145,6 @@ export class ApiGatewayService extends BaseService implements Activatable {
   }
 
   async onDeactivate(): Promise<void> {
-    await this.lanMutex.runExclusive(() => {
-      application.get('RemoteAccessService').closeIngress()
-    })
     if (this.apiGateway) {
       await this.apiGateway.stop()
       this.apiGateway = null
@@ -180,7 +160,6 @@ export class ApiGatewayService extends BaseService implements Activatable {
     this.internalGateway = null
     this.internalOrigin = undefined
     await internalGateway?.then((gateway) => gateway.stop()).catch(() => undefined)
-    this.usageCaptures.clear()
   }
 
   /**
@@ -192,19 +171,13 @@ export class ApiGatewayService extends BaseService implements Activatable {
    * consumers gate real actions on it (the settings page disables port / API-key editing while running).
    */
   private publishRunningState(running: boolean): void {
-    const config = this.getCurrentConfig()
     const host = running ? this.apiGateway?.getHost() : undefined
     const endpoint =
       host && this.apiGateway ? { hosts: this.apiGateway.getHosts(), port: this.apiGateway.getPort() } : null
-    const remoteReady = !!endpoint && config.enabled && config.host === '0.0.0.0' && host === '0.0.0.0'
-    application
-      .get('RemoteAccessService')
-      .updateDirectEndpoint(remoteReady ? { port: endpoint.port, ipv6: endpoint.hosts.includes('::') } : undefined)
     try {
       const cache = application.get('CacheService')
       cache.setShared('feature.api_gateway.endpoint', host && endpoint ? { host, port: endpoint.port } : null)
       cache.setShared('feature.api_gateway.running', running)
-      cache.setShared('feature.api_gateway.lan_running', remoteReady)
     } catch (error) {
       logger.warn('Failed to publish API gateway running state', error as Error)
     }
@@ -212,7 +185,7 @@ export class ApiGatewayService extends BaseService implements Activatable {
 
   private listeningHost(): string {
     const config = this.getCurrentConfig()
-    return config.enabled && (config.host === '0.0.0.0' || this.isLanHttpEnabled()) ? '0.0.0.0' : '127.0.0.1'
+    return config.enabled && this.isLanHttpEnabled() ? '0.0.0.0' : '127.0.0.1'
   }
 
   private isLanHttpEnabled(): boolean {
@@ -245,7 +218,6 @@ export class ApiGatewayService extends BaseService implements Activatable {
     } else {
       await preferenceService.set('feature.api_gateway.enabled', enabled)
     }
-    if (!enabled) await this.lanMutex.runExclusive(() => this.closeRemoteAccess())
     // `subscribeChange` fires only on an actual change, so drive the reconciler here as well.
     await this.converge(enabled)
   }
@@ -301,45 +273,6 @@ export class ApiGatewayService extends BaseService implements Activatable {
     return this.apiGateway?.isRunning() ?? false
   }
 
-  async setLanEnabled(enabled: boolean): Promise<void> {
-    await this.lanMutex.runExclusive(async () => {
-      const preferences = application.get('PreferenceService')
-      if (!enabled) {
-        await preferences.set('feature.api_gateway.host', '127.0.0.1')
-        await this.closeRemoteAccess()
-        return
-      }
-      if (!this.getCurrentConfig().enabled || !this.isRunning()) {
-        throw new Error('Start the Unified Gateway in its settings before enabling LAN access')
-      }
-      await preferences.set('feature.api_gateway.host', '0.0.0.0')
-      if (!this.getCurrentConfig().enabled || !this.isRunning()) {
-        await preferences.set('feature.api_gateway.host', '127.0.0.1')
-        await this.closeRemoteAccess()
-        throw new Error('Unified Gateway was stopped')
-      }
-    })
-    this.reconciler.request()
-    await this.reconciler.flush()
-    const target = this.listeningHost()
-    if (
-      (enabled && !this.getCurrentConfig().enabled) ||
-      (this.isActivated ? this.apiGateway?.getHost() !== target : enabled)
-    ) {
-      const error = this.failureError('Failed to change network access')
-      if (enabled) {
-        await this.lanMutex.runExclusive(async () => {
-          await application.get('PreferenceService').set('feature.api_gateway.host', '127.0.0.1')
-          await this.closeRemoteAccess()
-        })
-        this.reconciler.request()
-        await this.reconciler.flush()
-      }
-      throw error
-    }
-    this.publishRunningState(this.isRunning())
-  }
-
   async setLanHttpEnabled(enabled: boolean): Promise<void> {
     const preferences = application.get('PreferenceService')
     await this.lanMutex.runExclusive(async () => {
@@ -377,67 +310,15 @@ export class ApiGatewayService extends BaseService implements Activatable {
     )
   }
 
-  private async closeRemoteAccess(): Promise<void> {
-    application.get('RemoteAccessService').closeIngress()
-    this.publishRunningState(this.isRunning())
-  }
-
-  async createRemoteInvitation(): Promise<OutputFor<'api_gateway.remote.create_invitation'>> {
-    const endpoint = await this.getRemoteEndpoint()
-    if (endpoint.endpoints.length === 0) throw new Error('No connection address is available')
-    const invitation = await application.get('RemoteAccessService').createInvitation()
-    return { ...endpoint, ...invitation }
-  }
-
-  async getRemoteEndpoint() {
-    const metadata = await getInterfaceMetadata()
-    const configured = application.get('PreferenceService').get('feature.remote_access.advertised_endpoint')
-    if (!this.isRunning()) throw new Error('Unified Gateway is not running')
-    if (
-      !this.getCurrentConfig().enabled ||
-      this.getCurrentConfig().host !== '0.0.0.0' ||
-      this.apiGateway?.getHost() !== '0.0.0.0'
-    ) {
-      throw new Error('Device connections are disabled')
-    }
-
-    const ipv6 = this.apiGateway.getHosts().includes('::')
-    const addressOptions = getRemoteAddressOptions(networkInterfaces(), metadata, ipv6)
-
-    const advertisedEndpoint =
-      configured == null
-        ? null
-        : advertisedEndpointSchema.parse({
-            host: configured.host,
-            port: configured.port,
-            security: configured.security
-          })
-    const port = this.apiGateway.getPort()
-    return {
-      advertisedEndpoint,
-      endpoints: advertisedEndpoint
-        ? [advertisedEndpoint]
-        : addressOptions.slice(0, 32).map(({ address: host }) => ({ host, port, security: 'ws' as const })),
-      hostname: hostname(),
-      port: this.apiGateway.getPort(),
-      addresses: addressOptions.slice(0, 32).map(({ address }) => address),
-      addressOptions
-    }
-  }
-
   /**
    * Base URL and credential for Cherry-launched consumers. Served by a dedicated loopback
    * listener so internal traffic never depends on, or turns on, the user-facing gateway.
    */
-  async ensureInternalGateway(sessionId?: string): Promise<{ baseUrl: string; apiKey: string }> {
+  async ensureInternalGateway(): Promise<{ baseUrl: string; apiKey: string }> {
     return {
       baseUrl: await this.ensureInternalListener(),
-      apiKey: sessionId === undefined ? this.internalApiKey : this.agentApiKey(sessionId)
+      apiKey: this.internalApiKey
     }
-  }
-
-  private agentApiKey(sessionId: string): string {
-    return `cs-agent-${createHmac('sha256', this.agentCredentialSecret).update(sessionId).digest('base64url')}`
   }
 
   /** A credential for one consumer run that authorizes only `scope`, revoked by `dispose`. */
@@ -487,12 +368,7 @@ export class ApiGatewayService extends BaseService implements Activatable {
   /** Whether the request presents an internal credential; external callers never hold one. */
   isInternalRequest(headers: Headers): boolean {
     const token = presentedToken(headers)
-    return (
-      !!token &&
-      (isValidToken(token, this.internalApiKey) ||
-        this.scopedCredentials.has(token) ||
-        !!this.getAgentSessionId(headers))
-    )
+    return !!token && (isValidToken(token, this.internalApiKey) || this.scopedCredentials.has(token))
   }
 
   /** Limit overlapping internal HTTP payloads before image preparation and SDK encoding. */
@@ -572,101 +448,5 @@ export class ApiGatewayService extends BaseService implements Activatable {
       logger.info('Generated new API key')
     }
     return apiKey
-  }
-
-  /** Headers an internal Agent consumer sends so gateway hops are attributed to its session. */
-  getAgentSessionUsageHeaders(sessionId: string): Record<string, string> {
-    return { [AGENT_SESSION_ID_HEADER]: sessionId }
-  }
-
-  createAgentObjectTransports(input: {
-    sessionId: string
-    replayRouteId?: string
-    omitGeminiSignaturesFor?: ReadonlySet<number>
-    headers?: ProviderHeaders
-    reasoningEffort?: ReasoningEffortOption
-    serviceTier?: ServiceTierSelection
-    fastMode?: boolean
-    traceContext?: InProcessUsageContext['traceContext']
-    onRetryEvent?: (event: RetryPartData) => void
-    onModelTransportFailure?: (failure: RecoverableModelTransportFailure) => void
-  }) {
-    const headers = new Headers()
-    for (const [name, value] of Object.entries(input.headers ?? {})) {
-      if (value !== null) headers.set(name, value)
-    }
-    const sessionId = headers.get(AGENT_SESSION_ID_HEADER)?.trim() || input.sessionId
-    const key = headers.get(AGENT_USAGE_CAPTURE_HEADER)
-    const captured = key ? this.usageCaptures.get(key) : undefined
-    return createGatewayObjectTransports({
-      requestHeaders: headers,
-      agentContext: {
-        agentSessionId: sessionId,
-        replayRouteId: input.replayRouteId,
-        omitGeminiSignaturesFor: input.omitGeminiSignaturesFor,
-        onRetryEvent: input.onRetryEvent,
-        onModelTransportFailure: input.onModelTransportFailure,
-        reasoningEffort: input.reasoningEffort ?? 'default',
-        serviceTier: input.serviceTier,
-        fastMode: input.fastMode === true,
-        resolveUsage: (responseId) => {
-          const usage = key
-            ? captured?.agentSessionId === sessionId
-              ? captured
-              : undefined
-            : application.get('AgentSessionRuntimeService').getActiveUsageContext(sessionId, responseId)
-          const traceContext = key ? (captured?.traceContext ?? input.traceContext) : input.traceContext
-          return usage && traceContext ? { ...usage, traceContext } : usage
-        }
-      }
-    })
-  }
-
-  captureAgentSessionUsage(
-    sessionId: string,
-    ownerSessionId = sessionId,
-    traceContext?: InProcessUsageContext['traceContext']
-  ): { headers: Record<string, string>; release(): void } {
-    const current = application.get('AgentSessionRuntimeService').getActiveUsageContext(sessionId)
-    const usage =
-      current && ownerSessionId === sessionId
-        ? current
-        : { agentSessionId: ownerSessionId, source: current?.source ?? null }
-    const key = uuidv4()
-    this.usageCaptures.set(key, traceContext ? { ...usage, traceContext } : usage)
-    return {
-      headers: {
-        ...this.getAgentSessionUsageHeaders(ownerSessionId),
-        [AGENT_USAGE_CAPTURE_HEADER]: key
-      },
-      release: () => {
-        this.usageCaptures.delete(key)
-      }
-    }
-  }
-
-  /** The session named by the request and verified against its issued credential. */
-  getAgentSessionId(headers: Headers): string | undefined {
-    const token = presentedToken(headers)
-    const scope = token && this.scopedCredentials.get(token)
-    if (scope) return scope.agentSessionId
-    const sessionId = headers.get(AGENT_SESSION_ID_HEADER)?.trim()
-    return sessionId && token?.startsWith('cs-agent-') && isValidToken(token, this.agentApiKey(sessionId))
-      ? sessionId
-      : undefined
-  }
-
-  /** Capture the reserved continuation or active turn of the requesting Agent session. */
-  resolveAgentSessionUsage(headers: Headers, responseId?: string): InProcessUsageContext | undefined {
-    const sessionId = this.getAgentSessionId(headers)
-    if (!sessionId) return undefined
-    const capture = headers.get(AGENT_USAGE_CAPTURE_HEADER)
-    if (capture) {
-      const usage = this.usageCaptures.get(capture)
-      return usage?.agentSessionId === sessionId ? usage : undefined
-    }
-    return application
-      .get('AgentSessionRuntimeService')
-      .getActiveUsageContext(sessionId, this.getCredentialScope(headers) ? undefined : responseId)
   }
 }

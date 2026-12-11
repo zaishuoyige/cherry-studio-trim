@@ -69,10 +69,6 @@ export async function createBuiltinMcpEndpoint(
       const { createFileSystemServer, resolveFilesystemBaseDir } = await import('./filesystem')
       return statelessEndpoint(() => createFileSystemServer(resolveFilesystemBaseDir(args, envs)))
     }
-    case BuiltinMcpServerNames.difyKnowledge: {
-      const { createDifyKnowledgeServer } = await import('./difyKnowledge')
-      return statelessEndpoint(() => createDifyKnowledgeServer(envs.DIFY_KEY, args))
-    }
     case BuiltinMcpServerNames.python: {
       const { createPythonServer } = await import('./python')
       return statelessEndpoint(createPythonServer)
@@ -107,7 +103,6 @@ export function hasInMemoryImplementation(name: string): boolean {
     BuiltinMcpServerNames.braveSearch,
     BuiltinMcpServerNames.fetch,
     BuiltinMcpServerNames.filesystem,
-    BuiltinMcpServerNames.difyKnowledge,
     BuiltinMcpServerNames.python,
     BuiltinMcpServerNames.didiMcp
   ].some((builtin) => builtin === name)

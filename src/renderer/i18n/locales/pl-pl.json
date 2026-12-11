@@ -6054,7 +6054,6 @@
   "settings.prompts.add": "Dodaj prompt",
   "settings.prompts.binding.manageTargets": "Zarządzaj powiązaniami dla {{title}}",
   "settings.prompts.binding.noTargets": "Brak dostępnych elementów docelowych",
-  "settings.prompts.binding.searchTargets": "Szukaj asystentów lub agentów",
   "settings.prompts.binding.targetCount": "Liczba powiązań: {{count}}",
   "settings.prompts.binding.unassigned": "Nieprzypisane",
   "settings.prompts.contentLabel": "Treść",

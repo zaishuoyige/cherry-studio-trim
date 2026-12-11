@@ -22,7 +22,7 @@ vi.mock('@application', async () => {
   const result = mockApplicationFactory()
   const originalGetPath = result.application.getPath.getMockImplementation()!
   result.application.getPath.mockImplementation((key: string, filename?: string) => {
-    if (key === 'feature.embedding.models') return filename ? path.join(rootDir, filename) : rootDir
+    if (key === 'feature.asr.funasr') return filename ? path.join(rootDir, filename) : rootDir
     return originalGetPath(key, filename)
   })
   return result
@@ -72,11 +72,11 @@ const FILES: CatalogTypesModule.BundleFile[] = [
 ]
 
 const BUNDLE: CatalogTypesModule.ModelBundle = {
-  id: 'qwen3-embedding-0.6b',
-  capability: 'embedding',
-  installDirKey: 'feature.embedding.models',
+  id: 'funasr-nano-int8',
+  capability: 'asr',
+  installDirKey: 'feature.asr.funasr',
   installSubdir: 'org/model',
-  requires: ['onnxruntime-node'],
+  requires: ['sherpa-onnx'],
   files: FILES
 }
 

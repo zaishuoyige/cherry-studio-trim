@@ -3,13 +3,10 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as CherryStudioUi from '@cherrystudio/ui'
-import { toAgentSessionUIMessage } from '@renderer/hooks/useAgentSessionParts'
 import type { Topic } from '@renderer/types/topic'
-import type { AgentSessionMessageEntity } from '@shared/data/types/agent'
 
 import { MessageListProvider } from '../../MessageListProvider'
 import { defaultMessageRenderConfig, type MessageListItem, type MessageListProviderValue } from '../../types'
-import { toMessageListItem } from '../../utils/messageListItem'
 import MessageTokens from '../MessageTokens'
 
 const dataApiMocks = vi.hoisted(() => ({
@@ -208,41 +205,6 @@ describe('MessageTokens', () => {
     renderWithProvider(createMessage('assistant', { timeCompletionMs: 1000 }))
     expect(screen.getByRole('button', { name: 'More details' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: /Tokens/ })).not.toBeInTheDocument()
-  })
-
-  it('retains known cost details after reloading a message without token counts', () => {
-    const row = {
-      id: 'agent-message-1',
-      sessionId: 'agent-session-1',
-      role: 'assistant',
-      data: { parts: [{ type: 'text', text: 'Completed' }] },
-      searchableText: 'Completed',
-      status: 'success',
-      modelId: 'claude-code::claude-sonnet-4-5',
-      messageSnapshot: null,
-      stats: {
-        requestCount: 1,
-        costs: [
-          {
-            currency: 'USD',
-            amount: 0.0123,
-            providerReportedRequestCount: 1,
-            computedRequestCount: 0
-          }
-        ],
-        runtimeTiming: { startedAt: 1_000, completedAt: 2_000, spans: [] }
-      },
-      runtimeResumeToken: 'claude-session-1',
-      delivery: null,
-      createdAt: '2026-09-04T00:00:00.000Z',
-      updatedAt: '2026-09-04T00:00:01.000Z'
-    } as AgentSessionMessageEntity
-    const reloadedMessage = toMessageListItem(toAgentSessionUIMessage(row), { topicId: row.sessionId })
-
-    renderWithProvider(reloadedMessage, 'agent-session')
-
-    expect(screen.queryByRole('button', { name: /Tokens/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Cost' })).toBeEnabled()
   })
 
   it('shows the frozen model identity, provider display name, and a full local creation time', () => {

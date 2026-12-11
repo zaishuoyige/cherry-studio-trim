@@ -233,7 +233,6 @@ describe('Chat panels', () => {
       groupId: null,
       orderKey: 'a0',
       mcpServerIds: [],
-      knowledgeBaseIds: [],
       createdAt: activeTopic.createdAt,
       updatedAt: activeTopic.updatedAt
     })

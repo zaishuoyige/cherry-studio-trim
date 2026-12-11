@@ -15,7 +15,6 @@ import { generateOrderKeySequence } from '@data/services/utils/orderKey'
 import { aiStreamAdmissionReasons } from '@shared/ai/transport'
 import type { FileEntryId } from '@shared/data/types/file'
 import { createUniqueModelId } from '@shared/data/types/model'
-import { getKnowledgeBaseIdsFromParts } from '@shared/data/types/uiParts'
 
 import { startAiChildTurnSpan } from '../../../observability'
 import { AiStreamAdmissionError } from '../../admission'
@@ -367,40 +366,6 @@ describe('PersistentChatContextProvider — steer continuation history', () => {
     ])
   })
 
-  it('restores the composer-selected knowledge bases when regenerating a response', async () => {
-    const knowledgeBaseIds = ['kb-selected-this-turn']
-    const submitted = await provider.prepareDispatch(
-      makeSubscriber(),
-      {
-        trigger: 'submit-message',
-        topicId: 'topic-1',
-        parentAnchorId: 'a1',
-        userMessageParts: [
-          { type: 'text', text: 'search my selected knowledge base' },
-          { type: 'data-knowledge-scope', data: { baseIds: knowledgeBaseIds } }
-        ]
-      },
-      { hasLiveStream: false }
-    )
-    const userMessageId = submitted.reservedMessages?.find((message) => message.role === 'user')?.id as string
-
-    expect(getKnowledgeBaseIdsFromParts(messageService.getById(userMessageId).data.parts ?? [])).toEqual(
-      knowledgeBaseIds
-    )
-
-    const regenerated = await provider.prepareDispatch(
-      makeSubscriber(),
-      {
-        trigger: 'regenerate-message',
-        topicId: 'topic-1',
-        parentAnchorId: userMessageId
-      },
-      { hasLiveStream: false }
-    )
-
-    expect(regenerated.models[0].request.knowledgeBaseIds).toEqual(knowledgeBaseIds)
-  })
-
   it('steer-continuation: opens an assistant turn under the steer user row and preserves its content', async () => {
     // u1 → a1 → u2, where u2 is the steer the user sent mid-turn (child of the assistant row).
     await dbh.db.insert(messageTable).values({
@@ -436,7 +401,6 @@ describe('PersistentChatContextProvider — steer continuation history', () => {
 
     expect(resolveAssistantModelId).not.toHaveBeenCalled()
     expect(resolveModels).toHaveBeenLastCalledWith([MODEL_ID], MODEL_ID)
-    expect(prepared.models[0].request.knowledgeBaseIds).toEqual(['kb-selected-for-steer'])
     expect(prepared.models[0].request.serviceTier).toBe('flex')
 
     // A fresh assistant placeholder is created under u2 — no new user row.
@@ -1038,7 +1002,6 @@ describe('PersistentChatContextProvider — prepareContinueDispatch (resume-afte
     expect(prepared.models).toHaveLength(1)
     expect(prepared.models[0].modelId).toBe(ANCHOR_MODEL_ID)
     expect(prepared.models[0].request.messageId).toBe('a1')
-    expect(prepared.models[0].request.knowledgeBaseIds).toEqual(['kb-selected-for-approved-tool'])
     expect(prepared.models[0].runtimeTimingSeed).toEqual({
       startedAt: 1_000,
       completedAt: 2_000,

@@ -3,12 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { application } from '@application'
 import { notificationHandlers } from '@data/api/handlers/notifications'
-import { jobScheduleTable, jobTable } from '@data/db/schemas/job'
 import { notificationRecordTable } from '@data/db/schemas/notificationRecord'
-import { agentTaskService } from '@data/services/AgentTaskService'
 import { aiUsageRecordService } from '@data/services/AiUsageRecordService'
 import { notificationRecordService } from '@data/services/NotificationRecordService'
-import { agentTaskJobHandler } from '@main/ai/agents/agentTaskJobHandler'
 import { AiStreamManager, type ConversationCompletedEvent } from '@main/ai/streamManager'
 import type { ApprovalRequestedEvent } from '@main/ai/types'
 import { createAiUsageCaptureContext } from '@main/ai/utils/usageCapture'
@@ -428,66 +425,6 @@ describe('NotificationService', () => {
     expect(mocks.electronNotifications).toHaveLength(1)
   })
 
-  it('opens a stored message anchor, and leaves a deleted target readable and dismissible', async () => {
-    await service.publishTaskResult(taskResult())
-    const record = notificationRecordService.list().items[0]
-    await activateNotification(record.id)
-    expect(mocks.focusOrOpen).toHaveBeenLastCalledWith(
-      { conversationType: 'agent', conversationId: 'session-1' },
-      'Refactor project',
-      null,
-      undefined,
-      'message-1'
-    )
-    mocks.agentSessionGetById.mockImplementation(() => {
-      throw new Error('deleted')
-    })
-    await expect(activateNotification(record.id)).rejects.toThrow('notification.center.target_unavailable')
-    expect(notificationRecordService.getById(record.id)?.readAt).not.toBeNull()
-    notificationRecordService.dismiss(record.id)
-    expect(notificationRecordService.getById(record.id)).toBeNull()
-  })
-
-  it('records a scheduled failure without a conversation and rejects a deleted schedule', async () => {
-    await service.publishTaskResult(
-      taskResult({
-        source: 'scheduled-task',
-        status: 'failed',
-        target: { kind: 'scheduled-task', taskId: 'deleted' },
-        errorSummary: 'Failed before creating a session'
-      })
-    )
-    const record = notificationRecordService.list().items[0]
-    expect(record.target?.result?.errorSummary).toBe('Failed before creating a session')
-    const lookup = vi.spyOn(agentTaskService, 'getTaskById').mockReturnValue(null)
-    await expect(activateNotification(record.id)).rejects.toThrow('notification.center.target_unavailable')
-    expect(lookup).toHaveBeenCalledWith('deleted')
-    expect(mocks.focusOrOpen).not.toHaveBeenCalled()
-  })
-
-  it.each([false, true])('opens the run that produced the scheduled notification, legacy=%s', async (legacy) => {
-    const runId = 'first-run'
-    await service.publishTaskResult(
-      taskResult({
-        resultId: runId,
-        source: 'scheduled-task',
-        status: 'failed',
-        target: { kind: 'scheduled-task', taskId: 'schedule', ...(legacy ? {} : { runId }) },
-        errorSummary: 'First run failed'
-      })
-    )
-    const record = notificationRecordService.list().items[0]
-    vi.spyOn(agentTaskService, 'getTaskById').mockReturnValue({ id: 'schedule' } as never)
-
-    await activateNotification(record.id)
-
-    expect(mocks.showMainWindow).toHaveBeenCalledWith(
-      expect.objectContaining({
-        to: `/settings/scheduled-tasks/schedule?notificationId=${record.id}&runId=first-run`
-      })
-    )
-  })
-
   it.each(['assistant', 'agent'] as const)(
     'reads all notifications only for the entered %s conversation',
     (conversationType) => {
@@ -767,120 +704,6 @@ describe('NotificationService', () => {
     }
   })
 
-  it.each(['skipped', 'running', 'missing-finish', 'stopped-sink'] as const)(
-    'publishes only committed executed outcomes: %s',
-    async (scenario) => {
-      const now = Date.now()
-      dbh.db
-        .insert(jobScheduleTable)
-        .values({
-          id: 'schedule-result',
-          type: 'agent.task',
-          name: 'Daily check',
-          trigger: { kind: 'interval', ms: 60000 },
-          jobInputTemplate: {},
-          catchUpPolicy: { kind: 'skip-missed' }
-        })
-        .run()
-      dbh.db
-        .insert(jobTable)
-        .values({
-          id: 'job-result',
-          type: 'agent.task',
-          status: scenario === 'running' ? 'running' : 'completed',
-          queue: 'agent:a',
-          scheduleId: 'schedule-result',
-          scheduledAt: now - 1000,
-          finishedAt: scenario === 'missing-finish' ? null : now,
-          input: {},
-          output: { kind: scenario === 'skipped' ? 'skipped' : 'executed', result: 'Completed' }
-        })
-        .run()
-      if (scenario === 'stopped-sink') await service._doStop()
-      await agentTaskJobHandler.onSettled?.({
-        jobId: 'job-result',
-        scheduleId: 'schedule-result',
-        type: 'agent.task',
-        status: 'completed',
-        parentId: null,
-        attempt: 0,
-        input: { agentId: 'a', prompt: 'test', timeoutMinutes: 1, reuseRevision: 0 },
-        error: null,
-        metadata: {}
-      })
-      expect(notificationRecordService.list().items).toHaveLength(scenario === 'stopped-sink' ? 1 : 0)
-    }
-  )
-
-  it.each([
-    ['completed', false, {}, 'succeeded'],
-    ['failed', false, {}, 'failed'],
-    ['cancelled', true, {}, 'cancelled'],
-    ['cancelled', false, {}, 'interrupted'],
-    ['failed', false, { taskResultStatus: 'interrupted' }, 'interrupted'],
-    ['failed', false, { taskResultStatus: 'cancelled' }, 'cancelled']
-  ] as const)(
-    'records settled scheduled jobs once: %s / %j / %j',
-    async (status, cancelRequested, metadata, expected) => {
-      const now = Date.now()
-      dbh.db
-        .insert(jobScheduleTable)
-        .values({
-          id: 'schedule-result',
-          type: 'agent.task',
-          name: 'Daily check',
-          trigger: { kind: 'interval', ms: 60000 },
-          jobInputTemplate: {},
-          catchUpPolicy: { kind: 'skip-missed' }
-        })
-        .run()
-      dbh.db
-        .insert(jobTable)
-        .values({
-          id: 'job-result',
-          output: { kind: 'executed', result: 'Completed' },
-          type: 'agent.task',
-          status,
-          queue: 'agent:a',
-          scheduleId: 'schedule-result',
-          scheduledAt: now - 1000,
-          finishedAt: now,
-          input: {},
-          cancelRequested,
-          metadata,
-          error: { code: 'JOB_HANDLER_THREW', message: '403 用户额度不足', retryable: false }
-        })
-        .run()
-      const originalGet = vi.mocked(application.get).getMockImplementation()!
-      vi.mocked(application.get).mockImplementation((name) =>
-        name === 'NotificationService' ? service : originalGet(name)
-      )
-      const event = {
-        jobId: 'job-result',
-        scheduleId: 'schedule-result',
-        type: 'agent.task',
-        status,
-        parentId: null,
-        attempt: 0,
-        input: { agentId: 'a', prompt: 'test', timeoutMinutes: 1, reuseRevision: 0 },
-        error: null,
-        metadata
-      }
-      await agentTaskJobHandler.onSettled?.(event)
-      await agentTaskJobHandler.onSettled?.(event)
-      expect(notificationRecordService.list({}).items).toHaveLength(1)
-      expect(notificationRecordService.list({}).items[0]).toMatchObject({
-        readAt: expected === 'cancelled' ? expect.any(Number) : null,
-        target: {
-          kind: 'scheduled-task',
-          taskId: 'schedule-result',
-          result: { source: 'scheduled-task', status: expected }
-        }
-      })
-      expect(notificationRecordService.list({}).items[0].target?.result).not.toHaveProperty('durationMs')
-    }
-  )
-
   it('warns when committed usage crosses 80 percent once per local day without double-counting cache tokens', async () => {
     await service._doStop()
     vi.useFakeTimers()
@@ -1061,52 +884,6 @@ describe('NotificationService', () => {
     expect(mocks.electronNotifications).toHaveLength(0)
   })
 
-  it('shows a main-owned Agent approval notification and delegates its click to conversation navigation', () => {
-    mocks.getWindowInfosByType.mockImplementation((type: WindowType) =>
-      type === WindowType.Main ? [mainWindowInfo()] : []
-    )
-
-    emitApproval(
-      {
-        topicId: 'agent-session:session-1',
-        approvalId: 'approval-agent'
-      },
-      'agent'
-    )
-
-    expect(mocks.electronNotifications).toHaveLength(1)
-    expect(mocks.electronNotifications[0].options).toMatchObject({
-      body: 'Refactor project'
-    })
-
-    mocks.electronNotifications[0].click?.()
-    expect(mocks.focusOrOpen).toHaveBeenCalledWith(
-      { conversationType: 'agent', conversationId: 'session-1' },
-      'Refactor project'
-    )
-    expect(mocks.broadcastToType).not.toHaveBeenCalled()
-  })
-
-  it('identifies Agent completion and includes its session and last response sentence', () => {
-    emitCompletion({
-      topicId: 'agent-session:session-1',
-      responseText: 'I checked every call site. The refactor is complete.'
-    })
-
-    expect(mocks.electronNotifications[0].options).toEqual({
-      title: 'Agent task complete',
-      body: 'Refactor project\nThe refactor is complete.'
-    })
-    mocks.electronNotifications[0].click?.()
-    expect(mocks.focusOrOpen).toHaveBeenCalledWith(
-      { conversationType: 'agent', conversationId: 'session-1' },
-      'Refactor project',
-      null,
-      undefined,
-      undefined
-    )
-  })
-
   it.each([
     ['已经定位问题。现在可以正常使用了！', '现在可以正常使用了！'],
     ['第一句。最后一句没有句末标点', '最后一句没有句末标点'],
@@ -1128,18 +905,18 @@ describe('NotificationService', () => {
     })
   })
 
-  it.each([
-    ['topic-1', 'Assistant response complete'],
-    ['agent-session:session-1', 'Agent task complete']
-  ])('uses a generic completion title when %s has no name', (topicId, title) => {
-    mocks.topicGetById.mockReturnValue({ name: '  ' })
-    mocks.agentSessionGetById.mockReturnValue({ name: '' })
-    emitCompletion({ topicId })
-    expect(mocks.electronNotifications[0].options).toEqual({ title, body: 'Here is the final answer.' })
-    expect(NotificationRecordSchema.parse(notificationRecordService.list({}).items[0]).target).toMatchObject({
-      replyPreview: 'Here is the final answer.'
-    })
-  })
+  it.each([['topic-1', 'Assistant response complete']])(
+    'uses a generic completion title when %s has no name',
+    (topicId, title) => {
+      mocks.topicGetById.mockReturnValue({ name: '  ' })
+      mocks.agentSessionGetById.mockReturnValue({ name: '' })
+      emitCompletion({ topicId })
+      expect(mocks.electronNotifications[0].options).toEqual({ title, body: 'Here is the final answer.' })
+      expect(NotificationRecordSchema.parse(notificationRecordService.list({}).items[0]).target).toMatchObject({
+        replyPreview: 'Here is the final answer.'
+      })
+    }
+  )
 
   it.each([undefined, '', '   '])('falls back to the conversation name without reply text (%s)', (responseText) => {
     emitCompletion({ responseText })

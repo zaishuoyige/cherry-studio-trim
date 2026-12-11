@@ -1,17 +1,13 @@
 import * as z from 'zod'
 
-import { agentSessionMessageService } from '@data/services/AgentSessionMessageService'
-import { agentSessionService } from '@data/services/AgentSessionService'
 import { messageService } from '@data/services/MessageService'
 import { temporaryChatService } from '@data/services/TemporaryChatService'
 import { topicService } from '@data/services/TopicService'
 import { ErrorCode, isDataApiError } from '@shared/data/api/errors'
-import type { AgentSessionMessageEntity } from '@shared/data/api/schemas/agentSessionMessages'
-import { AgentSessionMessagesListQuerySchema } from '@shared/data/api/schemas/agentSessionMessages'
 import { BranchMessagesQuerySchema } from '@shared/data/api/schemas/messages'
 import type { Message } from '@shared/data/types/message'
 
-export type ConversationSource = 'topic' | 'agent' | 'temporary'
+export type ConversationSource = 'topic' | 'temporary'
 
 export class ConversationReadError extends Error {
   constructor(
@@ -69,7 +65,6 @@ function tryCandidate(
 function identifyConversation(sessionId: string): ConversationCandidate {
   const candidates = [
     tryCandidate(() => topicService.getById(sessionId), 'topic', sessionId),
-    tryCandidate(() => agentSessionService.getById(sessionId), 'agent', sessionId),
     temporaryChatService.hasTopic(sessionId) ? { source: 'temporary' as const, sessionId } : null
   ].filter((candidate): candidate is ConversationCandidate => candidate !== null)
 
@@ -98,19 +93,6 @@ function assertSourceQuery(source: ConversationSource, input: ReadConversationIn
     }
     return
   }
-  if (source === 'agent') {
-    if (input.nodeId !== undefined || input.includeSiblings !== undefined) {
-      throw new ConversationReadError(
-        'INVALID_PARAMS',
-        "'node_id' and 'include_siblings' are only valid for topic sessions"
-      )
-    }
-    const result = AgentSessionMessagesListQuerySchema.safeParse({ cursor: input.cursor, limit: input.limit })
-    if (!result.success && !input.messageId) {
-      throw new ConversationReadError('INVALID_PARAMS', result.error.issues[0]?.message ?? 'Invalid Agent query')
-    }
-    return
-  }
   if (
     input.cursor !== undefined ||
     input.limit !== undefined ||
@@ -124,25 +106,16 @@ function assertSourceQuery(source: ConversationSource, input: ReadConversationIn
 
 function hasPersistentSource(
   candidate: ConversationCandidate
-): candidate is ConversationCandidate & { source: 'topic' | 'agent' } {
+): candidate is ConversationCandidate & { source: 'topic' } {
   return candidate.source !== 'temporary'
 }
 
-function readExactMessage(
-  candidate: ConversationCandidate & { source: 'topic' | 'agent' },
-  messageId: string
-): Message | AgentSessionMessageEntity {
-  switch (candidate.source) {
-    case 'topic': {
-      const message = messageService.getById(messageId)
-      if (message.topicId !== candidate.sessionId) {
-        throw new ConversationReadError('NOT_FOUND', `Message not found in conversation: ${messageId}`)
-      }
-      return message
-    }
-    case 'agent':
-      return agentSessionMessageService.getSessionMessage(candidate.sessionId, messageId)
+function readExactMessage(candidate: ConversationCandidate & { source: 'topic' }, messageId: string): Message {
+  const message = messageService.getById(messageId)
+  if (message.topicId !== candidate.sessionId) {
+    throw new ConversationReadError('NOT_FOUND', 'Message not found in conversation: ' + messageId)
   }
+  return message
 }
 
 export function readConversation(input: ReadConversationInput) {
@@ -179,18 +152,6 @@ function readConversationPage(candidate: ConversationCandidate, input: ReadConve
       rootId: result.rootId
     }
   }
-  if (candidate.source === 'agent') {
-    const result = agentSessionMessageService.listSessionMessages(candidate.sessionId, {
-      cursor: input.cursor,
-      limit: input.limit
-    })
-    return {
-      source: 'agent' as const,
-      sessionId: candidate.sessionId,
-      messages: result.items,
-      nextCursor: result.nextCursor
-    }
-  }
   return {
     source: 'temporary' as const,
     sessionId: candidate.sessionId,
@@ -202,7 +163,7 @@ function readConversationPage(candidate: ConversationCandidate, input: ReadConve
 export function readAllConversationMessages(input: Pick<ReadConversationInput, 'sessionId' | 'nodeId'>) {
   assertValidQuery(input)
   const candidate = identifyConversation(input.sessionId)
-  const messages: Array<Message | AgentSessionMessageEntity> = []
+  const messages: Array<Message> = []
   let cursor: string | undefined
   do {
     const page = readConversationPage(candidate, { ...input, cursor, limit: 200, includeSiblings: false })
@@ -210,5 +171,5 @@ export function readAllConversationMessages(input: Pick<ReadConversationInput, '
     else messages.push(...page.messages)
     cursor = 'nextCursor' in page ? page.nextCursor : undefined
   } while (cursor)
-  return { ...candidate, messages: candidate.source === 'agent' ? messages.reverse() : messages }
+  return { ...candidate, messages: messages }
 }

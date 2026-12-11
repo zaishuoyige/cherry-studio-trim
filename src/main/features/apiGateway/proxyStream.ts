@@ -33,11 +33,7 @@ async function startMessage(config: MessageConfig, release?: () => void): Promis
   const { onError, onComplete, signal } = config
   const adapter: IStreamAdapter = StreamAdapterFactory.createAdapter(outputFormat, adapterOptions)
   const formatter: ISseFormatter = StreamAdapterFactory.getFormatter(outputFormat)
-  const usageContext = config.requestHeaders
-    ? application.get('ApiGatewayService').resolveAgentSessionUsage(config.requestHeaders, adapter.getMessageId())
-    : undefined
-
-  const promptOptions = gatewayPromptOptions(request, usageContext)
+  const promptOptions = gatewayPromptOptions(request, undefined)
   const streamId = `gateway-${uuidv4()}`
   if (messages !== convertedMessages) {
     logger.info('Appended assistant-tail continuation for internal agent request', { ...logContext, streamId })

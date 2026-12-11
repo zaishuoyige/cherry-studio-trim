@@ -1,8 +1,6 @@
 import { application } from '@application'
-import { agentSessionMessageService } from '@data/services/AgentSessionMessageService'
 import { fileEntryService } from '@data/services/FileEntryService'
 import { isToolOutputBlobEntry } from '@main/ai/contextBuild/toolOutputStore'
-import { extractAgentSessionId, isAgentSessionTopic } from '@shared/ai/agentSessionTopic'
 import {
   blobRefsOf,
   isPersistedToolOutput,
@@ -114,17 +112,6 @@ export async function readToolResult(request: AiToolResultRequest): Promise<AiTo
   const resolved = resolveToolResultRead(request)
   if (!resolved) return { status: 'unavailable' }
   const { live, messageId } = resolved
-  if (!live.found && request.purpose === 'text-range' && isAgentSessionTopic(topicId)) {
-    const range = agentSessionMessageService.getSessionToolOutputRange(
-      extractAgentSessionId(topicId),
-      messageId,
-      toolCallId,
-      request.cursor ?? 0,
-      request.partId
-    )
-    if (range === null) return { status: 'unavailable' }
-    if (range) return toolResultTextRange(range.bytes, request.cursor ?? 0, range.hasMore)
-  }
   const result = live.found
     ? live
     : await findPersistedToolOutput(topicId, messageId, toolCallId, request.purpose !== 'text-range', request.partId)

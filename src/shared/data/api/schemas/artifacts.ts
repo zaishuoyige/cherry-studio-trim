@@ -41,14 +41,6 @@ export interface ArtifactList {
 
 export type ArtifactSchemas = {
   /** Outputs of one Agent across its live sessions. Written by the `report_artifacts` tool. */
-  '/agents/:agentId/artifacts': {
-    GET: {
-      params: { agentId: string }
-      query?: ListArtifactsQuery
-      response: ArtifactList
-    }
-  }
-  /** Outputs of one Assistant across its live topics. Written by the `generate_image` tool. */
   '/assistants/:id/artifacts': {
     GET: {
       params: { id: string }

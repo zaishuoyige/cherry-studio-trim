@@ -1,13 +1,10 @@
 import { isToolUIPart } from 'ai'
 
 import { application } from '@application'
-import { agentSessionMessageService } from '@data/services/AgentSessionMessageService'
 import { fileEntryService } from '@data/services/FileEntryService'
 import { messageService } from '@data/services/MessageService'
 import { loggerService } from '@logger'
-import { childTimelines } from '@main/ai/agentSession/childTimelines'
 import { inflateEntities, isToolOutputBlobEntry, reconstructOutput } from '@main/ai/contextBuild/toolOutputStore'
-import { extractAgentSessionId, isAgentSessionTopic } from '@shared/ai/agentSessionTopic'
 import type { DeferredToolResultRef, PersistedToolOutput, PersistedToolOutputBlobRef } from '@shared/ai/transport'
 import { blobRefsOf, isDeferredToolOutput, isPersistedToolOutput } from '@shared/ai/transport'
 
@@ -19,12 +16,7 @@ export function resolveToolResultRead({ topicId, messageId, toolCallId, partId }
   const live = partId
     ? manager.getDeferredToolOutput(topicId, toolCallId, messageId, partId)
     : manager.getDeferredToolOutput(topicId, toolCallId, messageId)
-  if (live.found || !partId || !isAgentSessionTopic(topicId)) return { live, messageId }
-  const sessionId = extractAgentSessionId(topicId)
-  const child = childTimelines.toolResult(sessionId, partId, toolCallId)
-  if (child) return { live: child, messageId }
-  const owner = agentSessionMessageService.resolveToolResultMessageId(sessionId, partId, toolCallId)
-  return owner ? { live, messageId: owner } : undefined
+  return { live, messageId }
 }
 
 export async function findPersistedToolOutput(
@@ -32,17 +24,9 @@ export async function findPersistedToolOutput(
   messageId: string,
   toolCallId: string,
   hydrate = true,
-  partId?: string
+  _partId?: string
 ): Promise<{ found: true; output: unknown } | { found: false }> {
   try {
-    if (isAgentSessionTopic(topicId)) {
-      const sessionId = extractAgentSessionId(topicId)
-      const direct = agentSessionMessageService.getSessionToolOutput(sessionId, messageId, toolCallId, partId)
-      if (direct.found && hydrate && isPersistedToolOutput(direct.output)) {
-        return { found: true, output: await resolvePersistedToolOutput(direct.output) }
-      }
-      return direct
-    }
     const message = messageService.getById(messageId)
     if ('topicId' in message && message.topicId !== topicId) return { found: false }
     const parts = message.data.parts

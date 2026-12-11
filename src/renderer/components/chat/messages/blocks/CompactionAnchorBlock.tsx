@@ -2,7 +2,7 @@ import { Loader2 } from 'lucide-react'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useProjectionPartValue } from '@renderer/hooks/agent/useProjectionPart'
+import { useProjectionPartValue } from '@renderer/hooks/chat/useProjectionPart'
 import type { CompactionAnchorData } from '@shared/ai/compaction'
 import type { CherryMessagePart } from '@shared/data/types/message'
 

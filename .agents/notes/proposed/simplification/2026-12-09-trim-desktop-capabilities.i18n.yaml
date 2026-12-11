@@ -1,0 +1,5 @@
+# Bilingual-pair consistency record (docs/dev/i18n/README.md).
+# After editing either side, update its counterpart and re-record with:
+#   pnpm docs:check-pairing --write .agents/notes/proposed/simplification/2026-12-09-trim-desktop-capabilities.md
+2026-12-09-trim-desktop-capabilities.md: c64a65227701338e5b45fdcefe45df0d5184d40b
+2026-12-09-trim-desktop-capabilities.zh.md: af4e33fdb8ed9cc1b884f78423b98cf3a3f5cc6d

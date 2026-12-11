@@ -38,7 +38,7 @@ export type LocalModelDownloadResult = (typeof LOCAL_MODEL_DOWNLOAD_RESULTS)[num
  * What a local model does. Capabilities classify models; execution and installation
  * address a selected bundle. Multiple bundles may provide the same capability.
  */
-export const LOCAL_MODEL_CAPABILITIES = ['embedding', 'ocr', 'asr', 'tts'] as const
+export const LOCAL_MODEL_CAPABILITIES = ['asr', 'tts'] as const
 export type LocalModelCapability = (typeof LOCAL_MODEL_CAPABILITIES)[number]
 
 /**
@@ -50,8 +50,6 @@ export type LocalModelCapability = (typeof LOCAL_MODEL_CAPABILITIES)[number]
  * catalog's own bundle-id type is this one, so an unlisted id fails to typecheck.
  */
 export const LOCAL_MODEL_BUNDLE_IDS = [
-  'qwen3-embedding-0.6b',
-  'pp-ocrv6-medium',
   'funasr-nano-int8',
   'qwen3-asr-1.7b-8bit',
   'qwen3-tts-0.6b-customvoice-8bit',
@@ -70,8 +68,6 @@ export const LOCAL_MODEL_STATUS_CACHE_KEY = 'local_model.statuses' as const
  * the two cannot drift.
  */
 export const DEFAULT_LOCAL_MODEL_BUNDLE_BY_CAPABILITY = {
-  embedding: 'qwen3-embedding-0.6b',
-  ocr: 'pp-ocrv6-medium',
   asr: 'funasr-nano-int8',
   tts: 'qwen3-tts-0.6b-customvoice-8bit'
 } as const satisfies Record<LocalModelCapability, LocalModelBundleId>

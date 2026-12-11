@@ -3,7 +3,6 @@ import {
   Archive,
   BrushCleaning,
   Copy,
-  Database,
   Edit3,
   ExternalLink,
   FileText,
@@ -63,7 +62,6 @@ export interface TopicActionContext {
   onOpenInNewWindow?: TopicMenuHandler
   onPinTopic: TopicMenuHandler
   onToggleSidebar?: TopicMenuHandler
-  onSaveToKnowledge: TopicMenuHandler
   onSetPanePosition?: (position: TopicTabPosition) => void | Promise<void>
   onStartRename: TopicMenuHandler
   panePosition?: TopicTabPosition
@@ -161,11 +159,6 @@ topicActionRegistry.registerCommand({
 topicActionRegistry.registerCommand({
   id: 'topic.clear-messages',
   run: ({ onClearMessages, topic }) => onClearMessages(topic)
-})
-
-topicActionRegistry.registerCommand({
-  id: 'topic.save-knowledge',
-  run: ({ onSaveToKnowledge, topic }) => onSaveToKnowledge(topic)
 })
 
 topicActionRegistry.registerCommand({
@@ -334,16 +327,6 @@ topicActionRegistry.registerAction({
     confirmText: t('common.confirm'),
     cancelText: t('common.cancel')
   })
-})
-
-topicActionRegistry.registerAction({
-  id: 'topic.save-knowledge',
-  commandId: 'topic.save-knowledge',
-  label: ({ t }) => t('chat.save.topic.knowledge.menu_title'),
-  icon: () => <Database size={14} />,
-  group: 'share',
-  order: 60,
-  surface: 'menu'
 })
 
 topicActionRegistry.registerAction({

@@ -5974,7 +5974,6 @@
   "settings.prompts.add": "プロンプトを追加",
   "settings.prompts.binding.manageTargets": "{{title}} の対象を管理",
   "settings.prompts.binding.noTargets": "利用可能な対象はありません",
-  "settings.prompts.binding.searchTargets": "アシスタントまたはエージェントを検索",
   "settings.prompts.binding.targetCount": "{{count}} 件の対象",
   "settings.prompts.binding.unassigned": "未割り当て",
   "settings.prompts.contentLabel": "内容",

@@ -1,25 +1,14 @@
 import type { ISeeder } from '../types'
-import { AgentSessionContextSeeder } from './seeders/AgentSessionContextSeeder'
-import { AgentSessionMessageTreeSeeder } from './seeders/AgentSessionMessageTreeSeeder'
-import { BrowserCapabilityUpgradeSeeder } from './seeders/browserCapabilityUpgradeSeeder'
 import { BuiltinMcpServerSeeder } from './seeders/builtinMcpServerSeeder'
-import { CherryAssistantInstructionsUpgradeSeeder } from './seeders/CherryAssistantInstructionsUpgradeSeeder'
-import { CherryAssistantSeeder } from './seeders/cherryAssistantSeeder'
-import { CherrySupportSeeder } from './seeders/cherrySupportSeeder'
 import { ConversationListSortSeeder } from './seeders/conversationListSortSeeder'
 import { DefaultAssistantSeeder } from './seeders/defaultAssistantSeeder'
-import { KnowledgeBaseOrderSeeder } from './seeders/knowledgeBaseOrderSeeder'
 import { LegacyFileCleanupPolicySeeder } from './seeders/legacyFileCleanupPolicySeeder'
-import { LocalModelSeeder } from './seeders/LocalModelSeeder'
 import { LongTextPastePreferenceUpgradeSeeder } from './seeders/longTextPastePreferenceUpgradeSeeder'
 import { MessageNavigationUpgradeSeeder } from './seeders/MessageNavigationUpgradeSeeder'
 import { PoeChatEndpointUpgradeSeeder } from './seeders/PoeChatEndpointUpgradeSeeder'
 import { PreferenceSeeder } from './seeders/preferenceSeeder'
 import { PresetProviderSeeder } from './seeders/presetProviderSeeder'
-import { RetiredAgentRuntimeSeeder } from './seeders/RetiredAgentRuntimeSeeder'
 import { RetiredCherryServicesSeeder } from './seeders/retiredCherryServicesSeeder'
-import { ScheduledTasksShortcutSeeder } from './seeders/scheduledTasksShortcutSeeder'
-import { SelectionActionItemsUpgradeSeeder } from './seeders/selectionActionItemsUpgradeSeeder'
 import { SidebarShortcutMigrationSeeder } from './seeders/sidebarShortcutMigrationSeeder'
 import { TranslateLanguageSeeder } from './seeders/translateLanguageSeeder'
 import { WebSearchPreferenceUpgradeSeeder } from './seeders/WebSearchPreferenceUpgradeSeeder'
@@ -31,28 +20,17 @@ import { WebSearchPreferenceUpgradeSeeder } from './seeders/WebSearchPreferenceU
  * No changes to DbService needed.
  */
 export const seeders: ISeeder[] = [
-  new RetiredAgentRuntimeSeeder(),
-  new AgentSessionContextSeeder(),
-  new AgentSessionMessageTreeSeeder(),
-  new KnowledgeBaseOrderSeeder(),
-  new BrowserCapabilityUpgradeSeeder(),
   new LegacyFileCleanupPolicySeeder(),
   new PresetProviderSeeder(),
   new PoeChatEndpointUpgradeSeeder(),
-  new CherryAssistantSeeder(),
-  new CherryAssistantInstructionsUpgradeSeeder(),
-  new CherrySupportSeeder(),
   new DefaultAssistantSeeder(),
   new LongTextPastePreferenceUpgradeSeeder(),
   new WebSearchPreferenceUpgradeSeeder(),
   new SidebarShortcutMigrationSeeder(),
-  new ScheduledTasksShortcutSeeder(),
-  new SelectionActionItemsUpgradeSeeder(),
   new MessageNavigationUpgradeSeeder(),
   new ConversationListSortSeeder(),
   new PreferenceSeeder(),
   new RetiredCherryServicesSeeder(),
   new TranslateLanguageSeeder(),
-  new LocalModelSeeder(),
   new BuiltinMcpServerSeeder()
 ]

@@ -4,22 +4,13 @@ import { useTranslation } from 'react-i18next'
 
 import { requestComposerPrefill } from '@renderer/components/composer/variants/shared/useComposerPrefill'
 import { AssistantAvatarPicker } from '@renderer/components/resourceCatalog/dialogs/components/AssistantAvatarPicker'
-import { KnowledgeBaseAvatar } from '@renderer/components/resourceCatalog/dialogs/components/EditDialogShared'
-import { openResourceEditDialog } from '@renderer/components/resourceCatalog/dialogs/ResourceEditDialogEventHost'
 import { useDataChange, useQuery } from '@renderer/data/hooks/useDataApi'
 import { useAssistant } from '@renderer/hooks/useAssistant'
-import { useKnowledgeBases } from '@renderer/hooks/useKnowledgeBase'
 import type { Assistant } from '@shared/data/types/assistant'
 
 import { AssistantOutputs } from './ProfileOutputs'
 import { ProfilePaneFrame } from './ProfilePaneFrame'
-import {
-  ProfilePaneHeader,
-  ProfilePaneSection,
-  ProfilePaneSectionAction,
-  ProfilePaneTabs,
-  ProfileStartersSection
-} from './ProfilePaneParts'
+import { ProfilePaneHeader, ProfilePaneTabs, ProfileStartersSection } from './ProfilePaneParts'
 import { AssistantProfileSettings } from './ProfilePaneSettings'
 import { AssistantTopicsPage, ProfileStatTiles, RecentTopicsSection } from './ProfilePaneStats'
 import { useProfileStarters } from './useProfileStarters'
@@ -52,8 +43,6 @@ export function AssistantProfilePane({
     )
   }
 
-  const openEdit = (initialTab?: string) => openResourceEditDialog({ kind: 'assistant', id: assistant.id, initialTab })
-
   return (
     <ProfilePaneFrame>
       <ProfilePaneHeader
@@ -79,7 +68,6 @@ export function AssistantProfilePane({
               onOpenTopic={onOpenTopic}
               onShowAllTopics={onShowAllTopics}
             />
-            <KnowledgeBasesSection assistant={assistant} onManage={() => openEdit('tools.knowledge')} />
             <TryAskingSection assistant={assistant} topicId={activeTopicId} />
             <AssistantProfileSettings assistant={assistant} />
           </>
@@ -87,34 +75,6 @@ export function AssistantProfilePane({
         outputs={<AssistantOutputs assistantId={assistant.id} />}
       />
     </ProfilePaneFrame>
-  )
-}
-
-/** The knowledge bases this Assistant answers from; hidden when none is linked. */
-function KnowledgeBasesSection({ assistant, onManage }: { assistant: Assistant; onManage: () => void }) {
-  const { t } = useTranslation()
-  const { bases } = useKnowledgeBases({ enabled: assistant.knowledgeBaseIds.length > 0 })
-  const linked = assistant.knowledgeBaseIds.flatMap((id) => bases.filter((base) => base.id === id))
-  if (!linked.length) return null
-
-  return (
-    <ProfilePaneSection
-      title={t('chat.profile_pane.knowledge.title')}
-      action={
-        <ProfilePaneSectionAction onClick={onManage}>
-          {t('chat.profile_pane.knowledge.manage')}
-        </ProfilePaneSectionAction>
-      }>
-      {linked.map((base) => (
-        <div key={base.id} className="flex min-h-11 items-center gap-2.5 py-1">
-          <KnowledgeBaseAvatar />
-          <span className="min-w-0 flex-1 truncate text-foreground text-sm">{base.name}</span>
-          <span className="shrink-0 text-muted-foreground text-xs">
-            {t('library.config.knowledge.doc_count', { count: base.itemCount })}
-          </span>
-        </div>
-      ))}
-    </ProfilePaneSection>
   )
 }
 

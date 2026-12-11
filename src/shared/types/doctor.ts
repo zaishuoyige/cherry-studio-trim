@@ -107,7 +107,6 @@ export const DOCTOR_CHECK_IDS = [
   'mcp-servers-connected',
   'mcp-launch-commands',
   'runtime-managed-tools',
-  'runtime-claude-login',
   'logs-recent-findings'
 ] as const
 export type DoctorCheckId = (typeof DOCTOR_CHECK_IDS)[number]
@@ -362,14 +361,6 @@ export const DOCTOR_CHECK_CATALOG = {
     scope: 'global',
     fixes: [],
     details: ['failed'],
-    requires: []
-  },
-  'runtime-claude-login': {
-    domain: 'runtime',
-    tier: 'quick',
-    scope: 'global',
-    fixes: [],
-    details: ['not_logged_in'],
     requires: []
   },
   'logs-recent-findings': {

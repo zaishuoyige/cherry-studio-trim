@@ -187,35 +187,6 @@ const assistantProvider: SidebarShortcutProvider = {
     isActiveResourceUrl(navigation.url, '/app/chat', 'assistantId', target.locator.resourceId)
 }
 
-const knowledgeBaseProvider: SidebarShortcutProvider = {
-  id: SIDEBAR_SHORTCUT_PROVIDER_IDS.KNOWLEDGE_BASE,
-  validate: (target) => validates(SIDEBAR_SHORTCUT_PROVIDER_IDS.KNOWLEDGE_BASE, target),
-  resolveMany: (targets) =>
-    resolvePaginatedTargets(
-      targets,
-      100,
-      (ids) => dataApiService.get('/knowledge-bases', { query: { ids, limit: ids.length } }),
-      (base) => base.id,
-      (base) => ({
-        label: base.name,
-        renderIcon: ({ glyphSize, active }) => (
-          <SidebarIcon icon="knowledgeBase" active={active} size={glyphSize} strokeWidth={1.6} />
-        ),
-        supportsNewTab: true
-      })
-    ),
-  subscribe: collectionSubscription('/knowledge-bases'),
-  activate(target, gateway) {
-    if (!this.validate(target)) return
-    gateway.openWorkspace({
-      url: `/app/knowledge?baseId=${encodeURIComponent(target.locator.resourceId)}`,
-      title: target.locator.resourceId
-    })
-  },
-  isActive: (target, navigation) =>
-    isActiveResourceUrl(navigation.url, '/app/knowledge', 'baseId', target.locator.resourceId)
-}
-
 const topicProvider: SidebarShortcutProvider = {
   id: SIDEBAR_SHORTCUT_PROVIDER_IDS.TOPIC,
   validate: (target) => validates(SIDEBAR_SHORTCUT_PROVIDER_IDS.TOPIC, target),
@@ -280,7 +251,6 @@ const fileEntryProvider: SidebarShortcutProvider = {
 export const CORE_SIDEBAR_SHORTCUT_PROVIDERS: readonly SidebarShortcutProvider[] = [
   appProvider,
   assistantProvider,
-  knowledgeBaseProvider,
   topicProvider,
   fileEntryProvider
 ]

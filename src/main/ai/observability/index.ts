@@ -1,6 +1,5 @@
 export { AdapterTracer } from './adapters/aiSdk/adapterTracer'
 export { AiSdkSpanAdapter } from './adapters/aiSdk/aiSdkSpanAdapter'
-export { createPiTelemetry, getPiTraceContext } from './adapters/pi/piTelemetry'
 export { TRACER_NAME } from './constants'
 export type { AiTurnTraceHandle, AiTurnTraceMeta } from './core/AiTurnTrace'
 export {

@@ -11,19 +11,10 @@ import type { AgentSessionMessageSearchRole, TopicMessageSearchRole } from '@sha
 
 export type EntitySearchTarget =
   | { type: 'assistant'; target: { assistantId: string } }
-  | { type: 'agent'; target: { agentId: string } }
   | { type: 'topic'; target: { topicId: string; assistantId?: string } }
-  | { type: 'session'; target: { sessionId: string; agentId: string | null } }
-  | { type: 'knowledge-base'; target: { knowledgeBaseId: string } }
 
 export type EntitySearchType = EntitySearchTarget['type']
-export const entitySearchTypes = [
-  'assistant',
-  'agent',
-  'topic',
-  'session',
-  'knowledge-base'
-] as const satisfies readonly EntitySearchType[]
+export const entitySearchTypes = ['assistant', 'topic'] as const satisfies readonly EntitySearchType[]
 export const EntitySearchTypeSchema = z.enum(entitySearchTypes)
 export const ENTITY_SEARCH_MAX_LIMIT_PER_TYPE = 200
 
@@ -66,7 +57,7 @@ export type EntitySearchSchemas = {
   }
 }
 
-export const contentSearchSourceTypes = ['topic-message', 'session-message'] as const satisfies readonly string[]
+export const contentSearchSourceTypes = ['topic-message'] as const
 export type ContentSearchSourceType = (typeof contentSearchSourceTypes)[number]
 export const ContentSearchSourceTypeSchema = z.enum(contentSearchSourceTypes)
 
@@ -79,14 +70,8 @@ export const TopicMessageContentSearchFilterSchema = z.strictObject({
 })
 export type TopicMessageContentSearchFilter = z.output<typeof TopicMessageContentSearchFilterSchema>
 
-export const SessionMessageContentSearchFilterSchema = z.strictObject({
-  sessionId: z.string().min(1).optional()
-})
-export type SessionMessageContentSearchFilter = z.output<typeof SessionMessageContentSearchFilterSchema>
-
 export const ContentSearchFiltersSchema = z.strictObject({
-  'topic-message': TopicMessageContentSearchFilterSchema.optional(),
-  'session-message': SessionMessageContentSearchFilterSchema.optional()
+  'topic-message': TopicMessageContentSearchFilterSchema.optional()
 })
 export type ContentSearchFilters = z.output<typeof ContentSearchFiltersSchema>
 
@@ -130,13 +115,7 @@ export type TopicMessageContentSearchGroup = {
   nextCursor?: string
 }
 
-export type SessionMessageContentSearchGroup = {
-  sourceType: 'session-message'
-  items: SessionMessageContentSearchItem[]
-  nextCursor?: string
-}
-
-export type ContentSearchGroup = TopicMessageContentSearchGroup | SessionMessageContentSearchGroup
+export type ContentSearchGroup = TopicMessageContentSearchGroup
 
 export type ContentSearchResponse = {
   query: string

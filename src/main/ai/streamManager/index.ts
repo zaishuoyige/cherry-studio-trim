@@ -1,7 +1,5 @@
 export { AiStreamAdmissionError } from './admission'
 export { AiStreamManager } from './AiStreamManager'
-export { startAgentSessionRun } from './api/startAgentSessionRun'
-export { agentChatContextProvider } from './context/AgentChatContextProvider'
 export type { MainDispatchRequest } from './context/dispatch'
 export { persistentChatContextProvider } from './context/PersistentChatContextProvider'
 export { PersistenceListener } from './listeners/PersistenceListener'

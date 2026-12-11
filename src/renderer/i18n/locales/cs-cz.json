@@ -5978,7 +5978,6 @@
   "settings.prompts.add": "Přidat prompt",
   "settings.prompts.binding.manageTargets": "Spravovat cíle pro „{{title}}“",
   "settings.prompts.binding.noTargets": "Nejsou k dispozici žádné cíle",
-  "settings.prompts.binding.searchTargets": "Hledat asistenty nebo agenty",
   "settings.prompts.binding.targetCount": "{{count}} cílů",
   "settings.prompts.binding.unassigned": "Nepřiřazeno",
   "settings.prompts.contentLabel": "Obsah",

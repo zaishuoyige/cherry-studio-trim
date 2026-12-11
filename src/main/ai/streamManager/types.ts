@@ -3,13 +3,20 @@ import type { UIMessageChunk } from 'ai'
 
 import type { ExecutionFailure } from '@cherrystudio/remote-protocol/failure'
 import type { AcceptedToolResults } from '@main/ai/messages/AcceptedToolResults'
-import type { AgentControlChunk } from '@main/ai/runtime/types'
 import type { Event } from '@main/core/lifecycle'
 import type { CompactionAnchorData } from '@shared/ai/compaction'
 import type { ExecutionId } from '@shared/ai/executionIdentity'
+import type { LocalAgentTurnUsage } from '@shared/ai/localAgentUsage'
 import type { LivePartPatch, TimelinePlacement } from '@shared/ai/messageProjection'
 import type { StreamChunkPayload, TopicStreamStatus } from '@shared/ai/transport'
-import type { CherryMessagePart, CherryUIMessage, MessageRuntimeTiming } from '@shared/data/types/message'
+import type {
+  CherryMessagePart,
+  CherryUIMessage,
+  CherryUIMessageChunk,
+  CherryUIMessageMetadata,
+  MessageRuntimeTiming,
+  MessageStats
+} from '@shared/data/types/message'
 import type { SerializedError } from '@shared/types/error'
 
 import type { StreamLifecycle } from './lifecycle/StreamLifecycle'
@@ -284,3 +291,20 @@ export interface AiStreamManagerConfig {
    */
   readonly approvalIdleTimeoutMs: number
 }
+
+type RuntimeStreamControl =
+  | Extract<CherryUIMessageChunk, { type: 'data-retry' | 'tool-input-available' }>
+  | {
+      type: 'message-metadata'
+      messageMetadata: ({ stats: MessageStats; totalTokens?: number } | { localTurnUsage: LocalAgentTurnUsage }) & {
+        [K in Exclude<keyof CherryUIMessageMetadata, 'stats' | 'totalTokens' | 'localTurnUsage'>]?: never
+      }
+    }
+
+export type AgentControlChunk =
+  | RuntimeStreamControl
+  | { type: 'start' }
+  | Extract<
+      CherryUIMessageChunk,
+      { type: 'tool-approval-request' | 'data-compaction-anchor' | 'data-agent-task-event' }
+    >

@@ -68,17 +68,13 @@ const SIDEBAR_APP_DEFINITIONS = [
     routePrefix: '/app/marketplace'
   },
   {
-    id: 'knowledge',
-    routePrefix: '/app/knowledge'
-  },
-  {
     id: 'files',
     routePrefix: '/app/files'
   },
   { id: 'api_gateway', routePrefix: '/app/api-gateway' }
 ] as const satisfies readonly SidebarAppDefinition[]
 
-export type SidebarAppId = Exclude<SidebarFavorite, 'openclaw' | 'translate'>
+export type SidebarAppId = Exclude<SidebarFavorite, 'openclaw' | 'translate' | 'knowledge'>
 export type SidebarApp = SidebarAppDefinition<SidebarAppId>
 
 export const SIDEBAR_APPS: readonly SidebarApp[] = SIDEBAR_APP_DEFINITIONS
@@ -142,6 +138,7 @@ export const SIDEBAR_SHORTCUT_PROVIDER_IDS = {
 
 const RETIRED_SIDEBAR_SHORTCUT_PROVIDER_IDS = new Set([
   'core.skill',
+  'core.knowledge-base',
   'core.mcp-server',
   'core.provider',
   'core.mini-app',

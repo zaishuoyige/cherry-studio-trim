@@ -1,10 +1,8 @@
-import { Globe } from 'lucide-react'
 import { type FC, useState } from 'react'
 
-import { Avatar, AvatarFallback, AvatarImage, EmojiIcon } from '@cherrystudio/ui'
-import { LocalAgentIcon } from '@renderer/components/icons/LocalAgentIcon'
+import { EmojiIcon } from '@cherrystudio/ui'
 import { cn } from '@renderer/utils/style'
-import { TAB_ICON_CLI_PREFIX, TAB_ICON_EMOJI_PREFIX } from '@renderer/utils/tabIcons'
+import { TAB_ICON_EMOJI_PREFIX } from '@renderer/utils/tabIcons'
 
 import type { Tab } from '../../hooks/tab'
 import { getTabIcon } from './tabIcons'
@@ -18,19 +16,6 @@ export const TabIcon: FC<{ tab: Tab; size: number; className?: string }> = ({ ta
   const [failedIcon, setFailedIcon] = useState<string>()
   // A broken uploaded avatar falls back to the saved emoji, like the chat header.
   const icon = tab.icon && tab.icon === failedIcon ? tab.iconFallback : tab.icon
-  if (tab.url === '/app/browser' || tab.url.startsWith('/app/browser?')) {
-    return (
-      <Avatar className={cn('rounded-[3px]', className)} style={{ width: size, height: size }}>
-        <AvatarImage src={tab.icon} alt="" referrerPolicy="no-referrer" />
-        <AvatarFallback className="rounded-none bg-transparent">
-          <Globe size={size} strokeWidth={1.6} />
-        </AvatarFallback>
-      </Avatar>
-    )
-  }
-  if (icon?.startsWith(TAB_ICON_CLI_PREFIX)) {
-    return <LocalAgentIcon cliId={icon.slice(TAB_ICON_CLI_PREFIX.length)} size={size} className={className} />
-  }
   if (icon) {
     // Per-entity emoji (chat assistant / agent avatar), stored as `emoji:<glyph>`.
     if (icon.startsWith(TAB_ICON_EMOJI_PREFIX)) {

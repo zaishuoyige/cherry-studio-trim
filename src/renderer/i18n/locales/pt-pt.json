@@ -5974,7 +5974,6 @@
   "settings.prompts.add": "Adicionar Prompt",
   "settings.prompts.binding.manageTargets": "Gerir destinos de {{title}}",
   "settings.prompts.binding.noTargets": "Nenhum destino disponível",
-  "settings.prompts.binding.searchTargets": "Pesquisar assistentes ou agentes",
   "settings.prompts.binding.targetCount": "{{count}} destinos",
   "settings.prompts.binding.unassigned": "Não atribuído",
   "settings.prompts.contentLabel": "Conteúdo",

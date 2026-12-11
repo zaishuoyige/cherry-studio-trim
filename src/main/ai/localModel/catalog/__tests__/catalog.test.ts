@@ -7,7 +7,7 @@ import {
   LOCAL_MODEL_CAPABILITIES
 } from '@shared/data/presets/localModel'
 
-import { bundleDtype, bundleFile, defaultBundleForCapability, LOCAL_MODEL_BUNDLES, SHARED_ARTIFACTS } from '../catalog'
+import { bundleFile, defaultBundleForCapability, LOCAL_MODEL_BUNDLES, SHARED_ARTIFACTS } from '../catalog'
 
 const bundles = Object.values(LOCAL_MODEL_BUNDLES)
 const artifacts = Object.values(SHARED_ARTIFACTS)
@@ -160,13 +160,6 @@ describe('local model catalog', () => {
   })
 
   it('throws on an unknown file key rather than yielding an undefined path', () => {
-    expect(() => bundleFile(defaultBundleForCapability('ocr'), 'nope')).toThrow(/no file with key/)
-  })
-
-  it('throws when asked for a dtype the bundle does not declare', () => {
-    // OCR runs through ppu-paddle-ocr, which has no transformers.js dtype; asking for one
-    // means a caller confused the two runtimes.
-    expect(() => bundleDtype(defaultBundleForCapability('ocr'))).toThrow(/declares no runtime dtype/)
-    expect(bundleDtype(defaultBundleForCapability('embedding'))).toBe('q8')
+    expect(() => bundleFile(defaultBundleForCapability('asr'), 'nope')).toThrow(/no file with key/)
   })
 })

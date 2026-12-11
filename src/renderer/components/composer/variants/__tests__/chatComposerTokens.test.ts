@@ -1,39 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ComposerAttachment } from '@renderer/utils/message/composerAttachment'
-import type { KnowledgeBase } from '@shared/data/types/knowledge'
 
-import {
-  chatComposerTokenId,
-  fileToComposerToken,
-  getComposerTokenIds,
-  knowledgeBaseToComposerToken
-} from '../chatComposerTokens'
+import { chatComposerTokenId, getComposerTokenIds } from '../chatComposerTokens'
 
 describe('chat composer token mapping', () => {
-  it('maps files and knowledge bases to stable composer token ids', () => {
-    const file = {
-      fileTokenSourceId: 'source-file-1',
-      name: 'chat.ts',
-      origin_name: 'chat.ts',
-      path: '/tmp/chat.ts'
-    } as ComposerAttachment
-    const knowledgeBase = { id: 'kb-1', name: 'Docs' } as KnowledgeBase
-
-    expect(fileToComposerToken(file)).toMatchObject({
-      id: 'file:source-file-1',
-      kind: 'file',
-      label: 'chat.ts',
-      payload: file
-    })
-    expect(knowledgeBaseToComposerToken(knowledgeBase)).toMatchObject({
-      id: 'knowledge:kb-1',
-      kind: 'knowledge',
-      label: 'Docs',
-      payload: knowledgeBase
-    })
-  })
-
   it('uses the unguessable file token source id instead of the file path', () => {
     const file = { fileTokenSourceId: 'source-fallback', path: '/tmp/fallback.txt' } as ComposerAttachment
 

@@ -44,6 +44,5 @@ export const oauthRequestSchemas = {
   'oauth.has_token': defineRoute({ input: providerInput, output: z.boolean() }),
   'oauth.get_account': defineRoute({ input: providerInput, output: oauthAccountSchema }),
   'oauth.logout': defineRoute({ input: providerInput, output: z.void() }),
-  'oauth.tokendance.authorize_api_key': defineRoute({ input: z.void(), output: z.string().min(1) }),
-  'oauth.check_external_login': defineRoute({ input: providerInput, output: z.boolean() })
+  'oauth.tokendance.authorize_api_key': defineRoute({ input: z.void(), output: z.string().min(1) })
 }

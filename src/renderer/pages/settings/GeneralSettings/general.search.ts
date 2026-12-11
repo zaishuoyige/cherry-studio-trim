@@ -80,13 +80,6 @@ export const entries: SettingsSearchEntry[] = [
     groupKey: 'settings.models.context_management.title'
   },
   {
-    anchorId: 'agent-language',
-    titleKey: 'settings.agent.language.label',
-    groupKey: 'settings.general.sections.agent',
-    descriptionKey: 'settings.agent.language.description',
-    aliases: ['language', 'agent language', 'reply language']
-  },
-  {
     anchorId: 'retry-enabled',
     titleKey: 'settings.general.retry.enabled',
     groupKey: 'settings.general.sections.retry',

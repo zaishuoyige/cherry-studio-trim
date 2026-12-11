@@ -29,7 +29,6 @@ import type { CreateGroupDto, UpdateGroupDto } from '@shared/data/api/schemas/gr
 import type { EntityType } from '@shared/data/types/entityType'
 import type { Group } from '@shared/data/types/group'
 
-import { getDataService } from './dataServiceRegistry'
 import { applyScopedMoves, insertWithOrderKey } from './utils/orderKey'
 import { timestampToISO } from './utils/rowMappers'
 
@@ -180,9 +179,6 @@ export class GroupService {
     application.get('DbService').withWriteTx((tx) => {
       const group = this.findByIdTx(tx, id)
       if (!group) throw DataApiErrorFactory.notFound('Group', id)
-      if (group.entityType === 'knowledge') {
-        getDataService('KnowledgeBaseService').ungroupTx(tx, id)
-      }
       tx.delete(groupTable).where(eq(groupTable.id, id)).run()
     })
 

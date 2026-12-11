@@ -1,6 +1,3 @@
-import type { RuntimeCommand } from '@cherrystudio/agent-runtime'
-import { claudeCommandCatalog } from '@cherrystudio/agent-runtime-claude-code/commands'
-import { piBuiltinCommands } from '@cherrystudio/agent-runtime-pi/commands'
 import { claudeUserFacingTools } from '@shared/ai/claudecode/toolRegistry'
 import { PI_BUILTIN_TOOLS, PI_TOOL_RECALL_TOOL_NAME } from '@shared/ai/piBuiltinTools'
 import { isPiCompatibleModel } from '@shared/ai/piModelCompatibility'
@@ -11,8 +8,6 @@ import type { Model } from '@shared/data/types/model'
 import { parseUniqueModelId } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 import { isGatewayRoutableModel, isNonChatModel } from '@shared/utils/model'
-
-import type { SlashCommand } from './slashCommands'
 
 export interface AgentRuntimeCapabilities {
   /** i18n key for runtime selector option. */
@@ -31,7 +26,6 @@ export interface AgentRuntimeCapabilities {
    *  the Claude tool-registry pipeline. claude-only today — pi's built-ins come from `builtinTools`
    *  and are not access-controlled ClaudeToolDescriptors, so pi sets this false. */
   claudeRegistryTools: boolean
-  slashCommands: readonly SlashCommand[]
   createDefaults: { permissionMode: AgentPermissionMode }
   /** Extra restriction on top of the base agent-friendly filter; null = none. `provider` is
    *  undefined for orphan models — each runtime decides fail-open vs fail-closed there. */
@@ -57,22 +51,6 @@ const ALL_PERMISSION_MODES = [
   'bypassPermissions'
 ] as const satisfies readonly AgentPermissionMode[]
 
-export const AGENT_RUNTIME_BUILTIN_COMMANDS = {
-  local: [],
-  'claude-code': claudeCommandCatalog.builtinCommands,
-  pi: piBuiltinCommands,
-  'pi-durable': piBuiltinCommands
-} satisfies Record<AgentType, readonly RuntimeCommand[]>
-
-function toSlashCommands(commands: readonly RuntimeCommand[]): SlashCommand[] {
-  return commands.map(({ name, description, subcommands, goalStatus }) => ({
-    command: `/${name}`,
-    description,
-    ...(subcommands && { subcommands }),
-    ...(goalStatus && { goalStatus })
-  }))
-}
-
 const PI_CAPABILITIES = {
   labelKey: 'library.config.agent.field.runtime.option.pi',
   labelFallback: 'Pi',
@@ -86,7 +64,6 @@ const PI_CAPABILITIES = {
   mcp: true,
   skills: true,
   claudeRegistryTools: false,
-  slashCommands: toSlashCommands(piBuiltinCommands),
   createDefaults: { permissionMode: 'auto' },
   // Orphan models are rejected (pre-descriptor behavior): pi needs the provider's endpoint
   // config to resolve a wire protocol, so no provider ⇒ not drivable. The managed CherryAI
@@ -118,7 +95,6 @@ export const AGENT_RUNTIME_CAPABILITIES = {
     mcp: false,
     skills: false,
     claudeRegistryTools: false,
-    slashCommands: [],
     createDefaults: { permissionMode: 'default' },
     isModelCompatible: () => false,
     transport: 'local-agent',
@@ -134,7 +110,6 @@ export const AGENT_RUNTIME_CAPABILITIES = {
     mcp: true,
     skills: true,
     claudeRegistryTools: true,
-    slashCommands: toSlashCommands(claudeCommandCatalog.builtinCommands),
     createDefaults: { permissionMode: 'auto' },
     // Claude Code reaches non-native providers through the local API Gateway, so its picker must use
     // the same routability rule as the gateway model catalog.

@@ -26,7 +26,7 @@ const foreignPlatform = hostPlatform === 'darwin' ? 'win32' : 'darwin'
 describe('prepareSystemSpeechHelper', () => {
   it('ships the x64 helper once and removes it before an ARM64 packaging pass', () => {
     const config = parse(readFileSync('electron-builder.yml', 'utf8'))
-    const originalResources = [...config.win.extraResources]
+    const originalResources = [...(config.win.extraResources ?? [])]
     const context = { arch: Arch.x64, packager: { platform: { name: 'windows' }, config } }
     const build = vi.fn()
 
@@ -56,9 +56,9 @@ describe('prepareSystemSpeechHelper', () => {
         throw new Error('native compilation failed')
       })
     ).toThrow('native compilation failed')
-    expect(config.win.extraResources.some((resource: { to: string }) => resource.to.startsWith('system-speech/'))).toBe(
-      false
-    )
+    expect(
+      (config.win.extraResources ?? []).some((resource: { to: string }) => resource.to.startsWith('system-speech/'))
+    ).toBe(false)
   })
 })
 

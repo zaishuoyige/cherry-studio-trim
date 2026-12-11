@@ -18,7 +18,6 @@ function createAssistant(overrides: Partial<Assistant> = {}): Assistant {
     groupId: null,
     orderKey: 'a0',
     mcpServerIds: [],
-    knowledgeBaseIds: [],
     createdAt: '2026-04-20T00:00:00.000Z',
     updatedAt: '2026-04-20T00:00:00.000Z',
     modelName: null,
@@ -40,7 +39,6 @@ describe('initialAssistantFormState', () => {
         enableTemperature: true,
         mcpMode: 'manual'
       },
-      knowledgeBaseIds: ['kb-1'],
       mcpServerIds: ['mcp-1']
     })
 
@@ -55,7 +53,6 @@ describe('initialAssistantFormState', () => {
       temperature: 0.7,
       enableTemperature: true,
       mcpMode: 'manual',
-      knowledgeBaseIds: ['kb-1'],
       mcpServerIds: ['mcp-1']
     })
   })
@@ -241,18 +238,6 @@ describe('diffAssistantUpdate', () => {
 
     const result = diffAssistantUpdate(form, baseline, assistant)
     expect(result?.dto.groupId).toBeNull()
-  })
-
-  it('emits knowledgeBaseIds only when the set changes, ignoring order', () => {
-    const assistant = createAssistant({ knowledgeBaseIds: ['a', 'b'] })
-    const baseline = initialAssistantFormState(assistant)
-
-    const reordered = { ...baseline, knowledgeBaseIds: ['b', 'a'] }
-    expect(diffAssistantUpdate(reordered, baseline, assistant)).toBeNull()
-
-    const added = { ...baseline, knowledgeBaseIds: ['a', 'b', 'c'] }
-    const result = diffAssistantUpdate(added, baseline, assistant)
-    expect(result?.dto.knowledgeBaseIds).toEqual(['a', 'b', 'c'])
   })
 
   it('emits mcpServerIds independently of the columns block', () => {

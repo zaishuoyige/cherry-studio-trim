@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.web.json",
+  "compilerOptions": {
+    "composite": false,
+    "tsBuildInfoFile": ".tsbuildinfo/tsconfig.build.web.tsbuildinfo"
+  },
+  "include": ["local/src/renderer", "src/renderer", "src/preload/*.d.ts", "src/shared"],
+  "exclude": ["**/__tests__/**", "**/*.test.*"]
+}

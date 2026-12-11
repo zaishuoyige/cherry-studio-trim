@@ -62,14 +62,14 @@ vi.mock('@cherrystudio/ui', async (importOriginal) => ({
   }) => <input id={id} type="checkbox" checked={checked} onChange={(event) => onCheckedChange(event.target.checked)} />
 }))
 
-const EMBEDDING = 'qwen3-embedding-0.6b'
-const OCR = 'pp-ocrv6-medium'
+const KOKORO = 'kokoro-multi-lang-v1.1'
+const QWEN3_TTS = 'qwen3-tts-0.6b-customvoice-8bit'
 
 /** What the registry reports as installable; the cards are rendered from it. */
 const LISTED_MODELS = {
   models: [
-    { id: EMBEDDING, capability: 'embedding' },
-    { id: OCR, capability: 'ocr' }
+    { id: KOKORO, capability: 'tts' },
+    { id: QWEN3_TTS, capability: 'tts' }
   ]
 }
 
@@ -80,8 +80,8 @@ function mockRoutes(handler: (route: string, input?: { id: string }) => unknown)
   )
 }
 
-/** The embedding card is the first of the two rendered list items. */
-const embeddingCard = () => screen.getAllByRole('listitem')[0]
+/** The Kokoro card is the first of the two rendered list items. */
+const kokoroCard = () => screen.getAllByRole('listitem')[0]
 
 describe('LocalModelsSection', () => {
   beforeEach(() => {
@@ -93,11 +93,11 @@ describe('LocalModelsSection', () => {
   it('links model sources without mixing system speech resources into local models', async () => {
     mockRoutes(() => ({ supported: false }))
     render(<LocalModelsSection />)
-    expect(await screen.findByRole('link', { name: 'onnx-community/Qwen3-Embedding-0.6B-ONNX' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'csukuangfj/kokoro-multi-lang-v1_1' })).toHaveAttribute(
       'href',
-      'https://huggingface.co/onnx-community/Qwen3-Embedding-0.6B-ONNX'
+      'https://huggingface.co/csukuangfj/kokoro-multi-lang-v1_1'
     )
-    expect(screen.getAllByRole('link')).toHaveLength(3)
+    expect(screen.getAllByRole('link')).toHaveLength(2)
     expect(mockRequest.mock.calls.every(([route]) => route.startsWith('local_model.'))).toBe(true)
     expect(screen.queryByText('settings.voice.resources.system')).not.toBeInTheDocument()
   })
@@ -157,34 +157,34 @@ describe('LocalModelsSection', () => {
     const user = userEvent.setup()
     let resolveDownload: ((result: { result: 'cancelled' }) => void) | undefined
     mockRoutes((route, input) => {
-      if (route === 'local_model.download' && input?.id === EMBEDDING) {
+      if (route === 'local_model.download' && input?.id === KOKORO) {
         return new Promise<{ result: 'cancelled' }>((resolve) => (resolveDownload = resolve))
       }
-      if (route === 'local_model.cancel' && input?.id === EMBEDDING) {
+      if (route === 'local_model.cancel' && input?.id === KOKORO) {
         resolveDownload?.({ result: 'cancelled' })
       }
       return Promise.resolve()
     })
-    publishLocalModelStatus(EMBEDDING, { status: 'not_downloaded', percent: 0 })
+    publishLocalModelStatus(KOKORO, { status: 'not_downloaded', percent: 0 })
 
     render(<LocalModelsSection />)
     await screen.findAllByRole('listitem')
 
-    await user.click(within(embeddingCard()).getByText('settings.dependencies.localModels.download'))
-    act(() => publishLocalModelStatus(EMBEDDING, { status: 'downloading', percent: 0 }))
+    await user.click(within(kokoroCard()).getByText('settings.dependencies.localModels.download'))
+    act(() => publishLocalModelStatus(KOKORO, { status: 'downloading', percent: 0 }))
     await waitFor(() =>
-      expect(within(embeddingCard()).getByText('settings.dependencies.localModels.cancel')).toBeInTheDocument()
+      expect(within(kokoroCard()).getByText('settings.dependencies.localModels.cancel')).toBeInTheDocument()
     )
 
-    act(() => publishLocalModelStatus(EMBEDDING, { status: 'downloading', percent: 45 }))
-    expect(within(embeddingCard()).getByText('45%')).toBeInTheDocument()
+    act(() => publishLocalModelStatus(KOKORO, { status: 'downloading', percent: 45 }))
+    expect(within(kokoroCard()).getByText('45%')).toBeInTheDocument()
 
-    await user.click(within(embeddingCard()).getByText('settings.dependencies.localModels.cancel'))
-    await waitFor(() => expect(mockRequest).toHaveBeenCalledWith('local_model.cancel', { id: EMBEDDING }))
-    act(() => publishLocalModelStatus(EMBEDDING, { status: 'not_downloaded', percent: 0 }))
+    await user.click(within(kokoroCard()).getByText('settings.dependencies.localModels.cancel'))
+    await waitFor(() => expect(mockRequest).toHaveBeenCalledWith('local_model.cancel', { id: KOKORO }))
+    act(() => publishLocalModelStatus(KOKORO, { status: 'not_downloaded', percent: 0 }))
 
     await waitFor(() =>
-      expect(within(embeddingCard()).getByText('settings.dependencies.localModels.download')).toBeInTheDocument()
+      expect(within(kokoroCard()).getByText('settings.dependencies.localModels.download')).toBeInTheDocument()
     )
     expect(screen.queryByText('settings.dependencies.localModels.notice.downloadFailed')).not.toBeInTheDocument()
   })
@@ -192,27 +192,27 @@ describe('LocalModelsSection', () => {
   it('surfaces a failure notice when the download genuinely fails', async () => {
     const user = userEvent.setup()
     mockRoutes((route, input) => {
-      if (route === 'local_model.download' && input?.id === EMBEDDING) return Promise.reject(new Error('boom'))
+      if (route === 'local_model.download' && input?.id === KOKORO) return Promise.reject(new Error('boom'))
       return Promise.resolve()
     })
-    publishLocalModelStatus(EMBEDDING, { status: 'not_downloaded', percent: 0 })
+    publishLocalModelStatus(KOKORO, { status: 'not_downloaded', percent: 0 })
 
     render(<LocalModelsSection />)
     await screen.findAllByRole('listitem')
 
-    await user.click(within(embeddingCard()).getByText('settings.dependencies.localModels.download'))
+    await user.click(within(kokoroCard()).getByText('settings.dependencies.localModels.download'))
 
     // No cancel in play → the failure is real and must be shown.
     await waitFor(() =>
       expect(
-        within(embeddingCard()).getByText('settings.dependencies.localModels.notice.downloadFailed')
+        within(kokoroCard()).getByText('settings.dependencies.localModels.notice.downloadFailed')
       ).toBeInTheDocument()
     )
   })
 
   it('explains that installed model files need the missing shared runtime', async () => {
     mockRoutes(() => Promise.resolve())
-    publishLocalModelStatus(OCR, {
+    publishLocalModelStatus(QWEN3_TTS, {
       status: 'not_downloaded',
       percent: 0,
       hintCode: 'missing_shared_runtime'
@@ -222,7 +222,7 @@ describe('LocalModelsSection', () => {
 
     await screen.findAllByRole('listitem')
     const modelCard = screen.getAllByRole('listitem').find((item) => {
-      return within(item).queryByText('settings.dependencies.localModels.ocr.name') !== null
+      return within(item).queryByText('settings.voice.model.qwen3_tts') !== null
     })
     expect(modelCard).toBeDefined()
     expect(within(modelCard!).getByText('settings.dependencies.localModels.notice.missingRuntime')).toBeInTheDocument()
@@ -235,19 +235,19 @@ describe('LocalModelsSection', () => {
       if (route === 'local_model.download') return Promise.resolve({ result: 'ready' })
       return Promise.resolve()
     })
-    publishLocalModelStatus(EMBEDDING, { status: 'error', percent: 0, errorCode: 'download_failed' })
+    publishLocalModelStatus(KOKORO, { status: 'error', percent: 0, errorCode: 'download_failed' })
 
     render(<LocalModelsSection />)
 
     await waitFor(() =>
       expect(
-        within(embeddingCard()).getByText('settings.dependencies.localModels.notice.downloadFailed')
+        within(kokoroCard()).getByText('settings.dependencies.localModels.notice.downloadFailed')
       ).toBeInTheDocument()
     )
-    await user.click(within(embeddingCard()).getByText('common.retry'))
+    await user.click(within(kokoroCard()).getByText('common.retry'))
 
-    await waitFor(() => expect(mockRequest).toHaveBeenCalledWith('local_model.download', { id: EMBEDDING }))
-    expect(mockRequest).not.toHaveBeenCalledWith('local_model.remove', { id: EMBEDDING })
+    await waitFor(() => expect(mockRequest).toHaveBeenCalledWith('local_model.download', { id: KOKORO }))
+    expect(mockRequest).not.toHaveBeenCalledWith('local_model.remove', { id: KOKORO })
   })
 
   it('replaces a stale incomplete-cache notice when the retry itself fails in transport', async () => {
@@ -256,49 +256,49 @@ describe('LocalModelsSection', () => {
       if (route === 'local_model.download') return Promise.reject(new Error('ipc transport failed'))
       return Promise.resolve()
     })
-    publishLocalModelStatus(EMBEDDING, { status: 'error', percent: 0, errorCode: 'incomplete_cache' })
+    publishLocalModelStatus(KOKORO, { status: 'error', percent: 0, errorCode: 'incomplete_cache' })
 
     render(<LocalModelsSection />)
     await waitFor(() =>
       expect(
-        within(embeddingCard()).getByText('settings.dependencies.localModels.notice.incompleteCache')
+        within(kokoroCard()).getByText('settings.dependencies.localModels.notice.incompleteCache')
       ).toBeInTheDocument()
     )
 
-    await user.click(within(embeddingCard()).getByText('common.retry'))
+    await user.click(within(kokoroCard()).getByText('common.retry'))
 
     // The failed retry is a download/transport failure — the repair wording must not
     // survive it via an errorCode left behind by the earlier status probe.
     await waitFor(() =>
       expect(
-        within(embeddingCard()).getByText('settings.dependencies.localModels.notice.downloadFailed')
+        within(kokoroCard()).getByText('settings.dependencies.localModels.notice.downloadFailed')
       ).toBeInTheDocument()
     )
     expect(
-      within(embeddingCard()).queryByText('settings.dependencies.localModels.notice.incompleteCache')
+      within(kokoroCard()).queryByText('settings.dependencies.localModels.notice.incompleteCache')
     ).not.toBeInTheDocument()
   })
 
   it('words an incomplete-cache error as repair-by-redownload, not a connection problem', async () => {
     mockRoutes(() => Promise.resolve())
-    publishLocalModelStatus(EMBEDDING, { status: 'error', percent: 0, errorCode: 'incomplete_cache' })
+    publishLocalModelStatus(KOKORO, { status: 'error', percent: 0, errorCode: 'incomplete_cache' })
 
     render(<LocalModelsSection />)
 
     await waitFor(() =>
       expect(
-        within(embeddingCard()).getByText('settings.dependencies.localModels.notice.incompleteCache')
+        within(kokoroCard()).getByText('settings.dependencies.localModels.notice.incompleteCache')
       ).toBeInTheDocument()
     )
     // The generic connection wording would be wrong on both counts here.
     expect(screen.queryByText('settings.dependencies.localModels.notice.downloadFailed')).not.toBeInTheDocument()
-    expect(within(embeddingCard()).getByText('common.retry')).toBeInTheDocument()
+    expect(within(kokoroCard()).getByText('common.retry')).toBeInTheDocument()
   })
 
   it('shows an explicit unsupported state once both cards report unsupported (e.g. Intel Mac)', async () => {
     mockRoutes(() => Promise.resolve())
-    publishLocalModelStatus(EMBEDDING, { status: 'unsupported', percent: 0 })
-    publishLocalModelStatus(OCR, { status: 'unsupported', percent: 0 })
+    publishLocalModelStatus(KOKORO, { status: 'unsupported', percent: 0 })
+    publishLocalModelStatus(QWEN3_TTS, { status: 'unsupported', percent: 0 })
 
     render(<LocalModelsSection />)
 
@@ -338,8 +338,8 @@ describe('LocalModelsSection', () => {
       if (route === 'ai.voice.models.list') return { models: [] }
       return undefined
     })
-    publishLocalModelStatus(EMBEDDING, { status: 'unsupported', percent: 0 })
-    publishLocalModelStatus(OCR, { status: 'unsupported', percent: 0 })
+    publishLocalModelStatus(KOKORO, { status: 'unsupported', percent: 0 })
+    publishLocalModelStatus(QWEN3_TTS, { status: 'unsupported', percent: 0 })
     publishLocalModelStatus('funasr-nano-int8', { status: 'not_downloaded', percent: 0 })
     render(<LocalModelsSection />)
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1))

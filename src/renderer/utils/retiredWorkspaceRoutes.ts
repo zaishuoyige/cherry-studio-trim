@@ -1,5 +1,9 @@
 const retiredWorkspaceRoutes = [
   '/app/agents',
+  '/app/knowledge',
+  '/settings/device-connections',
+  '/settings/file-processing',
+  '/settings/ocr',
   '/app/browser',
   '/app/code',
   '/app/mini-app',

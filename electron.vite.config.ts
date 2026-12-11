@@ -15,7 +15,6 @@ import { parse } from 'yaml'
 // import pkg from './package.json' assert { type: 'json' }
 import pkg from './package.json'
 import { chunkExportGuardPlugin } from './scripts/checkChunkExports'
-import { claudeCodeBinaryManifest } from './scripts/claudeCodeBinaryManifest'
 import { uiContractPlugin } from './scripts/uiContract/vitePlugin'
 import { parseReleaseHistory, validateCurrentReleaseHistory } from './src/shared/utils/releaseNotes'
 
@@ -121,8 +120,7 @@ export const mainResolveAlias = {
 export default defineConfig({
   main: {
     define: {
-      __APP_EDITION__: JSON.stringify(rendererEdition),
-      __CLAUDE_CODE_BINARY_MANIFEST__: JSON.stringify(claudeCodeBinaryManifest(__dirname))
+      __APP_EDITION__: JSON.stringify(rendererEdition)
     },
     plugins: [
       {

@@ -1,8 +1,7 @@
-import type { AgentControlChunk } from '@main/ai/runtime/types'
 import type { CherryUIMessage } from '@shared/data/types/message'
 
 import type { PipeStreamLoopResult } from './pipeStreamLoop'
-import type { AgentMessageStreamSource, AgentPartChange, ExecutionPart } from './types'
+import type { AgentControlChunk, AgentMessageStreamSource, AgentPartChange, ExecutionPart } from './types'
 
 export function materializeAgentMessage(
   header: Omit<CherryUIMessage, 'parts' | 'partIds'>,

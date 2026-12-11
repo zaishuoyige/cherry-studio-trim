@@ -4,12 +4,10 @@ import type { MessageCreateParams } from '@anthropic-ai/sdk/resources/messages'
 import { loggerService } from '@logger'
 import { resolveMediaCapabilities } from '@main/ai/messages/messageCapabilities'
 import { resolveAiSdkProviderId, resolveEndpointProviderOptionsKey } from '@main/ai/provider/endpoint'
-import { ToolContinuationRouteError } from '@main/ai/provider/replayRoute'
 import type { CallOverrides, InProcessUsageContext } from '@main/ai/types'
 import { ENDPOINT_TYPE } from '@shared/data/types/model'
 
 import { MessageConverterFactory, type StreamAdapterOptions } from './adapters'
-import { readClaudeCodeReplay, saveClaudeCodeReplay } from './claudeCodeReplay'
 import { type MessageConfig, readGatewayRequest, resolveGatewayRequest } from './gatewayRequest'
 import { googleReasoningCache, openRouterReasoningCache } from './reasoningCache'
 import { GATEWAY_STREAM_IDLE_TIMEOUT_MS } from './streamLifecycle'
@@ -45,16 +43,8 @@ export async function prepareGatewayMessage(config: MessageConfig) {
     effectiveParams = { ...(params as MessageCreateParams), messages: normalization.messages }
   }
 
-  const claudeCodeSession =
-    isInternalAnthropicAgentRequest && outputFormat === 'anthropic' && !config.agentContext ? agentSessionId : undefined
-  const replay = claudeCodeSession
-    ? readClaudeCodeReplay(claudeCodeSession, (effectiveParams as MessageCreateParams).messages)
-    : undefined
-  const request = await resolveGatewayRequest(config, incoming, replay?.continuation).catch((error: unknown) => {
-    if (replay?.continuation) throw asClientError(new ToolContinuationRouteError())
-    throw error
-  })
-  const { provider, model, endpoint, reasoning, modelId, modelAddress, logContext } = request
+  const request = await resolveGatewayRequest(config, incoming)
+  const { provider, model, endpoint, reasoning, modelId, logContext } = request
   const internal = request.isInternalRequest
   if (inputFormat === 'anthropic' && endpoint.endpointType !== ENDPOINT_TYPE.ANTHROPIC_MESSAGES) {
     effectiveParams = stripAnthropicBillingHeader(effectiveParams as MessageCreateParams)
@@ -75,10 +65,7 @@ export async function prepareGatewayMessage(config: MessageConfig) {
   })
 
   // 2. Build converter and extract messages / tools / sampling / provider options.
-  const converter = MessageConverterFactory.create(
-    inputFormat,
-    replay ? { getReplayMetadata: replay.getMetadata } : { googleReasoningCache, openRouterReasoningCache }
-  )
+  const converter = MessageConverterFactory.create(inputFormat, { googleReasoningCache, openRouterReasoningCache })
 
   const adapter = resolveAiSdkProviderId(provider, endpoint.endpointType)
   // These adapters derive instructions from messages and ignore the provider option.
@@ -117,7 +104,7 @@ export async function prepareGatewayMessage(config: MessageConfig) {
     convertedMessages,
     endpoint.endpointType,
     config.requestHeaders,
-    claudeCodeSession !== undefined,
+    false,
     adapter
   )
   const messages = isInternalAnthropicAgentRequest
@@ -182,9 +169,6 @@ export async function prepareGatewayMessage(config: MessageConfig) {
       typeof params.stream_options === 'object' &&
       'include_usage' in params.stream_options &&
       params.stream_options.include_usage === true,
-    ...(claudeCodeSession && {
-      captureReplay: (blocks) => saveClaudeCodeReplay(claudeCodeSession, modelAddress, endpoint.endpointType, blocks)
-    }),
     ...(converter.toClientToolName ? { toClientToolName: converter.toClientToolName.bind(converter) } : {}),
     ...(converter.resolveClientToolCall
       ? { resolveClientToolCall: converter.resolveClientToolCall.bind(converter) }

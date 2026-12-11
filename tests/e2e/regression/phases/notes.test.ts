@@ -20,7 +20,6 @@ import {
 } from '../../../../scripts/e2e/regression/systemAutomation'
 import { expect, test } from '../fixture'
 import { openLaunchpadApp, selectSidebarApp } from '../helpers/navigation'
-import { noteKnowledgeExport } from '../scenarios/noteKnowledgeExport'
 import { notesAndExport } from '../scenarios/notesAndExport'
 function appleScript(script: string, ...args: string[]): string {
   return execFileSync('osascript', ['-e', script, '--', ...args], { encoding: 'utf8', timeout: 20_000 }).trim()
@@ -685,8 +684,4 @@ test(...caseDefinition('MP-78'), async ({ app, mainWindow }, testInfo) => {
       preferences
     )
   }
-})
-
-test(...caseDefinition('MP-79'), async ({ app, mainWindow }, testInfo) => {
-  await noteKnowledgeExport(app, mainWindow, testInfo)
 })

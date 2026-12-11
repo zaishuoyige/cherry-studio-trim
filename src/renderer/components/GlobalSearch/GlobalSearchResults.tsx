@@ -1,13 +1,4 @@
-import {
-  ArrowRight,
-  Bot,
-  ChevronDown,
-  Clock3,
-  FileSearch,
-  MessageSquare,
-  MousePointerClick,
-  Sparkles
-} from 'lucide-react'
+import { ArrowRight, ChevronDown, Clock3, MessageSquare, MousePointerClick, Sparkles } from 'lucide-react'
 import { type MouseEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -19,7 +10,7 @@ import { formatRelativeTime } from '@renderer/utils/time'
 import type { EntitySearchItem } from '@shared/data/api/schemas/search'
 import type { AgentSessionMessageSearchRole } from '@shared/data/types/message'
 
-import { GlobalSearchSessionContext, GlobalSearchTopicContext } from './GlobalSearchEntryContext'
+import { GlobalSearchTopicContext } from './GlobalSearchEntryContext'
 import type {
   GlobalMessageSearchPanelGroup,
   GlobalMessageSearchPanelItem,
@@ -32,10 +23,7 @@ import { getGlobalSearchOptionDomId } from './useGlobalSearchKeyboard'
 
 const RESULT_ICONS: Record<EntitySearchItem['type'], typeof MessageSquare> = {
   topic: MessageSquare,
-  session: MousePointerClick,
-  assistant: Sparkles,
-  agent: Bot,
-  'knowledge-base': FileSearch
+  assistant: Sparkles
 }
 
 const RECENT_ICONS = {
@@ -49,17 +37,12 @@ const GROUP_LABEL_KEYS: Record<GlobalSearchGroupId, string> = {
   topic: 'globalSearch.groups.topic',
   session: 'globalSearch.groups.session',
   message: 'globalSearch.groups.message',
-  assistant: 'globalSearch.groups.assistant',
-  agent: 'globalSearch.groups.agent',
-  'knowledge-base': 'globalSearch.groups.knowledge-base'
+  assistant: 'globalSearch.groups.assistant'
 }
 
 const RESULT_TYPE_LABEL_KEYS: Record<EntitySearchItem['type'], string> = {
   topic: 'globalSearch.resultTypes.topic',
-  session: 'globalSearch.resultTypes.session',
-  assistant: 'globalSearch.resultTypes.assistant',
-  agent: 'globalSearch.resultTypes.agent',
-  'knowledge-base': 'common.knowledge_base'
+  assistant: 'globalSearch.resultTypes.assistant'
 }
 
 const MESSAGE_ROLE_LABEL_KEYS: Record<AgentSessionMessageSearchRole, string> = {
@@ -184,16 +167,8 @@ export function GlobalSearchRow({
     : item.result.type === 'topic'
       ? item.result.target.topicId
       : undefined
-  const sessionId = isRecent
-    ? item.recent.kind === 'session'
-      ? item.recent.sessionId
-      : undefined
-    : item.result.type === 'session'
-      ? item.result.target.sessionId
-      : undefined
   const Icon = isRecent ? RECENT_ICONS[item.recent.kind] : RESULT_ICONS[item.result.type]
-  const emoji =
-    !isRecent && ['assistant', 'agent', 'knowledge-base'].includes(item.result.type) ? item.result.emoji : undefined
+  const emoji = !isRecent && item.result.type === 'assistant' ? item.result.emoji : undefined
   const displayTimestamp = isRecent ? undefined : (item.result.lastActivityAt ?? item.result.updatedAt)
   const timestampLabel = displayTimestamp ? formatRelativeTime(displayTimestamp, language) : undefined
 
@@ -227,7 +202,6 @@ export function GlobalSearchRow({
         )}
       </span>
       {topicId && <GlobalSearchTopicContext key={topicId} topicId={topicId} />}
-      {sessionId && <GlobalSearchSessionContext key={sessionId} sessionId={sessionId} />}
       {timestampLabel && (
         <span className="text-muted-foreground ml-2 shrink-0 text-xs leading-4" title={displayTimestamp}>
           {timestampLabel}

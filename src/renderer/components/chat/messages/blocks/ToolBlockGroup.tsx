@@ -22,7 +22,7 @@ import { BeatLoader } from 'react-spinners'
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@cherrystudio/ui'
 import { ErrorBoundary } from '@renderer/components/ErrorBoundary'
-import { useProjectionPart, useProjectionPartValue } from '@renderer/hooks/agent/useProjectionPart'
+import { useProjectionPart, useProjectionPartValue } from '@renderer/hooks/chat/useProjectionPart'
 import type { MessagePartRows } from '@renderer/utils/message/messagePartRows'
 import { SESSION_CREATE_TOOL_NAME } from '@shared/ai/agentSessionDelivery'
 import { PROVIDER_WEB_SEARCH_TOOL_NAME } from '@shared/ai/builtinTools'

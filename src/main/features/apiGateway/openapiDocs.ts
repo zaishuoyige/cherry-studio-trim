@@ -63,17 +63,14 @@ export const DOC_DESCRIPTIONS = {
   chat_completions: 'apiGateway.docs.operations.chat_completions',
   count_tokens: 'apiGateway.docs.operations.count_tokens',
   generate_content: 'apiGateway.docs.operations.generate_content',
-  get_knowledge_base: 'apiGateway.docs.operations.get_knowledge_base',
   get_mcp_server: 'apiGateway.docs.operations.get_mcp_server',
   health: 'apiGateway.docs.operations.health',
   info: 'apiGateway.docs.operations.info',
-  list_knowledge_bases: 'apiGateway.docs.operations.list_knowledge_bases',
   list_mcp_servers: 'apiGateway.docs.operations.list_mcp_servers',
   list_models: 'apiGateway.docs.operations.list_models',
   mcp_proxy: 'apiGateway.docs.operations.mcp_proxy',
   messages: 'apiGateway.docs.operations.messages',
-  responses: 'apiGateway.docs.operations.responses',
-  search_knowledge_bases: 'apiGateway.docs.operations.search_knowledge_bases'
+  responses: 'apiGateway.docs.operations.responses'
 } as const
 
 type DocDescriptionSlot = keyof typeof DOC_DESCRIPTIONS
@@ -89,17 +86,14 @@ function docDescriptions(lang: LanguageVarious): Record<DocDescriptionSlot, stri
     chat_completions: t('apiGateway.docs.operations.chat_completions', undefined, lang),
     count_tokens: t('apiGateway.docs.operations.count_tokens', undefined, lang),
     generate_content: t('apiGateway.docs.operations.generate_content', undefined, lang),
-    get_knowledge_base: t('apiGateway.docs.operations.get_knowledge_base', undefined, lang),
     get_mcp_server: t('apiGateway.docs.operations.get_mcp_server', undefined, lang),
     health: t('apiGateway.docs.operations.health', undefined, lang),
     info: t('apiGateway.docs.operations.info', undefined, lang),
-    list_knowledge_bases: t('apiGateway.docs.operations.list_knowledge_bases', undefined, lang),
     list_mcp_servers: t('apiGateway.docs.operations.list_mcp_servers', undefined, lang),
     list_models: t('apiGateway.docs.operations.list_models', undefined, lang),
     mcp_proxy: t('apiGateway.docs.operations.mcp_proxy', undefined, lang),
     messages: t('apiGateway.docs.operations.messages', undefined, lang),
-    responses: t('apiGateway.docs.operations.responses', undefined, lang),
-    search_knowledge_bases: t('apiGateway.docs.operations.search_knowledge_bases', undefined, lang)
+    responses: t('apiGateway.docs.operations.responses', undefined, lang)
   }
 }
 

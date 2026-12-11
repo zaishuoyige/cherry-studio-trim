@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": {
+    "composite": false,
+    "tsBuildInfoFile": ".tsbuildinfo/tsconfig.build.node.tsbuildinfo",
+    "types": ["electron-vite/node"]
+  },
+  "include": ["electron.vite.config.*", "electron.vite.entries.config.*", "src/main", "src/preload", "src/shared"],
+  "exclude": ["**/__tests__/**", "**/*.test.*"]
+}

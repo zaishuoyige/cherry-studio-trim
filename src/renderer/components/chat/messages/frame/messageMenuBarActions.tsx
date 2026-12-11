@@ -310,10 +310,6 @@ registerCommand('message.saveFile', async ({ actions, mainTextContent, message }
   await actions.saveTextFile?.(fileName, mainTextContent)
 })
 
-registerCommand('message.saveKnowledge', async ({ actions, messageForExport }) => {
-  await actions.saveToKnowledge?.(messageForExport)
-})
-
 registerCommand('message.copyPlainText', async ({ actions, messageForExport, t }) => {
   const { messageToPlainText } = await import('@renderer/utils/export')
   await actions.copyText?.(await messageToPlainText(messageForExport), {
@@ -582,13 +578,6 @@ registerAction({
       label: ({ t }) => t('chat.save.file.title'),
       order: 10,
       availability: ({ actions }) => !!actions.saveTextFile
-    },
-    {
-      id: 'save.knowledge',
-      commandId: 'message.saveKnowledge',
-      label: ({ t }) => t('chat.save.knowledge.title'),
-      order: 30,
-      availability: ({ actions }) => !!actions.saveToKnowledge
     }
   ]
 })

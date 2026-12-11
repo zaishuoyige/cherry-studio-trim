@@ -15,7 +15,6 @@ import { Route as AppApiGatewayRouteImport } from './routes/app/api-gateway'
 import { Route as AppChatRouteImport } from './routes/app/chat'
 import { Route as AppFilePreviewRouteImport } from './routes/app/file-preview'
 import { Route as AppFilesRouteImport } from './routes/app/files'
-import { Route as AppKnowledgeRouteImport } from './routes/app/knowledge'
 import { Route as AppLaunchpadRouteImport } from './routes/app/launchpad'
 import { Route as AppMarketplaceRouteImport } from './routes/app/marketplace'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
@@ -26,14 +25,11 @@ import { Route as SettingsArchiveRouteImport } from './routes/settings/archive'
 import { Route as SettingsCodeExecutionRouteImport } from './routes/settings/code-execution'
 import { Route as SettingsDataRouteImport } from './routes/settings/data'
 import { Route as SettingsDependenciesRouteImport } from './routes/settings/dependencies'
-import { Route as SettingsDeviceConnectionsRouteImport } from './routes/settings/device-connections'
-import { Route as SettingsFileProcessingRouteImport } from './routes/settings/file-processing'
 import { Route as SettingsGeneralRouteImport } from './routes/settings/general'
 import { Route as SettingsLocalModelsRouteImport } from './routes/settings/local-models'
 import { Route as SettingsMcpRouteImport } from './routes/settings/mcp'
 import { Route as SettingsModelRouteImport } from './routes/settings/model'
 import { Route as SettingsNotificationsRouteImport } from './routes/settings/notifications'
-import { Route as SettingsOcrRouteImport } from './routes/settings/ocr'
 import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
 import { Route as SettingsPromptsRouteImport } from './routes/settings/prompts'
 import { Route as SettingsProviderRouteImport } from './routes/settings/provider'
@@ -81,11 +77,6 @@ const AppFilePreviewRoute = AppFilePreviewRouteImport.update({
 const AppFilesRoute = AppFilesRouteImport.update({
   id: '/files',
   path: '/files',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppKnowledgeRoute = AppKnowledgeRouteImport.update({
-  id: '/knowledge',
-  path: '/knowledge',
   getParentRoute: () => AppRoute,
 } as any)
 const AppLaunchpadRoute = AppLaunchpadRouteImport.update({
@@ -138,17 +129,6 @@ const SettingsDependenciesRoute = SettingsDependenciesRouteImport.update({
   path: '/dependencies',
   getParentRoute: () => SettingsRoute,
 } as any)
-const SettingsDeviceConnectionsRoute =
-  SettingsDeviceConnectionsRouteImport.update({
-    id: '/device-connections',
-    path: '/device-connections',
-    getParentRoute: () => SettingsRoute,
-  } as any)
-const SettingsFileProcessingRoute = SettingsFileProcessingRouteImport.update({
-  id: '/file-processing',
-  path: '/file-processing',
-  getParentRoute: () => SettingsRoute,
-} as any)
 const SettingsGeneralRoute = SettingsGeneralRouteImport.update({
   id: '/general',
   path: '/general',
@@ -172,11 +152,6 @@ const SettingsModelRoute = SettingsModelRouteImport.update({
 const SettingsNotificationsRoute = SettingsNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
-  getParentRoute: () => SettingsRoute,
-} as any)
-const SettingsOcrRoute = SettingsOcrRouteImport.update({
-  id: '/ocr',
-  path: '/ocr',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsProfileRoute = SettingsProfileRouteImport.update({
@@ -278,7 +253,6 @@ export interface FileRoutesByFullPath {
   '/app/chat': typeof AppChatRoute
   '/app/file-preview': typeof AppFilePreviewRoute
   '/app/files': typeof AppFilesRoute
-  '/app/knowledge': typeof AppKnowledgeRoute
   '/app/launchpad': typeof AppLaunchpadRoute
   '/app/marketplace': typeof AppMarketplaceRoute
   '/settings/about': typeof SettingsAboutRoute
@@ -288,14 +262,11 @@ export interface FileRoutesByFullPath {
   '/settings/code-execution': typeof SettingsCodeExecutionRoute
   '/settings/data': typeof SettingsDataRoute
   '/settings/dependencies': typeof SettingsDependenciesRoute
-  '/settings/device-connections': typeof SettingsDeviceConnectionsRoute
-  '/settings/file-processing': typeof SettingsFileProcessingRoute
   '/settings/general': typeof SettingsGeneralRoute
   '/settings/local-models': typeof SettingsLocalModelsRoute
   '/settings/mcp': typeof SettingsMcpRouteWithChildren
   '/settings/model': typeof SettingsModelRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
-  '/settings/ocr': typeof SettingsOcrRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/prompts': typeof SettingsPromptsRoute
   '/settings/provider': typeof SettingsProviderRoute
@@ -322,7 +293,6 @@ export interface FileRoutesByTo {
   '/app/chat': typeof AppChatRoute
   '/app/file-preview': typeof AppFilePreviewRoute
   '/app/files': typeof AppFilesRoute
-  '/app/knowledge': typeof AppKnowledgeRoute
   '/app/launchpad': typeof AppLaunchpadRoute
   '/app/marketplace': typeof AppMarketplaceRoute
   '/settings/about': typeof SettingsAboutRoute
@@ -332,13 +302,10 @@ export interface FileRoutesByTo {
   '/settings/code-execution': typeof SettingsCodeExecutionRoute
   '/settings/data': typeof SettingsDataRoute
   '/settings/dependencies': typeof SettingsDependenciesRoute
-  '/settings/device-connections': typeof SettingsDeviceConnectionsRoute
-  '/settings/file-processing': typeof SettingsFileProcessingRoute
   '/settings/general': typeof SettingsGeneralRoute
   '/settings/local-models': typeof SettingsLocalModelsRoute
   '/settings/model': typeof SettingsModelRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
-  '/settings/ocr': typeof SettingsOcrRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/prompts': typeof SettingsPromptsRoute
   '/settings/provider': typeof SettingsProviderRoute
@@ -367,7 +334,6 @@ export interface FileRoutesById {
   '/app/chat': typeof AppChatRoute
   '/app/file-preview': typeof AppFilePreviewRoute
   '/app/files': typeof AppFilesRoute
-  '/app/knowledge': typeof AppKnowledgeRoute
   '/app/launchpad': typeof AppLaunchpadRoute
   '/app/marketplace': typeof AppMarketplaceRoute
   '/settings/about': typeof SettingsAboutRoute
@@ -377,14 +343,11 @@ export interface FileRoutesById {
   '/settings/code-execution': typeof SettingsCodeExecutionRoute
   '/settings/data': typeof SettingsDataRoute
   '/settings/dependencies': typeof SettingsDependenciesRoute
-  '/settings/device-connections': typeof SettingsDeviceConnectionsRoute
-  '/settings/file-processing': typeof SettingsFileProcessingRoute
   '/settings/general': typeof SettingsGeneralRoute
   '/settings/local-models': typeof SettingsLocalModelsRoute
   '/settings/mcp': typeof SettingsMcpRouteWithChildren
   '/settings/model': typeof SettingsModelRoute
   '/settings/notifications': typeof SettingsNotificationsRoute
-  '/settings/ocr': typeof SettingsOcrRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/prompts': typeof SettingsPromptsRoute
   '/settings/provider': typeof SettingsProviderRoute
@@ -414,7 +377,6 @@ export interface FileRouteTypes {
     | '/app/chat'
     | '/app/file-preview'
     | '/app/files'
-    | '/app/knowledge'
     | '/app/launchpad'
     | '/app/marketplace'
     | '/settings/about'
@@ -424,14 +386,11 @@ export interface FileRouteTypes {
     | '/settings/code-execution'
     | '/settings/data'
     | '/settings/dependencies'
-    | '/settings/device-connections'
-    | '/settings/file-processing'
     | '/settings/general'
     | '/settings/local-models'
     | '/settings/mcp'
     | '/settings/model'
     | '/settings/notifications'
-    | '/settings/ocr'
     | '/settings/profile'
     | '/settings/prompts'
     | '/settings/provider'
@@ -458,7 +417,6 @@ export interface FileRouteTypes {
     | '/app/chat'
     | '/app/file-preview'
     | '/app/files'
-    | '/app/knowledge'
     | '/app/launchpad'
     | '/app/marketplace'
     | '/settings/about'
@@ -468,13 +426,10 @@ export interface FileRouteTypes {
     | '/settings/code-execution'
     | '/settings/data'
     | '/settings/dependencies'
-    | '/settings/device-connections'
-    | '/settings/file-processing'
     | '/settings/general'
     | '/settings/local-models'
     | '/settings/model'
     | '/settings/notifications'
-    | '/settings/ocr'
     | '/settings/profile'
     | '/settings/prompts'
     | '/settings/provider'
@@ -502,7 +457,6 @@ export interface FileRouteTypes {
     | '/app/chat'
     | '/app/file-preview'
     | '/app/files'
-    | '/app/knowledge'
     | '/app/launchpad'
     | '/app/marketplace'
     | '/settings/about'
@@ -512,14 +466,11 @@ export interface FileRouteTypes {
     | '/settings/code-execution'
     | '/settings/data'
     | '/settings/dependencies'
-    | '/settings/device-connections'
-    | '/settings/file-processing'
     | '/settings/general'
     | '/settings/local-models'
     | '/settings/mcp'
     | '/settings/model'
     | '/settings/notifications'
-    | '/settings/ocr'
     | '/settings/profile'
     | '/settings/prompts'
     | '/settings/provider'
@@ -588,13 +539,6 @@ declare module '@tanstack/react-router' {
       path: '/files'
       fullPath: '/app/files'
       preLoaderRoute: typeof AppFilesRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/knowledge': {
-      id: '/app/knowledge'
-      path: '/knowledge'
-      fullPath: '/app/knowledge'
-      preLoaderRoute: typeof AppKnowledgeRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/launchpad': {
@@ -667,20 +611,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsDependenciesRouteImport
       parentRoute: typeof SettingsRoute
     }
-    '/settings/device-connections': {
-      id: '/settings/device-connections'
-      path: '/device-connections'
-      fullPath: '/settings/device-connections'
-      preLoaderRoute: typeof SettingsDeviceConnectionsRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/file-processing': {
-      id: '/settings/file-processing'
-      path: '/file-processing'
-      fullPath: '/settings/file-processing'
-      preLoaderRoute: typeof SettingsFileProcessingRouteImport
-      parentRoute: typeof SettingsRoute
-    }
     '/settings/general': {
       id: '/settings/general'
       path: '/general'
@@ -714,13 +644,6 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/settings/notifications'
       preLoaderRoute: typeof SettingsNotificationsRouteImport
-      parentRoute: typeof SettingsRoute
-    }
-    '/settings/ocr': {
-      id: '/settings/ocr'
-      path: '/ocr'
-      fullPath: '/settings/ocr'
-      preLoaderRoute: typeof SettingsOcrRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/profile': {
@@ -857,7 +780,6 @@ interface AppRouteChildren {
   AppChatRoute: typeof AppChatRoute
   AppFilePreviewRoute: typeof AppFilePreviewRoute
   AppFilesRoute: typeof AppFilesRoute
-  AppKnowledgeRoute: typeof AppKnowledgeRoute
   AppLaunchpadRoute: typeof AppLaunchpadRoute
   AppMarketplaceRoute: typeof AppMarketplaceRoute
   AppPaintingsSplatRoute: typeof AppPaintingsSplatRoute
@@ -869,7 +791,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppChatRoute: AppChatRoute,
   AppFilePreviewRoute: AppFilePreviewRoute,
   AppFilesRoute: AppFilesRoute,
-  AppKnowledgeRoute: AppKnowledgeRoute,
   AppLaunchpadRoute: AppLaunchpadRoute,
   AppMarketplaceRoute: AppMarketplaceRoute,
   AppPaintingsSplatRoute: AppPaintingsSplatRoute,
@@ -912,14 +833,11 @@ interface SettingsRouteChildren {
   SettingsCodeExecutionRoute: typeof SettingsCodeExecutionRoute
   SettingsDataRoute: typeof SettingsDataRoute
   SettingsDependenciesRoute: typeof SettingsDependenciesRoute
-  SettingsDeviceConnectionsRoute: typeof SettingsDeviceConnectionsRoute
-  SettingsFileProcessingRoute: typeof SettingsFileProcessingRoute
   SettingsGeneralRoute: typeof SettingsGeneralRoute
   SettingsLocalModelsRoute: typeof SettingsLocalModelsRoute
   SettingsMcpRoute: typeof SettingsMcpRouteWithChildren
   SettingsModelRoute: typeof SettingsModelRoute
   SettingsNotificationsRoute: typeof SettingsNotificationsRoute
-  SettingsOcrRoute: typeof SettingsOcrRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsPromptsRoute: typeof SettingsPromptsRoute
   SettingsProviderRoute: typeof SettingsProviderRoute
@@ -939,14 +857,11 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsCodeExecutionRoute: SettingsCodeExecutionRoute,
   SettingsDataRoute: SettingsDataRoute,
   SettingsDependenciesRoute: SettingsDependenciesRoute,
-  SettingsDeviceConnectionsRoute: SettingsDeviceConnectionsRoute,
-  SettingsFileProcessingRoute: SettingsFileProcessingRoute,
   SettingsGeneralRoute: SettingsGeneralRoute,
   SettingsLocalModelsRoute: SettingsLocalModelsRoute,
   SettingsMcpRoute: SettingsMcpRouteWithChildren,
   SettingsModelRoute: SettingsModelRoute,
   SettingsNotificationsRoute: SettingsNotificationsRoute,
-  SettingsOcrRoute: SettingsOcrRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsPromptsRoute: SettingsPromptsRoute,
   SettingsProviderRoute: SettingsProviderRoute,

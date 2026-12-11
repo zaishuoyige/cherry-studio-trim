@@ -9,7 +9,6 @@ import { usePreference } from '@data/hooks/usePreference'
 import apiGatewayIcon from '@renderer/assets/images/apps/launchpad-api-gateway.svg'
 import assistantsIcon from '@renderer/assets/images/apps/launchpad-assistants.svg'
 import filesIcon from '@renderer/assets/images/apps/launchpad-files.svg'
-import knowledgeIcon from '@renderer/assets/images/apps/launchpad-knowledge.svg'
 import marketplaceIcon from '@renderer/assets/images/apps/launchpad-marketplace.svg'
 import paintingsIcon from '@renderer/assets/images/apps/launchpad-paintings.svg'
 import { CommandContextMenu, type CommandContextMenuExtraItem } from '@renderer/components/command'
@@ -33,7 +32,6 @@ const APP_ICON_SOURCES: Partial<Record<SidebarAppId, string>> = {
   assistants: assistantsIcon,
   paintings: paintingsIcon,
   marketplace: marketplaceIcon,
-  knowledge: knowledgeIcon,
   files: filesIcon,
   api_gateway: apiGatewayIcon
 }

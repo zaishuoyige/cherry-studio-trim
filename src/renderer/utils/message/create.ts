@@ -67,8 +67,7 @@ export function createMainTextBlock(
   const baseBlock = createBaseMessageBlock(messageId, MessageBlockType.MAIN_TEXT, overrides)
   return {
     ...baseBlock,
-    content,
-    knowledgeBaseIds: overrides.knowledgeBaseIds
+    content
   }
 }
 

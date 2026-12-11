@@ -62,7 +62,7 @@ import { PopupHost } from '@renderer/components/PopupHost'
 
 import LocalModelDownloadPopup from '../LocalModelDownloadPopup'
 
-const OCR = { id: 'pp-ocrv6-medium', description: 'PaddleOCR PP-OCRv6 · ~140 MB' } as const
+const OCR = { id: 'qwen3-tts-0.6b-customvoice-8bit', description: 'Qwen3 TTS · ~140 MB' } as const
 
 beforeEach(() => {
   localModel.status = 'not_downloaded'
@@ -99,12 +99,12 @@ describe('LocalModelDownloadPopup', () => {
       result = LocalModelDownloadPopup.show(OCR)
     })
 
-    await screen.findByText('PaddleOCR PP-OCRv6 · ~140 MB')
+    await screen.findByText('Qwen3 TTS · ~140 MB')
     await user.click(screen.getByRole('button', { name: 'Download' }))
     await act(async () => {})
 
     // Still open while download() is in flight — the old confirm resolved here.
-    expect(screen.getByText('PaddleOCR PP-OCRv6 · ~140 MB')).toBeInTheDocument()
+    expect(screen.getByText('Qwen3 TTS · ~140 MB')).toBeInTheDocument()
 
     finishDownload(true)
     await expect(result).resolves.toBe(true)
@@ -122,7 +122,7 @@ describe('LocalModelDownloadPopup', () => {
       void LocalModelDownloadPopup.show(OCR)
     })
 
-    await screen.findByText('PaddleOCR PP-OCRv6 · ~140 MB')
+    await screen.findByText('Qwen3 TTS · ~140 MB')
     expect(screen.getByText('42%')).toBeInTheDocument()
     expect(screen.getByText('Downloading')).toBeInTheDocument()
     // No way to start a second download while one runs.
@@ -143,12 +143,12 @@ describe('LocalModelDownloadPopup', () => {
       result = LocalModelDownloadPopup.show(OCR)
     })
 
-    await screen.findByText('PaddleOCR PP-OCRv6 · ~140 MB')
+    await screen.findByText('Qwen3 TTS · ~140 MB')
     await user.click(screen.getByRole('button', { name: 'Download' }))
     await act(async () => {})
 
     expect(toastError).toHaveBeenCalledWith('Download failed')
-    expect(screen.getByText('PaddleOCR PP-OCRv6 · ~140 MB')).toBeInTheDocument()
+    expect(screen.getByText('Qwen3 TTS · ~140 MB')).toBeInTheDocument()
 
     localModel.download.mockResolvedValueOnce(true)
     await user.click(screen.getByRole('button', { name: 'Retry' }))
@@ -164,7 +164,7 @@ describe('LocalModelDownloadPopup', () => {
       result = LocalModelDownloadPopup.show(OCR)
     })
 
-    await screen.findByText('PaddleOCR PP-OCRv6 · ~140 MB')
+    await screen.findByText('Qwen3 TTS · ~140 MB')
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
     await expect(result).resolves.toBe(false)

@@ -3,9 +3,6 @@ import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 
 import { archiveHandlers } from '@data/api/handlers/archives'
-import { agentTable } from '@data/db/schemas/agent'
-import { agentSessionTable } from '@data/db/schemas/agentSession'
-import { agentWorkspaceTable } from '@data/db/schemas/agentWorkspace'
 import { assistantTable } from '@data/db/schemas/assistant'
 import { fileEntryTable } from '@data/db/schemas/file'
 import { paintingTable } from '@data/db/schemas/painting'
@@ -35,18 +32,6 @@ function seedArchive() {
     ])
     .run()
   dbh.db
-    .insert(agentTable)
-    .values({ id: 'same', name: 'Agent', type: 'claude-code', instructions: '', orderKey: 'a0', deletedAt: 400 })
-    .run()
-  dbh.db
-    .insert(agentWorkspaceTable)
-    .values({ id: 'workspace', name: 'Workspace', path: '/archive-test', orderKey: 'a0' })
-    .run()
-  dbh.db
-    .insert(agentSessionTable)
-    .values({ id: 'same', name: 'Session', workspaceId: 'workspace', orderKey: 'a0', deletedAt: 500 })
-    .run()
-  dbh.db
     .insert(paintingTable)
     .values({ id: 'same', prompt: 'Painting', providerId: 'test', orderKey: 'a0', deletedAt: 300 })
     .run()
@@ -60,42 +45,28 @@ function seedArchive() {
 }
 
 describe('archive list', () => {
-  it('pages across all six domains without including active content or background sessions', () => {
+  it('pages across all four domains without including active content', () => {
     seedArchive()
-    dbh.db
-      .insert(agentSessionTable)
-      .values({
-        id: 'heartbeat',
-        type: 'background',
-        name: 'Heartbeat',
-        workspaceId: 'workspace',
-        orderKey: 'a1',
-        deletedAt: 550
-      })
-      .run()
     const first = listArchives({ limit: 2 })
     const second = listArchives({ limit: 2, cursor: first.nextCursor })
-    const third = listArchives({ limit: 2, cursor: second.nextCursor })
-    expect([...first.items, ...second.items, ...third.items].map(({ id, name }) => [id, name])).toEqual([
+    expect([...first.items, ...second.items].map(({ id, name }) => [id, name])).toEqual([
       ['topics:same', 'Topic'],
-      ['sessions:same', 'Session'],
-      ['agents:same', 'Agent'],
       ['paintings:same', 'Painting'],
       ['assistants:same', 'Assistant'],
       ['files:same', 'File.txt']
     ])
-    expect(third.nextCursor).toBeUndefined()
+    expect(second.nextCursor).toBeUndefined()
   })
 
   it('does not skip same-time entries when the cursor row is restored between pages', () => {
     seedArchive()
     dbh.db.update(topicTable).set({ deletedAt: 400 }).where(eq(topicTable.id, 'same')).run()
-    dbh.db.update(agentSessionTable).set({ deletedAt: 400 }).run()
+    dbh.db.update(paintingTable).set({ deletedAt: 400 }).run()
     const first = listArchives({ limit: 1 })
-    expect(first.items[0].id).toBe('agents:same')
-    dbh.db.update(agentTable).set({ deletedAt: null }).run()
+    expect(first.items[0].id).toBe('paintings:same')
+    dbh.db.update(paintingTable).set({ deletedAt: null }).run()
     const second = listArchives({ limit: 2, cursor: first.nextCursor })
-    expect(second.items.map(({ id }) => id)).toEqual(['sessions:same', 'topics:same'])
+    expect(second.items.map(({ id }) => id)).toEqual(['topics:same', 'assistants:same'])
   })
 
   it('rejects invalid page limits before querying', async () => {
@@ -103,16 +74,14 @@ describe('archive list', () => {
     await expect(archiveHandlers['/archives'].GET({ query: { limit: 201 } })).rejects.toThrow()
   })
 
-  it('attributes archived sessions and topics to their owner and filters by domain', () => {
+  it('attributes archived topics to their owner and filters by domain', () => {
     seedArchive()
     dbh.db.update(topicTable).set({ assistantId: 'same' }).where(eq(topicTable.id, 'same')).run()
-    dbh.db.update(agentSessionTable).set({ agentId: 'same' }).where(eq(agentSessionTable.id, 'same')).run()
 
     const byId = new Map(listArchives({ limit: 10 }).items.map((entry) => [entry.id, entry]))
-    expect(byId.get('sessions:same')).toMatchObject({ parentName: 'Agent' })
     expect(byId.get('topics:same')).toMatchObject({ parentName: 'Assistant' })
-    expect(byId.get('agents:same')).toMatchObject({ parentName: null })
+    expect(byId.get('assistants:same')).toMatchObject({ parentName: null })
 
-    expect(listArchives({ domain: 'sessions', limit: 10 }).items.map(({ domain }) => domain)).toEqual(['sessions'])
+    expect(listArchives({ domain: 'files', limit: 10 }).items.map(({ domain }) => domain)).toEqual(['files'])
   })
 })

@@ -12,7 +12,6 @@ export type AssistantCreateValues = {
   modelId: UniqueModelId
   description: string
   prompt: string
-  knowledgeBaseIds: string[]
   mcpServerIds?: string[]
   enableWebSearch?: boolean
   /** Absent leaves the Assistant unconstrained, like one saved before the setting existed. */
@@ -31,7 +30,6 @@ export function buildCreateAssistantDto(values: AssistantCreateValues): CreateAs
     modelId: values.modelId,
     description: values.description,
     prompt: values.prompt,
-    knowledgeBaseIds: values.knowledgeBaseIds,
     ...(values.mcpServerIds?.length ? { mcpServerIds: values.mcpServerIds } : {}),
     ...(Object.keys(settingsPatch).length ? { settings: { ...DEFAULT_ASSISTANT_SETTINGS, ...settingsPatch } } : {})
   }

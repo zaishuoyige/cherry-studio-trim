@@ -7,7 +7,6 @@ import {
   getComposerFileTokenSourceId,
   readComposerFileTokenIdSuffix
 } from '@renderer/utils/message/composerFileTokenSource'
-import type { KnowledgeBase } from '@shared/data/types/knowledge'
 import type { CherryMessagePart } from '@shared/data/types/message'
 import type { ComposerMessageTokenPayload } from '@shared/data/types/uiParts'
 import { readCherryMeta } from '@shared/data/types/uiParts'
@@ -16,7 +15,6 @@ import { getFileTypeByExt } from '@shared/utils/file'
 
 import { trimTextBoundaryBlankLines } from '../../composerDraft'
 import { type ComposerSerializedDraft, type ComposerSerializedToken, isComposerDraftTokenKind } from '../../tokens'
-import { chatComposerTokenId, getComposerTokenIds } from '../chatComposerTokens'
 
 export interface EditableMessageDraft {
   text: string
@@ -320,14 +318,4 @@ export function createEditableMessageDraft(parts: CherryMessagePart[], messageId
   })
 
   return { text, draftTokens: [...normalizedDraftTokens, ...extraFileTokens, ...anchors], files }
-}
-
-export function getEditableKnowledgeBases(
-  draftTokens: readonly ComposerSerializedToken[],
-  selectableKnowledgeBases: readonly KnowledgeBase[]
-) {
-  const knowledgeTokenIds = getComposerTokenIds(draftTokens, 'knowledge')
-  if (knowledgeTokenIds.size === 0) return []
-
-  return selectableKnowledgeBases.filter((base) => knowledgeTokenIds.has(chatComposerTokenId.knowledge(base)))
 }

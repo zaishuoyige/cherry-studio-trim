@@ -11,7 +11,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or,
 import { application } from '@application'
 import { notifyDataApiDataChange } from '@data/dataApiDataChange'
 import { assistantTable } from '@data/db/schemas/assistant'
-import { assistantKnowledgeBaseTable, assistantMcpServerTable } from '@data/db/schemas/assistantRelations'
+import { assistantMcpServerTable } from '@data/db/schemas/assistantRelations'
 import { assistantAvatarFileRefTable } from '@data/db/schemas/fileRelations'
 import { messageTable } from '@data/db/schemas/message'
 import { pinTable } from '@data/db/schemas/pin'
@@ -48,7 +48,7 @@ const logger = loggerService.withContext('DataApi:AssistantService')
 
 type AssistantRow = typeof assistantTable.$inferSelect
 
-type AssistantRelationIds = Pick<Assistant, 'mcpServerIds' | 'knowledgeBaseIds'>
+type AssistantRelationIds = Pick<Assistant, 'mcpServerIds'>
 type AssistantEntitySearchItem = Extract<EntitySearchItem, { type: 'assistant' }>
 type AssistantRowWithModelName = {
   assistant: AssistantRow
@@ -57,8 +57,7 @@ type AssistantRowWithModelName = {
 
 function createEmptyRelations(): AssistantRelationIds {
   return {
-    mcpServerIds: [],
-    knowledgeBaseIds: []
+    mcpServerIds: []
   }
 }
 
@@ -76,7 +75,6 @@ function rowToAssistant(
     modelId: row.modelId as UniqueModelId | null,
     groupId: row.groupId,
     mcpServerIds: relations.mcpServerIds,
-    knowledgeBaseIds: relations.knowledgeBaseIds,
     createdAt: timestampToISO(row.createdAt),
     updatedAt: timestampToISO(row.updatedAt),
     deletedAt: row.deletedAt != null ? timestampToISO(row.deletedAt) : undefined,
@@ -249,23 +247,9 @@ export class AssistantDataService {
       .where(inArray(assistantMcpServerTable.assistantId, assistantIds))
       .orderBy(asc(assistantMcpServerTable.assistantId), asc(assistantMcpServerTable.createdAt))
       .all()
-    const knowledgeBaseRows = db
-      .select({
-        assistantId: assistantKnowledgeBaseTable.assistantId,
-        knowledgeBaseId: assistantKnowledgeBaseTable.knowledgeBaseId
-      })
-      .from(assistantKnowledgeBaseTable)
-      .where(inArray(assistantKnowledgeBaseTable.assistantId, assistantIds))
-      .orderBy(asc(assistantKnowledgeBaseTable.assistantId), asc(assistantKnowledgeBaseTable.createdAt))
-      .all()
-
     for (const row of mcpServerRows) {
       relationMap.get(row.assistantId)?.mcpServerIds.push(row.mcpServerId)
     }
-    for (const row of knowledgeBaseRows) {
-      relationMap.get(row.assistantId)?.knowledgeBaseIds.push(row.knowledgeBaseId)
-    }
-
     return relationMap
   }
 
@@ -504,7 +488,7 @@ export class AssistantDataService {
     // defaults; prompt/description stay omitted when undefined so DB DEFAULTs apply.
     // orderKey is omitted — `insertWithOrderKey` computes the next fractional
     // key from the existing max and injects it before the DB write.
-    const { mcpServerIds, knowledgeBaseIds, ...columnDto } = dto
+    const { mcpServerIds, ...columnDto } = dto
     const insertValues = {
       ...columnDto,
       modelId,
@@ -518,7 +502,7 @@ export class AssistantDataService {
       position
     }) as AssistantRow
 
-    this.syncRelationsTx(tx, inserted.id, { mcpServerIds, knowledgeBaseIds })
+    this.syncRelationsTx(tx, inserted.id, { mcpServerIds })
 
     return this.getActiveRowWithModelNameById(inserted.id, tx)
   }
@@ -526,7 +510,7 @@ export class AssistantDataService {
   /**
    * Create a new assistant.
    *
-   * `mcpServerIds` and `knowledgeBaseIds` land inside the same
+   * `mcpServerIds` is updated inside the same
    * transaction as the insert — one failed binding rolls the assistant row
    * back so callers never observe a half-written record.
    * @param options.position where the new row lands in the list order; defaults to the end
@@ -543,8 +527,7 @@ export class AssistantDataService {
     return rowToAssistant(
       row,
       {
-        mcpServerIds: [...new Set(dto.mcpServerIds ?? [])],
-        knowledgeBaseIds: [...new Set(dto.knowledgeBaseIds ?? [])]
+        mcpServerIds: [...new Set(dto.mcpServerIds ?? [])]
       },
       modelName
     )
@@ -640,7 +623,7 @@ export class AssistantDataService {
     }
 
     // Strip relation fields — these are synced to junction tables, not assistant columns
-    const { mcpServerIds, knowledgeBaseIds, settings: settingsPatch, ...columnFields } = dto
+    const { mcpServerIds, settings: settingsPatch, ...columnFields } = dto
     const updates = Object.fromEntries(Object.entries(columnFields).filter(([, v]) => v !== undefined)) as Partial<
       typeof assistantTable.$inferInsert
     >
@@ -648,15 +631,14 @@ export class AssistantDataService {
       updates.settings = { ...current.settings, ...settingsPatch }
     }
     const hasColumnUpdates = Object.keys(updates).length > 0
-    const hasRelationUpdates = mcpServerIds !== undefined || knowledgeBaseIds !== undefined
+    const hasRelationUpdates = mcpServerIds !== undefined
 
     if (!hasColumnUpdates && !hasRelationUpdates) {
       return current
     }
 
     const nextRelations: AssistantRelationIds = {
-      mcpServerIds: [...new Set(mcpServerIds ?? current.mcpServerIds)],
-      knowledgeBaseIds: [...new Set(knowledgeBaseIds ?? current.knowledgeBaseIds)]
+      mcpServerIds: [...new Set(mcpServerIds ?? current.mcpServerIds)]
     }
 
     const aliveFilter = and(eq(assistantTable.id, id), isNull(assistantTable.deletedAt))
@@ -696,7 +678,7 @@ export class AssistantDataService {
       if (dto.emoji !== undefined) this.clearAvatarSlotTx(tx, id)
 
       // Sync junction table rows if relation fields are provided
-      this.syncRelationsTx(tx, id, { mcpServerIds, knowledgeBaseIds })
+      this.syncRelationsTx(tx, id, { mcpServerIds })
 
       const nextModelName =
         dto.modelId !== undefined && dto.modelId !== current.modelId
@@ -876,7 +858,7 @@ export class AssistantDataService {
   private syncRelationsTx(
     tx: Pick<DbType, 'delete' | 'insert' | 'select'>,
     assistantId: string,
-    dto: { mcpServerIds?: string[]; knowledgeBaseIds?: string[] }
+    dto: { mcpServerIds?: string[] }
   ): void {
     if (dto.mcpServerIds !== undefined) {
       const existing = tx
@@ -903,35 +885,6 @@ export class AssistantDataService {
       if (toAdd.length > 0) {
         tx.insert(assistantMcpServerTable)
           .values(toAdd.map((mcpServerId) => ({ assistantId, mcpServerId })))
-          .run()
-      }
-    }
-
-    if (dto.knowledgeBaseIds !== undefined) {
-      const existing = tx
-        .select({ knowledgeBaseId: assistantKnowledgeBaseTable.knowledgeBaseId })
-        .from(assistantKnowledgeBaseTable)
-        .where(eq(assistantKnowledgeBaseTable.assistantId, assistantId))
-        .all()
-      const existingIds = new Set(existing.map((r) => r.knowledgeBaseId))
-      const desiredIds = new Set(dto.knowledgeBaseIds)
-
-      const removeIds = existing.filter((r) => !desiredIds.has(r.knowledgeBaseId)).map((r) => r.knowledgeBaseId)
-      const toAdd = [...desiredIds].filter((id) => !existingIds.has(id))
-
-      if (removeIds.length > 0) {
-        tx.delete(assistantKnowledgeBaseTable)
-          .where(
-            and(
-              eq(assistantKnowledgeBaseTable.assistantId, assistantId),
-              inArray(assistantKnowledgeBaseTable.knowledgeBaseId, removeIds)
-            )
-          )
-          .run()
-      }
-      if (toAdd.length > 0) {
-        tx.insert(assistantKnowledgeBaseTable)
-          .values(toAdd.map((knowledgeBaseId) => ({ assistantId, knowledgeBaseId })))
           .run()
       }
     }

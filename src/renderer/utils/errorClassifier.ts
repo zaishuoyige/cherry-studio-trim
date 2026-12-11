@@ -38,8 +38,6 @@ function navTargetFor(category: ErrorCategory, providerSuffix: string): string |
       return '/settings/general'
     case 'mcp':
       return '/settings/mcp/servers'
-    case 'knowledge':
-      return '/app/knowledge'
     default:
       return null
   }

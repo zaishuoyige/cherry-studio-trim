@@ -5974,7 +5974,6 @@
   "settings.prompts.add": "Add Prompt",
   "settings.prompts.binding.manageTargets": "Manage targets for {{title}}",
   "settings.prompts.binding.noTargets": "No targets available",
-  "settings.prompts.binding.searchTargets": "Search assistants or agents",
   "settings.prompts.binding.targetCount": "{{count}} targets",
   "settings.prompts.binding.unassigned": "Not assigned",
   "settings.prompts.contentLabel": "Content",

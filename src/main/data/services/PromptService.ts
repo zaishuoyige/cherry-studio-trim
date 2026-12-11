@@ -123,6 +123,7 @@ export class PromptService {
         targetId: promptBindingTable.targetId
       })
       .from(promptBindingTable)
+      .where(eq(promptBindingTable.targetType, 'assistant'))
       .orderBy(asc(promptBindingTable.targetType), asc(promptBindingTable.targetId), asc(promptBindingTable.promptId))
       .all()
   }
@@ -151,7 +152,7 @@ export class PromptService {
     const rows = tx
       .select({ type: promptBindingTable.targetType, id: promptBindingTable.targetId })
       .from(promptBindingTable)
-      .where(eq(promptBindingTable.promptId, promptId))
+      .where(and(eq(promptBindingTable.promptId, promptId), eq(promptBindingTable.targetType, 'assistant')))
       .orderBy(asc(promptBindingTable.targetType), asc(promptBindingTable.targetId))
       .all()
     return rows.map((row) =>

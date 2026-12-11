@@ -1,4 +1,4 @@
-import { Boxes, Download, RefreshCw, ScanText, Mic, Volume2, Trash2, X } from 'lucide-react'
+import { Download, RefreshCw, Mic, Volume2, Trash2, X } from 'lucide-react'
 import type { FC, ReactNode } from 'react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -46,16 +46,6 @@ const MODEL_CARDS = {
     icon: <Mic className="size-5" />,
     nameKey: 'settings.voice.model.funasr',
     sources: ['csukuangfj/sherpa-onnx-funasr-nano-int8-2025-12-30']
-  },
-  'qwen3-embedding-0.6b': {
-    icon: <Boxes className="size-5" />,
-    nameKey: 'settings.dependencies.localModels.embedding.name',
-    sources: ['onnx-community/Qwen3-Embedding-0.6B-ONNX']
-  },
-  'pp-ocrv6-medium': {
-    icon: <ScanText className="size-5" />,
-    nameKey: 'settings.dependencies.localModels.ocr.name',
-    sources: ['PaddlePaddle/PP-OCRv6_medium_det_onnx', 'PaddlePaddle/PP-OCRv6_medium_rec_onnx']
   }
 } as const satisfies Record<LocalModelBundleId, { icon: ReactNode; nameKey: string; sources: readonly string[] }>
 

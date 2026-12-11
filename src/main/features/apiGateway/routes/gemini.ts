@@ -2,7 +2,6 @@ import { bearer } from '@elysia/bearer'
 import { Elysia } from 'elysia'
 
 import { application } from '@application'
-import { normalizeAntigravityModelPath } from '@cherrystudio/agent-runtime-antigravity-acp/terminal'
 import { isReservedGeminiGatewayModelId, stripGeminiGatewayModelSuffix } from '@shared/utils/apiGateway'
 
 import { googleEnvelope } from '../errors'
@@ -79,7 +78,7 @@ export const createGeminiRoutes = (surface: GatewaySurface) =>
           return status(400, invalidArgument('Invalid model path. Expected "models/{model}:{method}".'))
         }
         const { method } = parsed
-        const model = normalizeAntigravityModelPath(parsed.model)
+        const model = parsed.model
 
         // The sentinel suffix is reserved: `parseModelMethod` strips one trailing `@cherry`, so a
         // model that STILL ends in it addresses a real id ending in the reserved suffix — which is

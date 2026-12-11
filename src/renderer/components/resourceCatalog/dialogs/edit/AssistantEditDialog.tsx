@@ -34,7 +34,6 @@ import PromptEditorField from '@renderer/components/PromptEditorField'
 import { useAssistantMutationsById } from '@renderer/hooks/resourceCatalog'
 import { useCloseBeforeAction } from '@renderer/hooks/useCloseBeforeAction'
 import { useGroupMutations, useGroups } from '@renderer/hooks/useGroups'
-import { useKnowledgeBases } from '@renderer/hooks/useKnowledgeBase'
 import { useMcpServers } from '@renderer/hooks/useMcpServer'
 import { usePromptProcessor } from '@renderer/hooks/usePromptProcessor'
 import { toast } from '@renderer/services/toast'
@@ -77,7 +76,6 @@ import {
   useDebouncedAutoSave
 } from '../components/EditDialogShared'
 import { GroupSelector } from '../components/GroupSelector'
-import { KnowledgeCapabilityList } from '../components/KnowledgeCapabilityList'
 import { McpCapabilityList } from '../components/McpCapabilityList'
 import { usePromptPolish } from '../components/PromptPolishActions'
 import { ReplyLanguageSelect } from '../components/ReplyLanguageSelect'
@@ -115,7 +113,6 @@ type AssistantEditFormValues = {
   contextMaxMessages: number | null
   contextCompressThresholdPercent: number | null
   contextCompressModelId: string | null
-  knowledgeBaseIds: string[]
   mcpServerIds: string[]
 }
 
@@ -124,7 +121,7 @@ type CustomParameterType = CustomParameter['type']
 
 const logger = loggerService.withContext('AssistantEditDialog')
 const UI_DEFAULT_MAX_TOKENS = 4096
-const ASSISTANT_SUB_PAGES = new Set<EditSubPage>(['prompt', 'knowledge', 'mcp', 'context', 'parameters'])
+const ASSISTANT_SUB_PAGES = new Set<EditSubPage>(['prompt', 'mcp', 'context', 'parameters'])
 
 // The prototype lists the default (auto) first and disabled last.
 const MCP_MODE_ORDER: AssistantFormState['mcpMode'][] = ['auto', 'manual', 'disabled']
@@ -157,7 +154,6 @@ function defaultValuesForAssistant(resource: AssistantEditDialogResource): Assis
     contextMaxMessages: form.contextMaxMessages,
     contextCompressThresholdPercent: form.contextCompressThresholdPercent,
     contextCompressModelId: form.contextCompressModelId,
-    knowledgeBaseIds: [...form.knowledgeBaseIds],
     mcpServerIds: [...form.mcpServerIds]
   }
 }
@@ -199,7 +195,6 @@ function buildAssistantFormState(baseline: AssistantFormState, values: Assistant
     contextMaxMessages: values.contextMaxMessages,
     contextCompressThresholdPercent: values.contextCompressThresholdPercent,
     contextCompressModelId: values.contextCompressModelId,
-    knowledgeBaseIds: values.knowledgeBaseIds,
     mcpServerIds: values.mcpServerIds
   }
 }
@@ -398,10 +393,9 @@ function AssistantEditDialogContent({
     }
     setFormValues(form, patch)
   }
-  const pageTitles: Record<EditPage, string> = {
+  const pageTitles: Record<Exclude<EditPage, 'knowledge'>, string> = {
     settings: t('library.config.dialogs.edit.assistant_title'),
     prompt: t('library.config.prompt.label'),
-    knowledge: t('library.config.dialogs.edit.knowledge_tab'),
     mcp: t('library.config.dialogs.edit.page.mcp'),
     context: t('library.config.dialogs.edit.page.context'),
     parameters: t('library.config.basic.custom_params'),
@@ -476,13 +470,6 @@ function AssistantEditDialogContent({
           form={form}
           resource={resource}
           modelName={modelLabels.modelId}
-          portalContainer={dialogContentElement}
-        />
-      ) : null}
-      {page === 'knowledge' ? (
-        <KnowledgeCapabilityList
-          selectedIds={values.knowledgeBaseIds}
-          onSelectedIdsChange={(ids) => form.setValue('knowledgeBaseIds', ids, { shouldDirty: true })}
           portalContainer={dialogContentElement}
         />
       ) : null}
@@ -619,16 +606,13 @@ function AssistantSettingsCards({
 }) {
   const { t } = useTranslation()
   const values = form.watch()
-  const { bases } = useKnowledgeBases()
   const { mcpServers } = useMcpServers()
   const servers = mcpServers.filter((server) => !isBrowserMcpServer(server))
-  const linkedBases = bases.filter((base) => values.knowledgeBaseIds.includes(base.id)).length
   const enabledServers = servers.filter((server) => values.mcpServerIds.includes(server.id)).length
   const set = <K extends keyof AssistantEditFormValues>(key: K, value: AssistantEditFormValues[K]) =>
     form.setValue(key, value as never, { shouldDirty: true })
   const modelDefault = t('library.config.basic.default_value')
   const labels = {
-    knowledge: t('library.config.dialogs.edit.knowledge_tab'),
     mcp: t('library.config.agent.section.tools.tab.mcp'),
     mcpServers: t('library.config.dialogs.edit.page.mcp'),
     temperature: t('library.config.basic.temperature'),
@@ -651,13 +635,6 @@ function AssistantSettingsCards({
   return (
     <div className="flex flex-col gap-5">
       <SettingsSection title={t('library.config.dialogs.edit.section.capabilities')}>
-        <SettingsRow label={labels.knowledge}>
-          <SettingsLinkButton
-            label={labels.knowledge}
-            summary={countSummary(t, 'linked', linkedBases, bases.length)}
-            onClick={() => onOpen('knowledge')}
-          />
-        </SettingsRow>
         <SettingsRow label={labels.mcp}>
           <SegmentedControl<AssistantFormState['mcpMode']>
             size="sm"

@@ -88,16 +88,16 @@ export function usePromptTargetMutations(promptId: string) {
   })
 
   const bindTarget = useCallback(
-    (target: PromptBindingTarget): Promise<void> =>
+    (target: Extract<PromptBindingTarget, { type: 'assistant' }>): Promise<void> =>
       bindTrigger({
-        params: { id: promptId, targetType: target.type, targetId: target.id }
+        params: { id: promptId, targetType: 'assistant', targetId: target.id }
       }).then(() => undefined),
     [bindTrigger, promptId]
   )
   const unbindTarget = useCallback(
-    (target: PromptBindingTarget): Promise<void> =>
+    (target: Extract<PromptBindingTarget, { type: 'assistant' }>): Promise<void> =>
       unbindTrigger({
-        params: { id: promptId, targetType: target.type, targetId: target.id }
+        params: { id: promptId, targetType: 'assistant', targetId: target.id }
       }).then(() => undefined),
     [promptId, unbindTrigger]
   )

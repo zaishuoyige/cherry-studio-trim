@@ -15,7 +15,6 @@ import { mergeHeaders } from '@main/utils/http'
 import { CHERRYAI_PROVIDER_ID, isManagedCherryProviderId } from '@shared/data/presets/cherryai'
 import { OPENAI_CODEX_PROVIDER_ID } from '@shared/data/presets/codex'
 import { GROK_CLI_PROVIDER_ID } from '@shared/data/presets/grokCli'
-import { LOCAL_EMBEDDING_PROVIDER_ID } from '@shared/data/presets/localEmbedding'
 import type { EndpointType, Model } from '@shared/data/types/model'
 import { ENDPOINT_TYPE } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
@@ -197,13 +196,6 @@ function withProviderAuth(method: ServingAuthMethod, build: ProviderConfigBuilde
   })
 }
 
-function withoutCredential(build: ProviderConfigBuilder): ConfigBuilderEntry['build'] {
-  return async (ctx) => ({
-    config: await build(ctx),
-    credentialReceipt: { attribution: 'unknown' }
-  })
-}
-
 /** Endpoint priority: `model.endpointTypes[0]` > `provider.defaultChatEndpoint` > fallback. */
 export async function providerToAiSdkConfig(
   provider: Provider,
@@ -254,19 +246,6 @@ export async function resolveProviderAiSdkConfig(
     },
     { match: (p) => p.id === OPENAI_CODEX_PROVIDER_ID, build: withProviderAuth('oauth', buildCodexConfig) },
     { match: (p) => p.id === GROK_CLI_PROVIDER_ID, build: withProviderAuth('oauth', buildGrokCliConfig) },
-    // Local embedding runs fully in-process (transformers.js in a worker): no
-    // endpoint, baseURL, or apiKey. Without this entry it falls through to the
-    // openai-compatible builder, which hands ai-core an empty baseURL and throws
-    // "Invalid URL". Route it to its own registered provider so embed calls reach
-    // LocalEmbeddingModel.doEmbed directly.
-    {
-      match: (p) => p.id === LOCAL_EMBEDDING_PROVIDER_ID,
-      build: withoutCredential((ctx) => ({
-        providerId: LOCAL_EMBEDDING_PROVIDER_ID,
-        endpoint: ctx.endpoint,
-        providerSettings: {}
-      }))
-    },
     { match: (p) => isOllamaProvider(p), build: withSelectedApiKey(buildOllamaConfig) },
     // ComfyUI has no OpenAI fallback; its key is for partner nodes, not the server.
     { match: (p) => matchesPreset(p, SystemProviderIds.comfyui), build: withSelectedApiKey(buildComfyuiConfig) },
@@ -393,10 +372,6 @@ export async function resolveProviderAiSdkConfig(
     {
       match: (_, id) => id === 'google-vertex' || id === 'google-vertex-anthropic',
       build: withProviderAuth('iam-gcp', buildVertexConfig)
-    },
-    {
-      match: (p) => matchesPreset(p, SystemProviderIds.cherryin),
-      build: withSelectedApiKey(buildCherryinConfig)
     },
     { match: (_, id) => id === 'newapi', build: withSelectedApiKey(buildNewApiConfig) },
     { match: (_, id) => id === 'aihubmix', build: withSelectedApiKey(buildAiHubMixConfig) },
@@ -735,26 +710,6 @@ function mapCherryinEndpointType(epType: string | undefined): CherryInProviderSe
       return 'embedding'
     default:
       return 'openai'
-  }
-}
-
-function buildCherryinConfig(ctx: BuilderContext): ProviderConfig {
-  const provider = ctx.actualProvider
-  const anthropicBaseURL = formatApiHost(provider.endpointConfigs?.[ENDPOINT_TYPE.ANTHROPIC_MESSAGES]?.baseUrl)
-  const geminiBaseURL = formatApiHost(getBaseUrl(provider, ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT), true, 'v1beta')
-
-  const cherryinEndpointType = mapCherryinEndpointType(ctx.endpointType)
-
-  return {
-    providerId: ctx.aiSdkProviderId,
-    endpoint: ctx.endpoint,
-    providerSettings: {
-      ...ctx.baseConfig,
-      endpointType: cherryinEndpointType,
-      anthropicBaseURL,
-      geminiBaseURL,
-      headers: { ...getProviderAppHeaders(ctx.actualProvider), ...getExtraHeaders(ctx.actualProvider) }
-    }
   }
 }
 

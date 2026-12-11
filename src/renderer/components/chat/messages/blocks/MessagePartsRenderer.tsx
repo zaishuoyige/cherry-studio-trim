@@ -13,18 +13,16 @@
  */
 import { getToolName, isDataUIPart, isFileUIPart, isToolUIPart } from 'ai'
 import { maxBy } from 'es-toolkit'
-import { Check, ChevronDown } from 'lucide-react'
 import { AnimatePresence, motion, type Variants } from 'motion/react'
 import React, { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@cherrystudio/ui'
 import { loggerService } from '@logger'
 import type { ChatTokenView } from '@renderer/components/composer/chatTokenView'
 import type { ReadOnlyComposerFileTokenPreview } from '@renderer/components/composer/tokenView'
 import { ErrorBoundary } from '@renderer/components/ErrorBoundary'
-import { ProjectionLayoutContext } from '@renderer/hooks/agent/ProjectionReaderProvider'
-import { ProjectionPartContext, useProjectionPart } from '@renderer/hooks/agent/useProjectionPart'
+import { ProjectionLayoutContext } from '@renderer/hooks/chat/ProjectionReaderProvider'
+import { ProjectionPartContext, useProjectionPart } from '@renderer/hooks/chat/useProjectionPart'
 import { messageProjectionService } from '@renderer/services/aiTransport'
 import {
   getCachedMessageUiState,
@@ -57,7 +55,6 @@ import { AbsoluteFilePathSchema, type FileUrlString } from '@shared/types/file'
 import { fileUrlToPath } from '@shared/utils/file'
 
 import MessageAttachments from '../frame/MessageAttachments'
-import { useMessageDisclosureState } from '../hooks/useMessageDisclosureState'
 import ChatMarkdown, { type InlineHtmlPreviewMode } from '../markdown/ChatMarkdown'
 import {
   useMessageListActions,
@@ -66,21 +63,13 @@ import {
   useMessagePriorCitationParts,
   useMessageRenderConfig
 } from '../MessageListProvider'
-import {
-  getLocalWrittenFilePaths,
-  isCherrySessionToolResponse,
-  isReportArtifactsToolResponse,
-  MessageReportArtifacts
-} from '../tools/agent'
 import { McpAppResultCards } from '../tools/mcp/McpAppResultCards'
 import MessageTools, { canRenderMessageTool } from '../tools/MessageTools'
-import { SessionResultCards } from '../tools/SessionResultCards'
-import { AgentToolsType, isAskUserQuestionToolName } from '../tools/shared/agentToolTypes'
+import { isAskUserQuestionToolName } from '../tools/shared/agentToolTypes'
 import { hasPartParentToolCallId } from '../tools/toolParentMetadata'
 import { buildToolResponseFromPart, type ToolRenderItem, type ToolResponseLike } from '../tools/toolResponse'
 import type { MessageListItem } from '../types'
 import { getMessageListPartId } from '../utils/messageListItem'
-import { AcpContentBlock } from './AcpContentBlock'
 import {
   EMPTY_LAYOUT,
   isUnsettledProcessPart,
@@ -92,8 +81,6 @@ import {
   type PartLayout,
   type ToolFold
 } from './addressedPartLayout'
-import { AgentPlanBlock } from './AgentPlanBlock'
-import AgentSessionForkBlock from './AgentSessionForkBlock'
 import BlockErrorFallback from './BlockErrorFallback'
 import CompactBlock from './CompactBlock'
 import CompactionAnchorBlock from './CompactionAnchorBlock'
@@ -121,7 +108,6 @@ import MessageProcessGroup from './MessageProcessGroup'
 import { type CellRange, PartRange, PartRuns, reconcileResultCells } from './PartRange'
 import PlaceholderBlock, { type PlaceholderStatus } from './PlaceholderBlock'
 import RetryStatusBlock from './RetryStatusBlock'
-import { SubagentStatusContext } from './SubagentStatusContext'
 import ThinkingBlock, { ThinkingBlockContent } from './ThinkingBlock'
 import {
   getToolFoldTitle,
@@ -735,7 +721,7 @@ function visiblePart(part: CherryMessagePart, id: string): boolean {
   }
   if (isToolUIPart(part)) {
     const toolResponse = getCachedToolProjection(part, id).toolResponse
-    return !!toolResponse && (canRenderMessageTool(toolResponse) || isReportArtifactsToolResponse(toolResponse))
+    return !!toolResponse && canRenderMessageTool(toolResponse)
   }
   if (partType === 'file') return !!(part as { url?: string }).url
   if (partType === 'data-video' || partType === 'data-error') return 'data' in part && !!part.data
@@ -864,19 +850,11 @@ function renderPart(
       )
     }
 
-    case 'data-agent-plan':
-      return <AgentPlanBlock key={partId} data={part.data} />
-    case 'data-acp-content':
-      return <AcpContentBlock key={partId} content={part.data.content} />
-
     case 'data-compaction-anchor':
       return <CompactionAnchorBlock key={partId} data={(part as { data?: CompactionAnchorData }).data} />
 
     case 'data-conversation-reset':
       return <ConversationResetBlock key={partId} />
-
-    case 'data-agent-session-fork':
-      return <AgentSessionForkBlock key={partId} sourceSessionId={part.data.sourceSessionId} />
 
     case 'data-translation': {
       const translationData = (part as { data: { content: string } }).data
@@ -969,13 +947,8 @@ function renderPart(
     }
 
     case 'data-agent-task-event':
-      // Agent task events are hidden inline state consumed by the agent status panes.
-      return null
-
     case 'data-knowledge-scope':
-      // User-turn capability scope is consumed by Main and never rendered inline.
       return null
-
     case 'data-clear':
       // Context boundaries render at the message-frame level as a divider.
       return null
@@ -1091,24 +1064,6 @@ function buildToolRenderItems(
     const renderItem = getCachedToolProjection(e.part, id).renderItem
     return renderItem ? [settleActiveTools ? settleToolRenderItem(renderItem) : renderItem] : []
   })
-}
-
-function getReportArtifactToolResponses(entries: readonly PartEntry[], messageId: string) {
-  return entries.flatMap((entry) => {
-    const toolResponse = getCachedToolProjection(
-      entry.part,
-      entry.partId ?? `${messageId}-part-${entry.index}`
-    ).toolResponse
-    return toolResponse && isReportArtifactsToolResponse(toolResponse) ? [toolResponse] : []
-  })
-}
-
-function isReportArtifactEntry(entry: PartEntry, messageId: string): boolean {
-  const toolResponse = getCachedToolProjection(
-    entry.part,
-    entry.partId ?? `${messageId}-part-${entry.index}`
-  ).toolResponse
-  return !!toolResponse && isReportArtifactsToolResponse(toolResponse)
 }
 
 function useStableItemArray<T>(items: T[]): T[] {
@@ -1816,11 +1771,10 @@ const MessagePartsRendererContent = React.memo(function MessagePartsRendererCont
   auxiliary,
   liveLayout
 }: MessagePartsRendererContentProps) {
-  const { expandLiveToolSteps, expandToolSteps, subagentListTitle, thoughtAutoCollapse, userMessageDefaultExpanded } =
+  const { expandLiveToolSteps, expandToolSteps, thoughtAutoCollapse, userMessageDefaultExpanded } =
     useMessageRenderConfig()
-  const { openAgentToolFlow, isAgentToolFlowActive, openFile, previewFile, previewInputFile } = useMessageListActions()
+  const { openFile, previewFile, previewInputFile } = useMessageListActions()
   const hoistNonImageFiles = !!hoistAttachments && !!(previewInputFile || previewFile || openFile)
-  const { t } = useTranslation()
   const subscribeDisclosures = React.useCallback(
     (listener: () => void) => subscribeCachedMessageUiState(message.id, listener),
     [message.id]
@@ -1836,9 +1790,7 @@ const MessagePartsRendererContent = React.memo(function MessagePartsRendererCont
       })
     )
   }, [disclosures, message, messageParts, userMessageDefaultExpanded])
-  const [unsettledTextPlayoutPartIds, setUnsettledTextPlayoutPartIds] = React.useState<ReadonlySet<string>>(
-    () => new Set()
-  )
+  const [, setUnsettledTextPlayoutPartIds] = React.useState<ReadonlySet<string>>(() => new Set())
   const handleTextPartExpandedChange = React.useCallback(
     (partId: string, expanded: boolean) => {
       updateCachedMessageUiState(message.id, (current) => {
@@ -1886,21 +1838,6 @@ const MessagePartsRendererContent = React.memo(function MessagePartsRendererCont
     () => liveLayout?.status ?? getProcessingPlaceholderStatus(partEntries),
     [liveLayout?.status, partEntries]
   )
-  const nextReportArtifactToolResponses = useMemo(
-    () => getReportArtifactToolResponses(partEntries, message.id),
-    [partEntries, message.id]
-  )
-  const changedPaths = useMemo(() => getLocalWrittenFilePaths(messageParts), [messageParts])
-  const reportArtifactToolResponses = useStableItemArray(nextReportArtifactToolResponses)
-  const sessionToolResponses = useMemo(
-    () =>
-      isActiveTurnProcessing
-        ? []
-        : buildToolRenderItems(partEntries, message.id, true)
-            .map((item) => item.toolResponse)
-            .filter(isCherrySessionToolResponse),
-    [isActiveTurnProcessing, message.id, partEntries]
-  )
   const explicitReadOnlyFilePreviews = useMemo(() => getReadOnlyFileTokenPreviews(messageParts), [messageParts])
   const handleReadOnlyFilePreviewActivate = useCallback(
     (preview: ReadOnlyComposerFileTokenPreview, token: ChatTokenView) => {
@@ -1936,60 +1873,17 @@ const MessagePartsRendererContent = React.memo(function MessagePartsRendererCont
     return merged
   }, [displayProjection.associatedReadOnlyFilePreviews, explicitReadOnlyFilePreviews])
   const readOnlyFilePreviews = useStableReadOnlyFilePreviews(nextReadOnlyFilePreviews)
-  const subagentEntries = useMemo(
-    () =>
-      openAgentToolFlow
-        ? displayProjection.entries.filter((entry) => {
-            if (!isToolUIPart(entry.part)) return false
-            const name = getCachedToolProjection(entry.part, entry.partId ?? `${message.id}-part-${entry.index}`)
-              .toolResponse?.tool.name
-            return name === AgentToolsType.Agent || name === AgentToolsType.Task
-          })
-        : [],
-    [displayProjection.entries, message.id, openAgentToolFlow]
-  )
-  const taskStatus = subagentEntries.length ? React.use(SubagentStatusContext) : undefined
-  const subagentStatuses = subagentEntries.map(({ part, partId, index }) => {
-    const response = getCachedToolProjection(part, partId ?? `${message.id}-part-${index}`).toolResponse
-    return response ? (taskStatus?.(response.toolCallId, response.status) ?? response.status) : undefined
-  })
-  const completedSubagents = subagentStatuses.filter((status) => status === 'done').length
-  const failedSubagents = subagentStatuses.filter((status) => status === 'error').length
-  const stoppedSubagents = subagentStatuses.filter((status) => status === 'cancelled').length
-  const allSubagentsCompleted = subagentEntries.length > 0 && completedSubagents === subagentEntries.length
-  const viewingSubagent = subagentEntries.some(({ part, partId, index }) => {
-    const response = getCachedToolProjection(part, partId ?? `${message.id}-part-${index}`).toolResponse
-    return response?.toolCallId && isAgentToolFlowActive?.(response.toolCallId)
-  })
-  const [showSubagents, setSubagentsExpanded] = useMessageDisclosureState(
-    'subtasks',
-    isActiveTurnProcessing || !allSubagentsCompleted || viewingSubagent,
-    message.id
-  )
-  React.useEffect(() => {
-    if (viewingSubagent) setSubagentsExpanded(true)
-  }, [viewingSubagent, setSubagentsExpanded])
-  const subagentContentId = React.useId()
-  const displayEntries = useMemo(() => {
-    if (!subagentEntries.length) return displayProjection.entries
-    const subtasks = new Set(subagentEntries)
-    return displayProjection.entries.filter((entry) => !subtasks.has(entry))
-  }, [displayProjection.entries, subagentEntries])
-  const hasVisibleNonArtifactEntry = useMemo(
-    () =>
-      displayEntries.some(
-        (entry) => isPotentiallyVisibleEntry(entry, message.id) && !isReportArtifactEntry(entry, message.id)
-      ),
+  const displayEntries = displayProjection.entries
+  const hasVisibleEntry = useMemo(
+    () => displayEntries.some((entry) => isPotentiallyVisibleEntry(entry, message.id)),
     [displayEntries, message.id]
   )
   const projectedLiveItems = useMemo(
     () =>
       isActiveTurnProcessing && !liveLayout
-        ? projectLiveMessageParts(displayEntries, { keepIntermediateAssistantText }).filter(
-            (item) => item.kind !== 'part' || !isReportArtifactEntry(item.entry, message.id)
-          )
+        ? projectLiveMessageParts(displayEntries, { keepIntermediateAssistantText })
         : [],
-    [displayEntries, isActiveTurnProcessing, keepIntermediateAssistantText, liveLayout, message.id]
+    [displayEntries, isActiveTurnProcessing, keepIntermediateAssistantText, liveLayout]
   )
   // A process group can contain parts newer than the intermediate prose rendered after it.
   const liveTail = useMemo(
@@ -2053,18 +1947,13 @@ const MessagePartsRendererContent = React.memo(function MessagePartsRendererCont
       displayProjection.hiddenImageTokens
     ]
   )
-  const canRenderReportArtifacts =
-    !isActiveTurnProcessing &&
-    unsettledTextPlayoutPartIds.size === 0 &&
-    (reportArtifactToolResponses.length > 0 || changedPaths.length > 0)
   const placeholder = isActiveTurnProcessing ? (
     <AnimatedBlockWrapper key="message-loading-placeholder" enableAnimation={true}>
       <PlaceholderBlock isProcessing={true} createdAt={message.createdAt} status={placeholderStatus} />
     </AnimatedBlockWrapper>
   ) : null
 
-  const empty =
-    !liveLayout?.visible && !hasVisibleNonArtifactEntry && !canRenderReportArtifacts && !subagentEntries.length
+  const empty = !liveLayout?.visible && !hasVisibleEntry
   const pendingIds = useMemo(
     () =>
       !empty || !isActiveTurnProcessing
@@ -2112,76 +2001,8 @@ const MessagePartsRendererContent = React.memo(function MessagePartsRendererCont
         projectedLiveItems={projectedLiveItems}
         renderOptions={renderOptions}
       />
-      {unsettledTextPlayoutPartIds.size === 0 && sessionToolResponses.length > 0 && (
-        <AnimatedBlockWrapper key={`session-results-${message.id}`} enableAnimation={false} animation="fade">
-          <SessionResultCards toolResponses={sessionToolResponses} />
-        </AnimatedBlockWrapper>
-      )}
       {message.role === 'assistant' && message.status !== 'pending' && (
         <McpAppResultCards key={`mcp-apps-${message.id}`} messageId={message.id} parts={messageParts} />
-      )}
-      {canRenderReportArtifacts && (
-        <AnimatedBlockWrapper key={`report-artifacts-${message.id}`} enableAnimation={false} animation="fade">
-          <MessageReportArtifacts toolResponses={reportArtifactToolResponses} changedPaths={changedPaths} />
-        </AnimatedBlockWrapper>
-      )}
-      {subagentEntries.length > 0 && (
-        <AnimatedBlockWrapper
-          key={`subagents-${message.id}`}
-          enableAnimation={false}
-          animation="fade"
-          className="mt-1!">
-          <div className="-mx-2 mb-3">
-            <Button
-              variant="ghost"
-              aria-expanded={showSubagents}
-              aria-controls={subagentContentId}
-              onClick={() => setSubagentsExpanded(!showSubagents)}
-              className="h-8 max-w-full justify-start gap-2 px-2 text-xs font-normal text-muted-foreground">
-              <ChevronDown
-                className={showSubagents ? 'size-3.5 shrink-0' : 'size-3.5 shrink-0 -rotate-90'}
-                aria-hidden="true"
-              />
-              <span className="flex min-w-0 items-center gap-2">
-                <span>{subagentListTitle ?? t('agent.right_pane.flow.subtasks')}</span>
-                <span>
-                  {allSubagentsCompleted ? (
-                    <>· {t('agent.right_pane.status.tasks_completed', { count: completedSubagents })}</>
-                  ) : (
-                    t('agent.right_pane.status.task_count', {
-                      completed: completedSubagents,
-                      total: subagentEntries.length
-                    })
-                  )}
-                  {failedSubagents > 0 && (
-                    <>
-                      {' '}
-                      · {failedSubagents} {t('message.tools.status.failed')}
-                    </>
-                  )}
-                  {stoppedSubagents > 0 && (
-                    <>
-                      {' '}
-                      · {stoppedSubagents} {t('message.tools.cancelled')}
-                    </>
-                  )}
-                </span>
-              </span>
-              {allSubagentsCompleted && (
-                <span className="shrink-0 text-success">
-                  <Check className="size-3.5" aria-hidden="true" />
-                </span>
-              )}
-            </Button>
-            {showSubagents && (
-              <div id={subagentContentId} className="mt-1 flex flex-col gap-1">
-                {subagentEntries.map(({ part, partId, index }) =>
-                  renderToolPart(part, partId ?? `${message.id}-part-${index}`, !isActiveTurnProcessing)
-                )}
-              </div>
-            )}
-          </div>
-        </AnimatedBlockWrapper>
       )}
       <MessageCompactionStatus
         messageId={message.id}
@@ -2392,10 +2213,9 @@ function useAddressedMessageParts(
   keepIntermediateAssistantText: boolean,
   hoistAttachments?: boolean
 ) {
-  const { openAgentToolFlow, openFile, previewInputFile, previewFile } = useMessageListActions()
+  const { openFile, previewInputFile, previewFile } = useMessageListActions()
   const { t } = useTranslation()
   const hoistFiles = !!(openFile || previewInputFile || previewFile)
-  const hasTaskList = !!openAgentToolFlow
   const project = useMemo(
     () =>
       projectAddressedLayout((partId) => {
@@ -2405,23 +2225,17 @@ function useAddressedMessageParts(
         const source = isCitationSourcePart(part)
         if (isHiddenPart(part))
           return {
-            layout: source || part.type === 'data-agent-task-event' ? { side: single(partId, entry) } : EMPTY_LAYOUT
+            layout: source ? { side: single(partId, entry) } : EMPTY_LAYOUT
           }
         const cached = isToolUIPart(part) ? getCachedToolProjection(part, partId) : undefined
         const tool = cached?.renderItem
-        const response = cached?.toolResponse
-        const name = response?.tool.name
-        if (hasTaskList && (name === AgentToolsType.Agent || name === AgentToolsType.Task))
-          return { layout: { side: single(partId, entry), visible: true } }
         if (hoistAttachments && isHoistableFilePart(part, hoistFiles))
           return { layout: { side: single(partId, entry) } }
         const text = part.type === 'text' || part.type === 'reasoning'
         const blank = text && !part.text.trim() && !isSubstantiveAnswerPart(part)
         if (blank && part.state !== 'streaming') return { layout: { lastBody: partId } }
-        const report = !!response && isReportArtifactsToolResponse(response)
-        const kind: HistoryRun['kind'] = report
-          ? 'barrier'
-          : part.type === 'reasoning' || isProcessToolPart(part)
+        const kind: HistoryRun['kind'] =
+          part.type === 'reasoning' || isProcessToolPart(part)
             ? 'process'
             : isImageFilePart(part)
               ? 'images'
@@ -2431,16 +2245,11 @@ function useAddressedMessageParts(
         const result = layoutPart(
           entry,
           kind,
-          !report && (isInlineLayoutPart(part) || (keepIntermediateAssistantText && part.type === 'text')),
+          isInlineLayoutPart(part) || (keepIntermediateAssistantText && part.type === 'text'),
           tool,
           tool && hasToolIntent(tool) ? getToolFoldTitle(tool, t) : undefined
         )
-        if (
-          source ||
-          report ||
-          (cached && getLocalWrittenFilePaths([part]).length > 0) ||
-          (part.type === 'text' && (part.text.includes('[') || part.text.includes('【')))
-        )
+        if (source || (part.type === 'text' && (part.text.includes('[') || part.text.includes('【'))))
           result.side = single(partId, entry)
         result.status = cached
           ? 'usingTools'
@@ -2449,9 +2258,9 @@ function useAddressedMessageParts(
             : isResultPart(part) || text
               ? 'generating'
               : undefined
-        if (!report && !blank) result.trailingAnswer = kind !== 'process' && isSubstantiveAnswerPart(part)
+        if (!blank) result.trailingAnswer = kind !== 'process' && isSubstantiveAnswerPart(part)
         if (blank) result.pending = single(partId, partId)
-        else result.visible = !report && visiblePart(part, partId)
+        else result.visible = visiblePart(part, partId)
         const ellipsis = part.type === 'text' && /^(?:\.{3}|…)$/.test(part.text.trim())
         if (ellipsis || blank)
           return {
@@ -2461,7 +2270,7 @@ function useAddressedMessageParts(
         const meaningful = part.type === 'reasoning' || isToolUIPart(part) ? 'process' : 'content'
         return { layout: result, first: meaningful, last: meaningful }
       }),
-    [hasTaskList, hoistAttachments, hoistFiles, keepIntermediateAssistantText, reader, t]
+    [hoistAttachments, hoistFiles, keepIntermediateAssistantText, reader, t]
   )
   const tree = React.useSyncExternalStore(row?.subscribe ?? noSubscription, row?.getSnapshot ?? noLayout)
   const layout = tree && project(tree)

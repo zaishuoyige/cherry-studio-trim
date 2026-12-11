@@ -14,8 +14,8 @@ import { useLocalModel } from '../useLocalModel'
 // Exercise the production read-only Shared Cache hook against the reactive CacheService mock.
 vi.unmock('@data/hooks/useCache')
 
-const EMBEDDING = 'qwen3-embedding-0.6b'
-const OCR = 'pp-ocrv6-medium'
+const EMBEDDING = 'kokoro-multi-lang-v1.1'
+const OCR = 'qwen3-tts-0.6b-customvoice-8bit'
 
 const mockRequest = vi.hoisted(() => vi.fn())
 

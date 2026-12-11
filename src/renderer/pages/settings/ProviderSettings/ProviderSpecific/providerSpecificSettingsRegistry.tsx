@@ -1,6 +1,5 @@
 import { lazy, type ReactNode } from 'react'
 
-import { isClaudeCodeProviderId } from '@shared/data/presets/claudeCode'
 import { isCodexProviderId } from '@shared/data/presets/codex'
 import { isGrokCliProviderId } from '@shared/data/presets/grokCli'
 import type { Provider } from '@shared/data/types/provider'
@@ -15,7 +14,6 @@ import {
 import type { useProviderMeta } from '../hooks/providerSetting/useProviderMeta'
 
 const AwsBedrockSettings = lazy(() => import('./AwsBedrockSettings'))
-const ClaudeCodeSettings = lazy(() => import('./ClaudeCodeSettings'))
 const DmxapiSettings = lazy(() => import('./DmxapiSettings'))
 const GithubCopilotSettings = lazy(() => import('./GithubCopilotSettings'))
 const GpuStackSettings = lazy(() => import('./GpuStackSettings'))
@@ -60,11 +58,6 @@ export const PROVIDER_SPECIFIC_SETTINGS_REGISTRY: Record<ProviderSpecificPlaceme
       key: 'doubao-setup-guide',
       when: ({ provider }) => matchesPreset(provider, 'doubao'),
       render: (providerId) => <DoubaoSetupGuide providerId={providerId} />
-    },
-    {
-      key: 'claude-code-settings',
-      when: ({ provider }) => isClaudeCodeProviderId(provider.id),
-      render: (providerId) => <ClaudeCodeSettings providerId={providerId} />
     },
     {
       key: 'codex-oauth',

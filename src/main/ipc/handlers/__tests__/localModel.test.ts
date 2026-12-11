@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const OCR = 'pp-ocrv6-medium'
+const MODEL = 'funasr-nano-int8'
 const isInChina = vi.hoisted(() => vi.fn())
 const localModelService = vi.hoisted(() => ({ download: vi.fn() }))
 
@@ -32,8 +32,8 @@ describe('localModelHandlers', () => {
     isInChina.mockResolvedValue(inChina)
     localModelService.download.mockResolvedValue('ready')
 
-    await expect(localModelHandlers['local_model.download']({ id: OCR }, ctx)).resolves.toEqual({ result: 'ready' })
-    expect(localModelService.download).toHaveBeenCalledWith(OCR, expect.any(Function))
+    await expect(localModelHandlers['local_model.download']({ id: MODEL }, ctx)).resolves.toEqual({ result: 'ready' })
+    expect(localModelService.download).toHaveBeenCalledWith(MODEL, expect.any(Function))
 
     expect(isInChina).not.toHaveBeenCalled()
     const resolvePreference = localModelService.download.mock.calls[0][1]

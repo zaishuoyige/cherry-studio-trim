@@ -136,26 +136,6 @@ function topicItem(recent: boolean): RowItem {
       }
 }
 
-function sessionItem(recent: boolean): RowItem {
-  return recent
-    ? {
-        kind: 'recent',
-        id: 'session:session-1',
-        recent: { kind: 'session', sessionId: 'session-1', title: 'A task', lastAccessTime: 1 }
-      }
-    : {
-        kind: 'result',
-        id: 'session:session-1',
-        result: {
-          type: 'session',
-          id: 'session-1',
-          title: 'A task',
-          subtitle: 'Old agent',
-          target: { sessionId: 'session-1', agentId: 'agent-1' }
-        }
-      }
-}
-
 beforeEach(() => {
   data.topics = { 'topic-1': { assistantId: 'assistant-1' } }
   data.assistants = { 'assistant-1': { name: 'Default assistant' } }
@@ -178,25 +158,6 @@ describe.each([true, false])('global search entry context (recent=%s)', (recent)
     expect(screen.queryByText('Old owner')).not.toBeInTheDocument()
     await user.click(screen.getByText('Default assistant'))
     expect(props.onOpen).toHaveBeenCalledOnce()
-  })
-
-  it('shows the agent and named workspace, with the full path available on hover', () => {
-    render(<GlobalSearchRow {...props} item={sessionItem(recent)} />)
-    expect(screen.getByText('CherryClaw | CherryStudio')).toHaveAttribute(
-      'title',
-      'CherryClaw | D:\\code\\cherry-studio'
-    )
-    expect(screen.queryByText('Old agent')).not.toBeInTheDocument()
-  })
-
-  it('hides system workspace paths and handles deleted owners without inventing a default', () => {
-    data.sessions['session-1'].workspace.type = 'system'
-    render(<GlobalSearchRow {...props} item={sessionItem(recent)} />)
-    expect(screen.getByText('CherryClaw')).toBeInTheDocument()
-    expect(screen.queryByText(/CherryStudio/)).not.toBeInTheDocument()
-    data.sessions['session-1'].agentId = null
-    publishDataChange()
-    expect(screen.getByRole('option')).toHaveTextContent(/^A task$/)
   })
 
   it('renders the title while context is unavailable and updates when it arrives or changes', () => {
@@ -233,24 +194,5 @@ describe('non-conversation search subtitles', () => {
       />
     )
     expect(screen.getByRole('option')).toHaveTextContent('Writing assistantHelps edit drafts')
-  })
-
-  it('uses the type label when a knowledge base has no subtitle', () => {
-    render(
-      <GlobalSearchRow
-        {...props}
-        item={{
-          kind: 'result',
-          id: 'knowledge-base:1',
-          result: {
-            type: 'knowledge-base',
-            id: '1',
-            title: 'Project docs',
-            target: { knowledgeBaseId: '1' }
-          }
-        }}
-      />
-    )
-    expect(screen.getByRole('option')).toHaveTextContent('Project docscommon.knowledge_base')
   })
 })

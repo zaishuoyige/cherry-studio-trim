@@ -46,7 +46,6 @@ function createTopicActionFixture(overrides: Partial<TopicActionContext> = {}): 
     onExportMarkdownReason: vi.fn(),
     onExportWord: vi.fn(),
     onPinTopic: vi.fn(),
-    onSaveToKnowledge: vi.fn(),
     onStartRename: vi.fn(),
     t,
     topic,

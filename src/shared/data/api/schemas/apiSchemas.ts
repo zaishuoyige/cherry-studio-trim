@@ -19,12 +19,7 @@
  * ```
  */
 import type { AssertValidSchemas } from '../types'
-import type { AgentSchemas } from './agents'
-import type { AgentSessionMessageSchemas } from './agentSessionMessages'
-import type { AgentSessionSchemas } from './agentSessions'
-import type { AgentWorkspaceSchemas } from './agentWorkspaces'
 import type { AiUsageRecordSchemas } from './aiUsageRecords'
-import type { ApiGatewayPairedDeviceSchemas } from './apiGatewayPairedDevices'
 import type { ArchiveSchemas } from './archives'
 import type { ArtifactSchemas } from './artifacts'
 import type { AssistantSchemas } from './assistants'
@@ -33,18 +28,15 @@ import type { DiagnosticReportSchemas } from './diagnosticReports'
 import type { FileSchemas } from './files'
 import type { GroupSchemas } from './groups'
 import type { JobSchemas } from './jobs'
-import type { KnowledgeSchemas } from './knowledges'
 import type { McpServerSchemas } from './mcpServers'
 import type { MessageSchemas } from './messages'
 import type { ModelSchemas } from './models'
-import type { NoteSchemas } from './notes'
 import type { NotificationSchemas } from './notifications'
 import type { PaintingsSchemas } from './paintings'
 import type { PinSchemas } from './pins'
 import type { PromptSchemas } from './prompts'
 import type { ProviderSchemas } from './providers'
 import type { SearchSchemas } from './search'
-import type { SkillSchemas } from './skills'
 import type { TagSchemas } from './tags'
 import type { TopicSchemas } from './topics'
 import type { TranslateSchemas } from './translate'
@@ -63,7 +55,6 @@ import type { TranslateSchemas } from './translate'
  */
 export type ApiSchemas = AssertValidSchemas<
   BrowserVisitSchemas &
-    ApiGatewayPairedDeviceSchemas &
     TopicSchemas &
     MessageSchemas &
     ModelSchemas &
@@ -72,21 +63,14 @@ export type ApiSchemas = AssertValidSchemas<
     TranslateSchemas &
     FileSchemas &
     McpServerSchemas &
-    KnowledgeSchemas &
-    NoteSchemas &
     NotificationSchemas &
     ArchiveSchemas &
+    ArtifactSchemas &
     AssistantSchemas &
     TagSchemas &
     PromptSchemas &
     GroupSchemas &
     PinSchemas &
-    AgentSchemas &
-    ArtifactSchemas &
-    SkillSchemas &
-    AgentSessionMessageSchemas &
-    AgentSessionSchemas &
-    AgentWorkspaceSchemas &
     JobSchemas &
     SearchSchemas &
     DiagnosticReportSchemas &

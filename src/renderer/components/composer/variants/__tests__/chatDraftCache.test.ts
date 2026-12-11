@@ -57,7 +57,6 @@ describe('chatDraftCache', () => {
       text: '',
       tokens: [],
       files: [],
-      knowledgeBaseIds: [],
       mentionedModelIds: [],
       modelMultiSelectMode: false
     })
@@ -68,7 +67,6 @@ describe('chatDraftCache', () => {
       text: 42,
       tokens: 'invalid',
       files: [file],
-      knowledgeBaseIds: ['base-1', 42],
       mentionedModelIds: ['provider::model-a', 'invalid'],
       modelMultiSelectMode: 'invalid'
     })
@@ -77,18 +75,16 @@ describe('chatDraftCache', () => {
       text: '',
       tokens: [],
       files: [file],
-      knowledgeBaseIds: ['base-1'],
       mentionedModelIds: ['provider::model-a'],
       modelMultiSelectMode: false
     })
   })
 
-  it('round-trips files, knowledge bases, and every draft token', () => {
+  it('round-trips files and every draft token', () => {
     const draft: ChatComposerDraftCache = {
       text: 'hello world',
       tokens: [fileToken, knowledgeToken, quoteToken],
       files: [file],
-      knowledgeBaseIds: ['base-1'],
       mentionedModelIds: ['provider::model-a', 'provider::model-b'],
       modelMultiSelectMode: true
     }
@@ -106,7 +102,6 @@ describe('chatDraftCache', () => {
       text: '',
       tokens: [],
       files: [],
-      knowledgeBaseIds: [],
       mentionedModelIds: [],
       modelMultiSelectMode: false
     }
@@ -114,7 +109,6 @@ describe('chatDraftCache', () => {
     expect(hasChatDraftContent({ ...emptyDraft, text: 'draft' })).toBe(true)
     expect(hasChatDraftContent({ ...emptyDraft, tokens: [quoteToken] })).toBe(true)
     expect(hasChatDraftContent({ ...emptyDraft, files: [file] })).toBe(true)
-    expect(hasChatDraftContent({ ...emptyDraft, knowledgeBaseIds: ['base-1'] })).toBe(true)
     expect(hasChatDraftContent({ ...emptyDraft, mentionedModelIds: ['provider::model-a'] })).toBe(true)
     expect(hasChatDraftContent({ ...emptyDraft, modelMultiSelectMode: true })).toBe(false)
   })

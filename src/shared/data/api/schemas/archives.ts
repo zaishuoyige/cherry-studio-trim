@@ -2,7 +2,7 @@ import * as z from 'zod'
 
 import type { CursorPaginationResponse } from '../types'
 
-export const ARCHIVE_DOMAINS = ['topics', 'assistants', 'agents', 'sessions', 'paintings', 'files'] as const
+export const ARCHIVE_DOMAINS = ['topics', 'assistants', 'paintings', 'files'] as const
 
 export type ArchiveDomain = (typeof ARCHIVE_DOMAINS)[number]
 

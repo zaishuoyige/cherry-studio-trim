@@ -37,7 +37,6 @@ function createAssistant(overrides: Partial<Assistant> = {}): Assistant {
     groupId: '11111111-1111-4111-8111-111111111111',
     orderKey: 'a0',
     mcpServerIds: ['mcp-1'],
-    knowledgeBaseIds: ['kb-1'],
     createdAt: '2026-04-20T00:00:00.000Z',
     updatedAt: '2026-04-20T00:00:00.000Z',
     modelName: 'GPT-4o',
@@ -179,7 +178,6 @@ describe('assistantTransfer', () => {
         settings: { temperature: 0.6, enableTemperature: true },
         modelId: 'custom::model',
         mcpServerIds: ['mcp-1'],
-        knowledgeBaseIds: ['kb-1'],
         group: ['编程']
       })
     )

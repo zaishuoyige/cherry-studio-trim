@@ -24,43 +24,22 @@ interface EntityReferenceHit {
   id: string
   title: string
   subtitle?: string
-  agentId: string | null
 }
 
-async function fetchReferenceHits(entityType: 'topic' | 'session', q: string): Promise<EntityReferenceHit[]> {
+async function fetchReferenceHits(q: string): Promise<EntityReferenceHit[]> {
   if (!q) {
-    // Empty query lists every conversation (most recently active first); /search/entities
-    // requires a non-empty q, so the plain list endpoints back the initial panel.
-    if (entityType === 'topic') {
-      const page = await dataApiService.get('/topics', { query: { limit: REFERENCE_LIST_FETCH_LIMIT } })
-      return page.items
-        .toSorted((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt))
-        .slice(0, REFERENCE_RESULT_LIMIT)
-        .map((topic) => ({ id: topic.id, title: topic.name, agentId: null }))
-    }
-    const page = await dataApiService.get('/agent-sessions', { query: { limit: REFERENCE_LIST_FETCH_LIMIT } })
+    const page = await dataApiService.get('/topics', { query: { limit: REFERENCE_LIST_FETCH_LIMIT } })
     return page.items
       .toSorted((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt))
       .slice(0, REFERENCE_RESULT_LIMIT)
-      .map((session) => ({ id: session.id, title: session.name, agentId: session.agentId }))
+      .map((topic) => ({ id: topic.id, title: topic.name }))
   }
-
   const response = await dataApiService.get('/search/entities', {
-    query: { q, types: [entityType], limitPerType: REFERENCE_RESULT_LIMIT }
+    query: { q, types: ['topic'], limitPerType: REFERENCE_RESULT_LIMIT }
   })
-  const hits: EntityReferenceHit[] = []
-  for (const group of response.groups) {
-    if (group.type === 'topic') {
-      for (const hit of group.items) {
-        hits.push({ id: hit.id, title: hit.title, subtitle: hit.subtitle, agentId: null })
-      }
-    } else if (group.type === 'session') {
-      for (const hit of group.items) {
-        hits.push({ id: hit.id, title: hit.title, subtitle: hit.subtitle, agentId: hit.target.agentId })
-      }
-    }
-  }
-  return hits
+  return response.groups.flatMap((group) =>
+    group.type === 'topic' ? group.items.map(({ id, title, subtitle }) => ({ id, title, subtitle })) : []
+  )
 }
 
 /**
@@ -126,7 +105,7 @@ export function useEntityReferenceMentionItems({
       const icon = entityType === 'topic' ? <MessageSquare size={16} /> : <MousePointerClick size={16} />
       const untitledLabel = entityType === 'topic' ? t('chat.conversation.new') : t('agent.session.new')
 
-      const hits = await fetchReferenceHits(entityType, query.trim())
+      const hits = await fetchReferenceHits(query.trim())
       const insertedTokenIds = new Set(serializeComposerDocument(editor).tokens.map((token) => token.id))
 
       const items = hits
@@ -165,11 +144,11 @@ export function useEntityReferenceMentionItems({
 
               void (async () => {
                 try {
-                  const promptText = await fetchEntityReferencePromptText(
-                    entityType === 'topic'
-                      ? { entityType, id: hit.id, name: title }
-                      : { entityType, id: hit.id, name: title, agentId: hit.agentId }
-                  )
+                  const promptText = await fetchEntityReferencePromptText({
+                    entityType: 'topic',
+                    id: hit.id,
+                    name: title
+                  })
                   settlePendingReferenceToken(editor, tokenId, promptText)
                 } catch {
                   settlePendingReferenceToken(editor, tokenId, null)

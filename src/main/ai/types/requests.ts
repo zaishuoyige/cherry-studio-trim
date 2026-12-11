@@ -103,7 +103,6 @@ export interface AiChatRequest extends AiRequest {
    * never widen it, and are ignored entirely when none of them falls inside it. Only when the
    * assistant has no binding does this selection define the scope on its own.
    */
-  knowledgeBaseIds?: string[]
   /**
    * Main-internal context ownership. Omitted means Cherry-managed; caller-owned
    * requests supply their own prompts/tools and use a single model invocation

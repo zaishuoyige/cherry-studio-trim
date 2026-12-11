@@ -11,16 +11,6 @@ const { buildExternalApp } = require('../../native/external-app/build.cjs')
 // if you want to add new prebuild binaries packages with different architectures, you can add them here
 // please add to allX64 and allArm64 from pnpm-lock.yaml
 const packages = [
-  // anydoc converts binary office documents to markdown for the knowledge base.
-  // It ships no win32-arm64 build and no wasm fallback, so existing formats use
-  // their legacy readers there while newly supported .ppt fails visibly.
-  '@firecrawl/anydoc-darwin-arm64',
-  '@firecrawl/anydoc-darwin-x64',
-  '@firecrawl/anydoc-linux-arm64-gnu',
-  '@firecrawl/anydoc-linux-arm64-musl',
-  '@firecrawl/anydoc-linux-x64-gnu',
-  '@firecrawl/anydoc-linux-x64-musl',
-  '@firecrawl/anydoc-win32-x64-msvc',
   '@img/sharp-darwin-arm64',
   '@img/sharp-darwin-x64',
   '@img/sharp-libvips-darwin-arm64',
@@ -35,10 +25,6 @@ const packages = [
   '@img/sharp-linuxmusl-x64',
   '@img/sharp-win32-arm64',
   '@img/sharp-win32-x64',
-  '@napi-rs/system-ocr-darwin-arm64',
-  '@napi-rs/system-ocr-darwin-x64',
-  '@napi-rs/system-ocr-win32-arm64-msvc',
-  '@napi-rs/system-ocr-win32-x64-msvc',
   '@napi-rs/canvas-linux-x64-gnu',
   '@napi-rs/canvas-linux-x64-musl',
   '@napi-rs/canvas-linux-arm64-gnu',
@@ -55,19 +41,6 @@ const packages = [
   '@node-rs/xxhash-linux-x64-musl',
   '@node-rs/xxhash-win32-arm64-msvc',
   '@node-rs/xxhash-win32-x64-msvc',
-  // sqlite-vec prebuilt extensions (vec0.dylib/.so/.dll), from the @aiany/sqlite-vec fork
-  // which adds a windows-arm64 build (upstream ships none). Note the package names use
-  // `windows`, not `win32` — see platformTokens below for why the keep-filter must match both.
-  '@aiany/sqlite-vec-darwin-arm64',
-  '@aiany/sqlite-vec-darwin-x64',
-  '@aiany/sqlite-vec-linux-arm64',
-  '@aiany/sqlite-vec-linux-x64',
-  '@aiany/sqlite-vec-windows-arm64',
-  '@aiany/sqlite-vec-windows-x64',
-  // Screen capture backend. Its platform binaries are npm sibling packages, not nested
-  // under the main package, so they are declared in optionalDependencies like every other
-  // family here — that is what puts them at top-level node_modules where the keep/exclude
-  // filters and the asarUnpack glob can see them. loong64 is omitted: not a target arch.
   // macOS permission prompts. Unlike everything above, one package covers both arches.
   'node-mac-permissions'
 ]
@@ -141,16 +114,10 @@ async function prepareNativeModulesForElectron(
 }
 exports.prepareNativeModulesForElectron = prepareNativeModulesForElectron
 
-// Most native packages encode Electron's platform key (win32) in their name, but some
-// (e.g. sqlite-vec) use the npm `windows` convention. Match either so a win32 build keeps
-// sqlite-vec-windows-x64 instead of wrongly excluding it.
-const keepPackages = (platform, arch) => {
-  const platformTokens = platform === 'win32' ? ['win32', 'windows'] : [platform]
-  return [
-    ...packages.filter((p) => p.includes(arch) && platformTokens.some((t) => p.includes(t))),
-    ...(platformOnlyPackages[platform] ?? [])
-  ]
-}
+const keepPackages = (platform, arch) => [
+  ...packages.filter((p) => p.includes(arch) && p.includes(platform)),
+  ...(platformOnlyPackages[platform] ?? [])
+]
 
 // Cross-arch prebuilt packages come from supportedArchitectures in pnpm-workspace.yaml —
 // pnpm ignores that setting once node_modules exists, so it can't be flipped per pack pass.
@@ -247,9 +214,7 @@ exports.default = async function (context) {
   }
 
   const currentPlatformKey = `${platform}-${arch}`
-  // win32-arm64 is in this list so `build:win` (--x64 --arm64) can package it. The
-  // @aiany/sqlite-vec fork provides a windows-arm64 vec0.dll, so knowledge-base vector
-  // search works on that target too.
+  // win32-arm64 is in this list so `build:win` (--x64 --arm64) can package it.
   const allBinaryPlatforms = ['darwin-arm64', 'darwin-x64', 'linux-x64', 'linux-arm64', 'win32-x64', 'win32-arm64']
   const excludeBundledBinaryFilters = allBinaryPlatforms
     .filter((p) => p !== currentPlatformKey)

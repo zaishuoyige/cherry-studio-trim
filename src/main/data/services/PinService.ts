@@ -68,7 +68,8 @@ function notifyPinReadModelChange(pins: readonly Pin[], kind: 'membership' | 'or
     const entityIds = [...new Set(pins.filter((pin) => pin.entityType === entityType).map((pin) => pin.entityId))]
     if (entityIds.length === 0) continue
 
-    const endpoint = entityType === 'topic' ? '/topics' : '/agent-sessions'
+    if (entityType !== 'topic') return
+    const endpoint = '/topics'
     effects.push(
       kind === 'membership'
         ? { endpoint, kind: 'membership', dimension: 'pinned', entityIds }

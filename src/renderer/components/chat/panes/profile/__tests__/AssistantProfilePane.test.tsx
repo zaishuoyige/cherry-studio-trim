@@ -10,7 +10,6 @@ import i18n from '@renderer/i18n/resolver'
 import { EVENT_NAMES, EventEmitter } from '@renderer/services/EventService'
 import { toast } from '@renderer/services/toast'
 import { parseProfileStarters } from '@shared/ai/profileStarters'
-import { KNOWLEDGE_BASES_MAX_LIMIT } from '@shared/data/api/schemas/knowledges'
 import type { Assistant } from '@shared/data/types/assistant'
 import type { Model } from '@shared/data/types/model'
 import type { Topic } from '@shared/data/types/topic'
@@ -36,8 +35,6 @@ vi.mock('@renderer/components/ModelSelector', () => ({
     </>
   )
 }))
-
-const knowledgeBase = (id: string, name: string, itemCount: number) => ({ id, name, itemCount })
 
 const assistant = {
   id: 'assistant-1',
@@ -79,40 +76,6 @@ describe('AssistantProfilePane', () => {
     expect(screen.getByText('Turns scattered ideas into a clean draft')).toBeInTheDocument()
   })
 
-  it('lists only the knowledge bases linked to this Assistant, in its order, and manages them in the edit dialog', async () => {
-    MockUseDataApiUtils.seedInfiniteQuery(
-      '/knowledge-bases',
-      [
-        {
-          items: [
-            knowledgeBase('kb-brand', 'Brand guide', 12),
-            knowledgeBase('kb-other', 'Another team wiki', 40),
-            knowledgeBase('kb-style', 'Style rules', 1)
-          ],
-          nextCursor: undefined
-        }
-      ] as never,
-      { query: { sortBy: 'orderKey', sortOrder: 'asc' }, limit: KNOWLEDGE_BASES_MAX_LIMIT }
-    )
-    serveQueries({
-      '/assistants/:id': () => ({ ...assistant, knowledgeBaseIds: ['kb-style', 'kb-brand'] })
-    })
-    renderInRightPane(<AssistantProfilePane assistantId={assistant.id} />)
-    const section = screen.getByRole('region', { name: 'Knowledge bases' })
-
-    expect(
-      within(section)
-        .getAllByText(/Brand guide|Style rules|Another team wiki/)
-        .map((node) => node.textContent)
-    ).toEqual(['Style rules', 'Brand guide'])
-    expect(within(section).getByText('12 docs')).toBeInTheDocument()
-
-    fireEvent.click(within(section).getByRole('button', { name: 'Manage' }))
-    await waitFor(() =>
-      expect(dialog.requests).toEqual([{ kind: 'assistant', id: assistant.id, initialTab: 'tools.knowledge' }])
-    )
-  })
-
   it('leaves out the knowledge base section when none is linked', () => {
     renderInRightPane(<AssistantProfilePane assistantId={assistant.id} />)
 
@@ -143,15 +106,12 @@ describe('AssistantProfilePane', () => {
       await waitFor(() => expect(dialog.requests).toEqual([{ kind: 'assistant', id: assistant.id }]))
     })
 
-    it('changes the model and the browser in place', async () => {
+    it('changes the model in place', async () => {
       const settings = settingsRegion()
 
       fireEvent.click(within(settings).getByRole('button', { name: 'Pick GPT-5.2' }))
-      fireEvent.click(within(settings).getByRole('switch', { name: 'Browser' }))
 
-      await waitFor(() => expect(patches).toHaveLength(2))
-      expect(patches[0]).toMatchObject({ modelId: 'openai::gpt-5.2' })
-      expect(patches[1]).toEqual({ settings: { enableBrowser: false } })
+      await waitFor(() => expect(patches).toEqual([{ modelId: 'openai::gpt-5.2' }]))
       expect(dialog.requests).toEqual([])
     })
 
@@ -201,7 +161,7 @@ describe('AssistantProfilePane', () => {
     it('tells the user when a change could not be saved', async () => {
       save.mockRejectedValue(new Error('offline'))
 
-      fireEvent.click(within(settingsRegion()).getByRole('switch', { name: 'Browser' }))
+      fireEvent.click(within(settingsRegion()).getByRole('button', { name: 'Pick GPT-5.2' }))
 
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Save failed'))
     })

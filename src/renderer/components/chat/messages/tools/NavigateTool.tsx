@@ -14,7 +14,6 @@ const ROUTE_LABELS: Record<string, { icon: string; labelKey: string }> = {
   '/app/chat': { icon: '💬', labelKey: 'agent.session.group.conversation' },
   '/app/paintings': { icon: '🎨', labelKey: 'title.paintings' },
   '/app/files': { icon: '📁', labelKey: 'title.files' },
-  '/app/knowledge': { icon: '📚', labelKey: 'title.knowledge' },
   '/app/code': { icon: '💻', labelKey: 'title.code' },
   '/app/api-gateway': { icon: '🌐', labelKey: 'apiGateway.title' },
   '/app/launchpad': { icon: '🚀', labelKey: 'title.launchpad' },
@@ -30,12 +29,6 @@ const ROUTE_LABELS: Record<string, { icon: string; labelKey: string }> = {
   '/settings/mcp': { icon: '🔌', labelKey: 'agent.settings.toolsMcp.mcp.tab' },
   '/settings/websearch': { icon: '🔍', labelKey: 'settings.tool.websearch.title' },
   '/settings/api-gateway': { icon: '🌐', labelKey: 'apiGateway.title' },
-  '/settings/device-connections': { icon: '📱', labelKey: 'deviceConnections.title' },
-  '/settings/file-processing': {
-    icon: '📄',
-    labelKey: 'settings.tool.file_processing.features.document_to_markdown.title'
-  },
-  '/settings/ocr': { icon: '🔤', labelKey: 'settings.tool.file_processing.features.image_to_text.title' },
   '/settings/shortcut': { icon: '⌨️', labelKey: 'settings.shortcuts.title' },
   '/settings/about': { icon: 'ℹ️', labelKey: 'settings.about.label' },
   '/settings/code-execution': { icon: '⚙️', labelKey: 'chat.settings.code_execution.title' },

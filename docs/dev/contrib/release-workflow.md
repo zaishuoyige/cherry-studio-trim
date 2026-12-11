@@ -87,14 +87,13 @@ An administrator must create the `release` Environment before this flow is enabl
    - An exact version such as `2.1.0`, `2.1.0-rc.1`, or `2.1.0-beta.1`.
 4. Run the workflow and wait for it to finish.
 
-The workflow freezes the selected `main` commit as the release source and verifies that it records the latest published version. If that published baseline is `v<baseline-version>`, its release-note collection base is that tag when it is an ancestor; otherwise it requires the latest commit whose full message contains the exact line `release-metadata-boundary: v<baseline-version>`. This marker always names the last published version already represented on `main`, not the requested target version. Only metadata sync commits created before that marker existed may use the legacy exact subject `chore(release): sync v<baseline-version> metadata`, optionally followed by GitHub's ` (#<number>)` squash suffix. The requested version must be strictly greater than that baseline. It then collects release notes, extracts only the three source metadata changes from the temporary preparation workspace, restores the frozen source SHA, validates the intended version, bilingual sections, and stable history, and regenerates the product manifest itself without a write token. A fresh job copies only those metadata files from the workflow artifact and creates `release/v<version>` from the frozen source commit through the GitHub API. A later `main` change does not alter or invalidate that release source. Neither the target branch nor a GitHub Release for the target tag may already exist, and the commit must be both Verified and DCO-signed off.
+The workflow freezes the selected `main` commit as the release source and verifies that it records the latest published version. If that published baseline is `v<baseline-version>`, its release-note collection base is that tag when it is an ancestor; otherwise it requires the latest commit whose full message contains the exact line `release-metadata-boundary: v<baseline-version>`. This marker always names the last published version already represented on `main`, not the requested target version. Only metadata sync commits created before that marker existed may use the legacy exact subject `chore(release): sync v<baseline-version> metadata`, optionally followed by GitHub's ` (#<number>)` squash suffix. The requested version must be strictly greater than that baseline. It then collects release notes, extracts only the version and release notes from the temporary preparation workspace, restores the frozen source SHA, and validates the intended version, bilingual sections, and stable history. A fresh job copies only those metadata files from the workflow artifact and creates `release/v<version>` from the frozen source commit through the GitHub API. A later `main` change does not alter or invalidate that release source. Neither the target branch nor a GitHub Release for the target tag may already exist, and the commit must be both Verified and DCO-signed off.
 
 Release preparation may change only these files:
 
 - `package.json`
 - `electron-builder.yml`
 - `resources/cherry-studio/release-history.json`
-- `resources/builtin-agents/cherry-assistant/product-manifest.json`
 
 Stable releases update release history. Prereleases leave `release-history.json` unchanged.
 
@@ -142,7 +141,7 @@ Before building, the workflow verifies that:
 
 Formal releases compile one JS bundle on Linux with `build:release`. Platform jobs download the `release-js` artifact and invoke electron-builder separately. The bundle includes main, preload, renderer, and utility-process outputs with a source SHA, version, and SHA-256 file inventory. Packaging rejects missing, altered, or mismatched bundles. Platform jobs prepare their own native dependencies and helpers. The bundle job uploads Sentry sourcemaps, including utility-process sourcemaps.
 
-The release entry points rely on the exact-source CI gate instead of repeating the full typecheck; ordinary development, preview, and nightly build commands still run their existing checks. Preparation rejects sources missing the release entry point or still advertising a CN build entry point. Bundle jobs clear `out` before compilation; packaging jobs clear `out` and `dist` before downloading current output. Bundle artifacts have three-day retention; after expiry, retry the bundle jobs as well as packaging.
+The release entry points rely on the exact-source CI gate instead of repeating the full typecheck; preview builds run the full typecheck. Local and nightly packaging check the production TypeScript projects. Preparation rejects sources missing the release entry point or still advertising a CN build entry point. Bundle jobs clear `out` before compilation; packaging jobs clear `out` and `dist` before downloading current output. Bundle artifacts have three-day retention; after expiry, retry the bundle jobs as well as packaging.
 
 macOS and Linux package x64 and arm64 targets in separate jobs using one hosted runner type per OS: `macos-latest` for macOS and `ubuntu-latest` for Linux. Each job passes its target architecture to electron-builder; Linux ARM64 jobs enable QEMU for the Docker-based addon build. Hosted dependency-store caches are separated by runner OS and host architecture. The bundle job owns Linux store writes; the macOS x64 job owns macOS store writes. All consumers restore the store, and only its owner saves a missing exact key after its work succeeds. An exact cache hit skips saving. This also applies to single-platform builds. Linux SQLite artifacts use an exact cache keyed by target architecture, dependency lockfile, compatibility/download configuration, and patches; the existing pinned hashes and compatibility metadata are verified on reuse. Other native source builds retain their current preparation paths.
 
@@ -272,7 +271,6 @@ The pull request may contain only:
 - `package.json`
 - `electron-builder.yml`
 - `resources/cherry-studio/release-history.json`
-- `resources/builtin-agents/cherry-assistant/product-manifest.json`
 
 To finish the release:
 

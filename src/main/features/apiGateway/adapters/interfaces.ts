@@ -1,3 +1,4 @@
+import type { SharedV3ProviderMetadata } from '@ai-sdk/provider'
 /**
  * Core interfaces for the API Server adapter system
  *
@@ -6,9 +7,8 @@
  * - Message converters: Convert between API message formats
  * - SSE formatters: Format events for Server-Sent Events
  */
-
-import type { SharedV3ProviderMetadata } from '@ai-sdk/provider'
 import type { ProviderOptions } from '@ai-sdk/provider-utils'
+import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages'
 import type { ProviderMetadata, ToolSet, UIMessageChunk } from 'ai'
 
 import type { CallOverrides } from '@main/ai/types'
@@ -16,7 +16,10 @@ import type { CherryUIMessage } from '@shared/data/types/message'
 import type { EndpointType, Model } from '@shared/data/types/model'
 import type { Provider } from '@shared/data/types/provider'
 
-import type { ClaudeCodeReplayBlock } from '../claudeCodeReplay'
+export interface ClaudeCodeReplayBlock {
+  block: ContentBlockParam
+  metadata?: SharedV3ProviderMetadata
+}
 
 /**
  * Token usage carried on `message-metadata` UIMessageChunks emitted by main's

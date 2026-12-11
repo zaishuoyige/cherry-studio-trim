@@ -2,8 +2,7 @@ import { replayMigration, setupTestDatabase } from '@test-helpers/db'
 import { describe, expect, it } from 'vitest'
 
 import { jobTable } from '@data/db/schemas/job'
-import { knowledgeItemTable } from '@data/db/schemas/knowledge'
-import { KnowledgeBaseService } from '@data/services/KnowledgeBaseService'
+import { knowledgeBaseTable, knowledgeItemTable } from '@data/db/schemas/knowledge'
 import { FileItemDataSchema } from '@shared/data/types/knowledge'
 
 // A conversion Knowledge started before the recovery column existed must be abandoned at restart like one
@@ -12,7 +11,11 @@ describe('knowledge conversion recovery backfill (migration 0029)', () => {
   const dbh = setupTestDatabase()
 
   it('abandons only the unfinished conversions of knowledge items', () => {
-    const base = new KnowledgeBaseService().create({ name: 'Base' })
+    const base = dbh.db
+      .insert(knowledgeBaseTable)
+      .values({ name: 'Base', orderKey: 'a0', status: 'completed', chunkSize: 1024, chunkOverlap: 200 })
+      .returning()
+      .get()
     const [item] = dbh.db
       .insert(knowledgeItemTable)
       .values({

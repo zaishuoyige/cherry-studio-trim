@@ -1,7 +1,5 @@
 import { application } from '@application'
 
-import { REMOTE_CONNECT_PATH } from './routes/remote'
-
 /**
  * A missing address is treated as loopback: it only occurs for in-process
  * `app.handle()` calls that never touch a socket, never for a real remote peer.
@@ -50,17 +48,8 @@ export function allowsKeylessModelRequest(request: Request): boolean {
 export function screenLanRequest(request: Request, pathname: string): { error: string } | undefined {
   const preferences = application.get('PreferenceService')
   const enabled = preferences.get('feature.api_gateway.enabled')
-  const pairingEnabled = enabled && preferences.get('feature.api_gateway.host') === '0.0.0.0'
-  if (pathname === REMOTE_CONNECT_PATH && !pairingEnabled) return { error: 'Forbidden: LAN access is disabled' }
   if (isLoopbackAddress(readRemoteAddress(request))) return undefined
   if (!enabled) return { error: 'Forbidden: LAN access is disabled' }
-  if (
-    pairingEnabled &&
-    request.method === 'GET' &&
-    pathname === REMOTE_CONNECT_PATH &&
-    request.headers.get('upgrade')?.toLowerCase() === 'websocket'
-  )
-    return undefined
   if (preferences.get('feature.api_gateway.lan_http_enabled') === true && isModelApiRequest(request, pathname)) {
     return undefined
   }

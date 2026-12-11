@@ -241,7 +241,6 @@ export const DefaultUseCache: UseCacheSchema = {
     text: '',
     tokens: [],
     files: [],
-    knowledgeBaseIds: [],
     mentionedModelIds: [],
     modelMultiSelectMode: false
   },
@@ -277,7 +276,6 @@ export const DefaultUseCache: UseCacheSchema = {
     text: '',
     tokens: [],
     files: [],
-    knowledgeBaseIds: [],
     workspaceKey: '',
     agentId: ''
   },

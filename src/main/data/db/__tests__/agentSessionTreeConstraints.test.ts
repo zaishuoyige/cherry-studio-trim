@@ -1,4 +1,4 @@
-import { setupTestDatabase } from '@test-helpers/db'
+import { seedSessionRoot, setupTestDatabase } from '@test-helpers/db'
 import { resolveMigrationsPath } from '@test-helpers/db/internal/migrationsPath'
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest'
 import { applyMigrations } from '@data/db/applyMigrations'
 import { agentSessionTable as sessions } from '@data/db/schemas/agentSession'
 import { agentSessionMessageTable as messages } from '@data/db/schemas/agentSessionMessage'
-import { agentSessionMessageService as service } from '@data/services/AgentSessionMessageService'
 import { readAgentSessionPath } from '@data/services/agentSessionMessageTree'
 
 function seedSessions(dbh: ReturnType<typeof setupTestDatabase>) {
@@ -24,28 +23,29 @@ describe('Session tree storage constraints', () => {
 
   it('rejects dangling and cross-session parents, root mismatches and direct parent deletion', () => {
     seedSessions(dbh)
-    const root = service.captureHead('flat')
-    const other = service.captureHead('branched')
+    const root = seedSessionRoot(dbh.db, 'flat')
+    const other = seedSessionRoot(dbh.db, 'branched')
     const insert = (role: string, parentId: string | null) =>
       dbh.db.insert(messages).values({ sessionId: 'flat', role, parentId, status: 'success', data: {} }).run()
     expect(() => insert('user', null)).toThrow()
     expect(() => insert('user', 'missing')).toThrow()
     expect(() => insert('user', other)).toThrow()
     expect(() => insert('root', root)).toThrow()
-    const first = service.saveMessage({ sessionId: 'flat', message: { role: 'user', data: {} } })
-    const second = service.saveMessage({ sessionId: 'flat', message: { role: 'assistant', data: {} } })
+    const first = dbh.db
+      .insert(messages)
+      .values({ sessionId: 'flat', parentId: root, role: 'user', status: 'success', data: {} })
+      .returning()
+      .get()
+    insert('assistant', first.id)
     expect(() => dbh.db.update(messages).set({ parentId: other }).where(eq(messages.id, first.id)).run()).toThrow()
     expect(() => dbh.db.delete(messages).where(eq(messages.id, first.id)).run()).toThrow()
-    service.deleteSessionMessage('flat', first.id)
-    expect(readAgentSessionPath(dbh.db, 'flat').map((row) => row.id)).toEqual([second.id])
-    expect(dbh.db.select().from(messages).where(eq(messages.id, second.id)).get()?.parentId).toBe(root)
     expect(dbh.sqlite.pragma('foreign_key_check')).toEqual([])
   })
 
   it('deletes a session with a deep chain without recursive self-cascade or touching other sessions', () => {
     seedSessions(dbh)
-    let parentId = service.captureHead('flat')
-    const otherRoot = service.captureHead('branched')
+    let parentId = seedSessionRoot(dbh.db, 'flat')
+    const otherRoot = seedSessionRoot(dbh.db, 'branched')
     dbh.db.transaction((tx) => {
       for (let i = 0; i < 2000; i++) {
         const id = `message-${i}`
@@ -228,15 +228,12 @@ describe('Session tree upgrade after continuing a legacy conversation', () => {
 
     applyMigrations(dbh.db, resolveMigrationsPath())
 
-    const first = service.listSessionMessages('flat', { limit: 2 })
-    expect(first.items.map((row) => row.id)).toEqual(['new-answer', 'new-question'])
-    expect(first.nextCursor).toBeTruthy()
-    const second = service.listSessionMessages('flat', { limit: 2, cursor: first.nextCursor })
-    expect(second.items.map((row) => [row.id, row.data.parts])).toEqual([
-      ['old-answer', [{ type: 'text', text: 'first answer' }]],
-      ['old-question', [{ type: 'text', text: 'first question' }]]
+    expect(readAgentSessionPath(dbh.db, 'flat').map((row) => row.id)).toEqual([
+      'old-question',
+      'old-answer',
+      'new-question',
+      'new-answer'
     ])
-    expect(second.nextCursor).toBeUndefined()
     expect(readAgentSessionPath(dbh.db, 'flat', 'alternate').map((row) => row.id)).toEqual([
       'old-question',
       'old-answer',

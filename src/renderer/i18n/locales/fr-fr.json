@@ -5974,7 +5974,6 @@
   "settings.prompts.add": "Ajouter un prompt",
   "settings.prompts.binding.manageTargets": "Gérer les cibles de {{title}}",
   "settings.prompts.binding.noTargets": "Aucune cible disponible",
-  "settings.prompts.binding.searchTargets": "Rechercher des assistants ou des agents",
   "settings.prompts.binding.targetCount": "{{count}} cibles",
   "settings.prompts.binding.unassigned": "Non attribué",
   "settings.prompts.contentLabel": "Contenu",

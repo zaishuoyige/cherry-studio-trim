@@ -79,7 +79,6 @@ interface Props {
   onOpenSkillMarketplace: () => void
   onOpenSystemSkills?: () => void
   onCreateSkillWithAgent?: () => void
-  onLaunchSkill?: (resource: ResourceItem) => void
   groups: GroupItem[]
   activeGroupId: string | null
   onGroupFilter: (groupId: string | null) => void
@@ -235,7 +234,6 @@ export const ResourceGrid: FC<Props> = ({
   onOpenSkillMarketplace,
   onOpenSystemSkills,
   onCreateSkillWithAgent,
-  onLaunchSkill,
   groups,
   activeGroupId,
   onGroupFilter,
@@ -597,7 +595,6 @@ export const ResourceGrid: FC<Props> = ({
               onDuplicate={onDuplicate}
               onEdit={onEdit}
               onExport={onExport}
-              onLaunchSkill={onLaunchSkill}
             />
           )}
         </div>
@@ -644,7 +641,6 @@ interface VirtualizedResourceGridProps {
   onDuplicate: (r: ResourceItem) => void
   onEdit: (r: ResourceItem) => void
   onExport: (r: ResourceItem) => void
-  onLaunchSkill?: (r: ResourceItem) => void
 }
 
 function VirtualizedResourceGrid({
@@ -656,8 +652,7 @@ function VirtualizedResourceGrid({
   onDelete,
   onDuplicate,
   onEdit,
-  onExport,
-  onLaunchSkill
+  onExport
 }: VirtualizedResourceGridProps) {
   const isSkillList = variant === 'settings' && columnCount === 1 && resources[0]?.type === 'skill'
   const rows = useMemo(() => {
@@ -709,7 +704,6 @@ function VirtualizedResourceGrid({
                 onDuplicate={onDuplicate}
                 onEdit={onEdit}
                 onExport={onExport}
-                onLaunchSkill={onLaunchSkill}
               />
             ))}
           </div>

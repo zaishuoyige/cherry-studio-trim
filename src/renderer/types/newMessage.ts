@@ -59,7 +59,6 @@ export interface PlaceholderMessageBlock extends BaseMessageBlock {
 export interface MainTextMessageBlock extends BaseMessageBlock {
   type: MessageBlockType.MAIN_TEXT
   content: string
-  knowledgeBaseIds?: string[]
   // Citation references
   citationReferences?: {
     citationBlockId?: string

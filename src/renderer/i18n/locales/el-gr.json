@@ -5974,7 +5974,6 @@
   "settings.prompts.add": "Προσθήκη Prompt",
   "settings.prompts.binding.manageTargets": "Διαχείριση στόχων για {{title}}",
   "settings.prompts.binding.noTargets": "Δεν υπάρχουν διαθέσιμοι στόχοι",
-  "settings.prompts.binding.searchTargets": "Αναζήτηση βοηθών ή πρακτόρων",
   "settings.prompts.binding.targetCount": "{{count}} στόχοι",
   "settings.prompts.binding.unassigned": "Δεν έχει ανατεθεί",
   "settings.prompts.contentLabel": "Περιεχόμενο",

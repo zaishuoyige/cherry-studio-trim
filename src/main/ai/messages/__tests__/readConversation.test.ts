@@ -2,11 +2,7 @@ import { setupTestDatabase } from '@test-helpers/db'
 import { MockMainFileManagerExport } from '@test-mocks/main/FileManager'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { agentTable } from '@data/db/schemas/agent'
 import { fileEntryTable } from '@data/db/schemas/file'
-import { agentSessionMessageService } from '@data/services/AgentSessionMessageService'
-import { agentSessionService } from '@data/services/AgentSessionService'
-import { agentWorkspaceService } from '@data/services/AgentWorkspaceService'
 import { messageService } from '@data/services/MessageService'
 import { temporaryChatService } from '@data/services/TemporaryChatService'
 import { topicService } from '@data/services/TopicService'
@@ -42,7 +38,7 @@ function persistedToolData(fileEntryId: string) {
   } as never
 }
 
-type TopicReadResult = Extract<ReturnType<typeof readConversation>, { source: 'topic' }>
+type TopicReadResult = Extract<ReturnType<typeof readConversation>, { source: 'topic'; messages: unknown }>
 
 function topicOf(result: ReturnType<typeof readConversation>): TopicReadResult {
   if (result.source !== 'topic' || !('messages' in result)) throw new Error('Expected a topic conversation')
@@ -115,39 +111,7 @@ describe('readConversation', () => {
     expect(afterAppend.messages.some((item) => item.message.id === later.id)).toBe(true)
   })
 
-  it('reads Agent Session messages and temporary messages by the same session_id contract', () => {
-    dbh.db
-      .insert(agentTable)
-      .values({
-        id: 'agent-read-test',
-        type: 'claude-code',
-        name: 'Reader',
-        instructions: '',
-        orderKey: 'read-agent'
-      })
-      .run()
-    const workspace = agentWorkspaceService.findOrCreateByPath('/tmp/cherry-read-conversation')
-    const session = agentSessionService.create({
-      agentId: 'agent-read-test',
-      name: 'Agent history',
-      workspace: { type: 'user', workspaceId: workspace.id }
-    })
-    const [agentMessage] = dbh.db.transaction((tx) =>
-      agentSessionMessageService.saveMessagesTx(tx, {
-        sessionId: session.id,
-        messages: [
-          {
-            id: crypto.randomUUID(),
-            role: 'user',
-            data: { parts: [{ type: 'text', text: 'agent message' }] },
-            status: 'success'
-          }
-        ]
-      })
-    )
-    const agentResult = readConversation({ sessionId: session.id, messageId: agentMessage.id })
-    expect(agentResult).toMatchObject({ source: 'agent', message: { id: agentMessage.id, sessionId: session.id } })
-
+  it('reads temporary messages before and after persisting the topic', () => {
     const temporary = temporaryChatService.createTopic({ name: 'temporary' })
     temporaryTopicId = temporary.id
     const temporaryMessage = temporaryChatService.appendMessage(temporary.id, {
@@ -176,32 +140,11 @@ describe('readConversation', () => {
     )
   })
 
-  it('rejects missing, ambiguous and source-incompatible reads', () => {
+  it('rejects missing and source-incompatible reads', () => {
     expect(() => readConversation({ sessionId: 'missing-session' })).toThrowError(
       expect.objectContaining({ code: 'NOT_FOUND' })
     )
 
-    const topic = topicService.create({ name: 'ambiguous topic' })
-    dbh.db
-      .insert(agentTable)
-      .values({
-        id: 'agent-ambiguous',
-        type: 'claude-code',
-        name: 'Ambiguous Agent',
-        instructions: '',
-        orderKey: 'ambiguous-agent'
-      })
-      .run()
-    const workspace = agentWorkspaceService.findOrCreateByPath('/tmp/cherry-ambiguous-conversation')
-    dbh.db.transaction((tx) => {
-      agentSessionService.createTx(tx, topic.id, {
-        agentId: 'agent-ambiguous',
-        name: 'Ambiguous session',
-        workspace: { type: 'user', workspaceId: workspace.id }
-      })
-    })
-
-    expect(() => readConversation({ sessionId: topic.id })).toThrowError(expect.objectContaining({ code: 'AMBIGUOUS' }))
     const invalidTopic = topicService.create({ name: 'invalid query topic' })
     expect(() => readConversation({ sessionId: invalidTopic.id, messageId: 'missing', limit: 1 })).toThrowError(
       expect.objectContaining({ code: 'INVALID_PARAMS' })
@@ -266,52 +209,6 @@ describe('readConversation', () => {
       output: expect.stringContaining('persisted output no longer available')
     })
   })
-
-  it('keeps the legacy agent-session topic prefix compatible with persisted tool result reads', async () => {
-    dbh.db
-      .insert(agentTable)
-      .values({
-        id: 'agent-prefixed-read',
-        type: 'claude-code',
-        name: 'Prefixed Reader',
-        instructions: '',
-        orderKey: 'prefixed-read'
-      })
-      .run()
-    const workspace = agentWorkspaceService.findOrCreateByPath('/tmp/cherry-prefixed-read')
-    const session = agentSessionService.create({
-      agentId: 'agent-prefixed-read',
-      name: 'Prefixed history',
-      workspace: { type: 'user', workspaceId: workspace.id }
-    })
-    const fileId = '019606a0-0000-7000-8000-00000000f103'
-    const now = Date.now()
-    dbh.db
-      .insert(fileEntryTable)
-      .values({
-        id: fileId,
-        origin: 'internal',
-        name: 'vfs_0123456789abcdef',
-        ext: 'txt',
-        size: 12,
-        cleanupPolicy: 'delete_when_unreferenced',
-        createdAt: now,
-        updatedAt: now
-      })
-      .run()
-    const [message] = dbh.db.transaction((tx) =>
-      agentSessionMessageService.saveMessagesTx(tx, {
-        sessionId: session.id,
-        messages: [{ id: crypto.randomUUID(), role: 'assistant', data: persistedToolData(fileId), status: 'success' }]
-      })
-    )
-    fileManager.read.mockResolvedValue({ content: 'legacy full output' })
-
-    await expect(findPersistedToolOutput(`agent-session:${session.id}`, message.id, 'call-1')).resolves.toEqual({
-      found: true,
-      output: 'legacy full output'
-    })
-  })
   it('reads a real current branch through pagination and restores chronological order', () => {
     const topic = topicService.create({ name: `handoff pagination ${Date.now()}` })
     const messageIds: string[] = []
@@ -331,42 +228,5 @@ describe('readConversation', () => {
 
     expect(material.messages).toHaveLength(400)
     expect(material.messages.map((message) => message.id)).toEqual(messageIds)
-  })
-
-  it('reads Agent and temporary sources with their own query contracts without creating either source', () => {
-    const agentId = `handoff-agent-${Date.now()}`
-    dbh.db
-      .insert(agentTable)
-      .values({ id: agentId, type: 'claude-code', name: 'Handoff Agent', instructions: '', orderKey: agentId })
-      .run()
-    const workspace = agentWorkspaceService.findOrCreateByPath(`/tmp/cherry-handoff-${Date.now()}`)
-    const session = agentSessionService.create({
-      agentId,
-      name: 'Handoff source',
-      workspace: { type: 'user', workspaceId: workspace.id }
-    })
-    dbh.db.transaction((tx) =>
-      agentSessionMessageService.saveMessagesTx(tx, {
-        sessionId: session.id,
-        messages: [{ role: 'user', data: { parts: [{ type: 'text', text: 'Agent source' }] }, status: 'success' }]
-      })
-    )
-    const agentMaterial = readAllConversationMessages({ sessionId: session.id })
-    expect(agentMaterial.source).toBe('agent')
-    expect(agentMaterial.messages.length).toBe(1)
-
-    const temporary = temporaryChatService.createTopic({ name: 'Handoff temporary source' })
-    temporaryTopicId = temporary.id
-    const temporaryMessage = temporaryChatService.appendMessage(temporary.id, {
-      role: 'user',
-      data: { parts: [{ type: 'text', text: 'Temporary source' }] },
-      status: 'success'
-    })
-    const temporaryMaterial = readAllConversationMessages({ sessionId: temporary.id })
-    expect(temporaryMaterial).toMatchObject({
-      source: 'temporary',
-      sessionId: temporary.id,
-      messages: [expect.objectContaining({ id: temporaryMessage.id })]
-    })
   })
 })

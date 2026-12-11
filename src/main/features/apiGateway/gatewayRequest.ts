@@ -124,9 +124,6 @@ export function readGatewayRequest(config: MessageConfig) {
       (config.fastMode === true ||
         (isInternalRequest && config.requestHeaders?.get(CHERRY_FAST_MODE_HEADER) === 'true'))
   }
-  const agentSessionId =
-    config.agentContext?.agentSessionId ??
-    (config.requestHeaders ? application.get('ApiGatewayService').getAgentSessionId(config.requestHeaders) : undefined)
   const isInternalAnthropicAgentRequest = inputFormat === 'anthropic' && isInternalRequest
   const isStreaming = config.streaming ?? ('stream' in params && (params as { stream?: boolean }).stream === true)
   return {
@@ -137,7 +134,7 @@ export function readGatewayRequest(config: MessageConfig) {
     isInternalRequest,
     isInternalAnthropicAgentRequest,
     isStreaming,
-    agentSessionId,
+    agentSessionId: config.agentContext?.agentSessionId,
     turnOptions,
     reasoning,
     asClientError

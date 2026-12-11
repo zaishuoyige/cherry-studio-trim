@@ -18,7 +18,6 @@ const mocks = vi.hoisted(() => ({
   openSettingsTab: vi.fn(),
   registerLaunchers: vi.fn<(launchers: unknown[], footerActions?: unknown[]) => () => void>(() => () => undefined),
   toastError: vi.fn(),
-  updateAgent: vi.fn(),
   updateAssistant: vi.fn(),
   updateList: vi.fn()
 }))
@@ -46,7 +45,6 @@ vi.mock('@renderer/hooks/useMcpServer', () => ({
 }))
 
 vi.mock('@renderer/hooks/resourceCatalog', () => ({
-  useAgentMutationsById: () => ({ updateAgent: mocks.updateAgent }),
   useAssistantMutationsById: () => ({ updateAssistant: mocks.updateAssistant })
 }))
 
@@ -147,7 +145,6 @@ describe('mcpStatusTool', () => {
     mocks.agentIds = []
     mocks.mcpServers = []
     mocks.mcpServerOptions = []
-    mocks.updateAgent.mockResolvedValue({})
     mocks.updateAssistant.mockResolvedValue({})
   })
 
@@ -173,28 +170,8 @@ describe('mcpStatusTool', () => {
     expect(onToggleBinding).toHaveBeenCalledWith('active', false)
   })
 
-  it('builds session rows from all installed servers even when the current agent has no bindings', () => {
-    const onToggleBinding = vi.fn()
-    const items = buildMcpStatusItems({
-      agent: { mcps: [] },
-      mcpServers: [
-        server({ id: 'active', name: 'filesystem', isActive: true }),
-        server({ id: 'inactive', name: 'search', isActive: false })
-      ],
-      mcpStatuses: { active: status('error') },
-      canEditBindings: true,
-      onToggleBinding,
-      scope: TopicType.Session,
-      t
-    })
-
-    items[0].action?.({} as any)
-    expect(onToggleBinding).toHaveBeenCalledWith('active', true)
-  })
-
-  it('updates only the assistant or agent MCP binding field for the active scope', async () => {
+  it('updates the assistant MCP binding field for the active scope', async () => {
     const updateAssistant = vi.fn().mockResolvedValue({})
-    const updateAgent = vi.fn().mockResolvedValue({})
     const assistant = {
       settings: { mcpMode: 'manual' },
       mcpServerIds: ['existing']
@@ -206,30 +183,14 @@ describe('mcpStatusTool', () => {
         enabled: true,
         scope: TopicType.Chat,
         serverId: 'new-server',
-        updateAgent,
         updateAssistant
       })
     ).resolves.toBe(true)
     expect(updateAssistant).toHaveBeenCalledWith({ mcpServerIds: ['existing', 'new-server'] })
-    expect(updateAgent).not.toHaveBeenCalled()
-
-    await expect(
-      updateMcpBinding({
-        agent: { mcps: ['existing', 'remove-me'] },
-        enabled: false,
-        scope: TopicType.Session,
-        serverId: 'remove-me',
-        updateAgent,
-        updateAssistant
-      })
-    ).resolves.toBe(true)
-    expect(updateAgent).toHaveBeenCalledWith({ mcps: ['existing'] })
-    expect(updateAssistant).toHaveBeenCalledTimes(1)
   })
 
   it.each(['auto', 'disabled'] as const)('does not mutate chat bindings in %s mode', async (mcpMode) => {
     const updateAssistant = vi.fn().mockResolvedValue({})
-    const updateAgent = vi.fn().mockResolvedValue({})
 
     await expect(
       updateMcpBinding({
@@ -237,12 +198,10 @@ describe('mcpStatusTool', () => {
         enabled: true,
         scope: TopicType.Chat,
         serverId: 'server',
-        updateAgent,
         updateAssistant
       })
     ).resolves.toBe(false)
     expect(updateAssistant).not.toHaveBeenCalled()
-    expect(updateAgent).not.toHaveBeenCalled()
   })
 
   it('registers a root-panel-only launcher that opens a read-only MCP panel and clears typed query text', () => {

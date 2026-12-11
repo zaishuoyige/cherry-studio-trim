@@ -537,8 +537,7 @@ describe('VoiceSettings', () => {
     publishAsrInstallation({ status: 'downloading', percent: 75 })
     act(() => {
       cacheService.setShared(LOCAL_MODEL_STATUS_CACHE_KEY, {
-        ...cacheService.getShared(LOCAL_MODEL_STATUS_CACHE_KEY),
-        [DEFAULT_LOCAL_MODEL_BUNDLE_BY_CAPABILITY.ocr]: { status: 'ready', percent: 100 }
+        ...cacheService.getShared(LOCAL_MODEL_STATUS_CACHE_KEY)
       })
     })
     expect(voice.getModelStatus).not.toHaveBeenCalled()

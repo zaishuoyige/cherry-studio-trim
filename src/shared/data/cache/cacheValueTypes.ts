@@ -171,7 +171,6 @@ export interface CacheComposerDraftBase {
   text: string
   tokens: CacheComposerSerializedToken[]
   files: CacheComposerAttachment[]
-  knowledgeBaseIds: string[]
 }
 
 export interface CacheChatComposerDraft extends CacheComposerDraftBase {

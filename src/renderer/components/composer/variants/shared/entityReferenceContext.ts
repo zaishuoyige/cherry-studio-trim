@@ -1,5 +1,4 @@
 import { getTopicMessages } from '@renderer/hooks/useTopic'
-import { getAgentSessionMessagesForExport } from '@renderer/services/agentSessionExport'
 import { getNamingTextContent } from '@renderer/utils/message/find'
 
 export interface ReferenceTranscriptEntry {
@@ -73,10 +72,7 @@ export async function fetchEntityReferencePromptText(target: EntityReferenceTarg
   const messages =
     target.entityType === 'topic'
       ? await getTopicMessages(target.id, { maxMessages: REFERENCE_CONTEXT_MAX_MESSAGES })
-      : await getAgentSessionMessagesForExport(
-          { id: target.id, agentId: target.agentId, name: target.name },
-          { maxMessages: REFERENCE_CONTEXT_MAX_MESSAGES }
-        )
+      : []
 
   return buildEntityReferencePromptText({
     name: target.name,

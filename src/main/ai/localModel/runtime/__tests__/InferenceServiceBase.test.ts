@@ -49,7 +49,7 @@ import { UtilityProcessManager } from '@main/core/utilityProcess/UtilityProcessM
 import type { LocalModelBundleId } from '@shared/data/presets/localModel'
 
 import { asrInferenceProcess } from '../../capabilities/asr/AsrInferenceService'
-import { embeddingInferenceProcess, type InferenceProcessDefinition, ocrInferenceProcess } from '../inferenceProcess'
+import type { InferenceProcessDefinition } from '../inferenceProcess'
 import { InferenceServiceBase } from '../InferenceServiceBase'
 
 /**
@@ -71,23 +71,23 @@ let definition: InferenceProcessDefinition<EchoContract>
 
 class TestInferenceService extends InferenceServiceBase<EchoContract> {
   constructor() {
-    super(definition, 'embedding')
+    super(definition, 'asr')
   }
 
-  ping(signal?: AbortSignal, modelId: LocalModelBundleId = 'qwen3-embedding-0.6b') {
+  ping(signal?: AbortSignal, modelId: LocalModelBundleId = 'funasr-nano-int8') {
     return this.run(modelId, 'ping', () => undefined, { signal })
   }
 
   block(signal?: AbortSignal) {
-    return this.run('qwen3-embedding-0.6b', 'wait', () => undefined, { signal })
+    return this.run('funasr-nano-int8', 'wait', () => undefined, { signal })
   }
 
   boom() {
-    return this.run('qwen3-embedding-0.6b', 'fail', () => undefined)
+    return this.run('funasr-nano-int8', 'fail', () => undefined)
   }
 
   nothing() {
-    return this.run('qwen3-embedding-0.6b', 'noop', () => undefined)
+    return this.run('funasr-nano-int8', 'noop', () => undefined)
   }
 }
 
@@ -126,7 +126,7 @@ beforeEach(() => {
   initDataSeen.length = 0
   definition = {
     ...echoDefinition({ createInitData: () => ({ appPath: '/app' }) }),
-    resolveRuntimeProfile: embeddingInferenceProcess.resolveRuntimeProfile
+    resolveRuntimeProfile: asrInferenceProcess.resolveRuntimeProfile
   } as InferenceProcessDefinition<EchoContract>
 })
 
@@ -185,18 +185,18 @@ describe('InferenceServiceBase stream ownership', () => {
     utilityProcessManager.current = manager
     class StreamingService extends InferenceServiceBase<StreamingContract> {
       constructor() {
-        super(streamDefinition, 'embedding')
+        super(streamDefinition, 'asr')
       }
       stream(signal?: AbortSignal) {
         const limits = { maxFrameBytes: 128, maxBufferedBytes: 256, maxBufferedFrames: 2, maxPendingWrites: 1 }
-        return this.openStream('qwen3-embedding-0.6b', 'audio', () => undefined, {
+        return this.openStream('funasr-nano-int8', 'audio', () => undefined, {
           signal,
           input: limits,
           output: limits
         })
       }
       ping() {
-        return this.run('qwen3-embedding-0.6b', 'ping', () => undefined)
+        return this.run('funasr-nano-int8', 'ping', () => undefined)
       }
     }
     const service = new StreamingService()
@@ -243,7 +243,7 @@ describe('InferenceServiceBase dispatch', () => {
     await expect(second).resolves.toBe('pong')
   })
 
-  it.each([embeddingInferenceProcess, ocrInferenceProcess, asrInferenceProcess])(
+  it.each([asrInferenceProcess])(
     '$id cancellation waits for exit before dispatching the next native operation',
     async (processDefinition) => {
       definition = { ...definition, cancellation: processDefinition.cancellation }
@@ -294,7 +294,7 @@ describe('InferenceServiceBase dispatch', () => {
     }
   )
 
-  it.each([embeddingInferenceProcess, ocrInferenceProcess, asrInferenceProcess])(
+  it.each([asrInferenceProcess])(
     '$id skips a cancelled queued request without killing the active process',
     async (processDefinition) => {
       definition = { ...definition, cancellation: processDefinition.cancellation }
@@ -413,7 +413,7 @@ describe('InferenceServiceBase teardown', () => {
 
     let spawnsDuringAfter = 0
     const blocked = rejectionOf(
-      service.removeModelThen('qwen3-embedding-0.6b', async () => {
+      service.removeModelThen('funasr-nano-int8', async () => {
         spawnsDuringAfter = adapter.spawns.filter((spawn) => !spawn.child.exited).length
         await service.ping()
       })
@@ -430,7 +430,7 @@ describe('model-scoped removal', () => {
     const active = service.block()
     await waitUntil(() => childStates[0]?.waitSignals.length === 1, 'active inference')
     let removed = false
-    await service.removeModelThen('pp-ocrv6-medium', async () => {
+    await service.removeModelThen('qwen3-asr-1.7b-8bit', async () => {
       removed = true
     })
     expect(removed).toBe(true)
@@ -444,8 +444,8 @@ describe('model-scoped removal', () => {
     const { service, adapter } = await createService()
     const active = service.block()
     await waitUntil(() => childStates[0]?.waitSignals.length === 1, 'active inference')
-    const queued = rejectionOf(service.ping(undefined, 'pp-ocrv6-medium'))
-    await service.removeModelThen('pp-ocrv6-medium', async () => {})
+    const queued = rejectionOf(service.ping(undefined, 'qwen3-asr-1.7b-8bit'))
+    await service.removeModelThen('qwen3-asr-1.7b-8bit', async () => {})
     childStates[0].release()
     await expect(active).resolves.toBe('released')
     expect(await queued).toHaveProperty('code', 'PROCESS_BLOCKED')

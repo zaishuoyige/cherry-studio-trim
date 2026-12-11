@@ -9,9 +9,7 @@ import * as z from 'zod'
 
 import type { Prompt, PromptBindingRelation, PromptBindingTarget } from '../../types/prompt'
 import {
-  PromptAgentBindingTargetSchema,
   PromptAssistantBindingTargetSchema,
-  PromptBindingTargetSchema,
   PromptIdSchema as SharedPromptIdSchema,
   PromptSchema,
   PromptVisibilitySchema
@@ -30,7 +28,7 @@ export const CreatePromptSchema = PromptSchema.pick({
   visibility: true
 })
   .extend({
-    bindingTarget: PromptBindingTargetSchema.optional()
+    bindingTarget: PromptAssistantBindingTargetSchema.optional()
   })
   .refine((dto) => dto.visibility === 'restricted' || dto.bindingTarget === undefined, {
     message: 'Global prompts cannot have an initial binding target',
@@ -40,7 +38,7 @@ export type CreatePromptDto = z.infer<typeof CreatePromptSchema>
 
 export const UpdatePromptSchema = PromptSchema.pick({ title: true, content: true, visibility: true })
   .partial()
-  .extend({ expectedBindings: z.array(PromptBindingTargetSchema).optional() })
+  .extend({ expectedBindings: z.array(PromptAssistantBindingTargetSchema).optional() })
   .refine((dto) => dto.title !== undefined || dto.content !== undefined || dto.visibility !== undefined, {
     message: 'At least one field is required'
   })
@@ -62,11 +60,6 @@ const PromptTargetListQuerySchema = z.discriminatedUnion('targetType', [
     targetType: z.literal('assistant'),
     targetId: PromptAssistantBindingTargetSchema.shape.id,
     includeGlobal: z.boolean()
-  }),
-  PromptTextSearchQuerySchema.extend({
-    targetType: z.literal('agent'),
-    targetId: PromptAgentBindingTargetSchema.shape.id,
-    includeGlobal: z.boolean()
   })
 ])
 
@@ -79,11 +72,6 @@ export const PromptBindingParamsSchema = z.discriminatedUnion('targetType', [
     id: PromptIdSchema,
     targetType: z.literal('assistant'),
     targetId: PromptAssistantBindingTargetSchema.shape.id
-  }),
-  z.strictObject({
-    id: PromptIdSchema,
-    targetType: z.literal('agent'),
-    targetId: PromptAgentBindingTargetSchema.shape.id
   })
 ])
 export type PromptBindingParams = z.infer<typeof PromptBindingParamsSchema>
@@ -92,10 +80,6 @@ export const PromptBindingTargetParamsSchema = z.discriminatedUnion('targetType'
   z.strictObject({
     targetType: z.literal('assistant'),
     targetId: PromptAssistantBindingTargetSchema.shape.id
-  }),
-  z.strictObject({
-    targetType: z.literal('agent'),
-    targetId: PromptAgentBindingTargetSchema.shape.id
   })
 ])
 export type PromptBindingTargetParams = z.infer<typeof PromptBindingTargetParamsSchema>

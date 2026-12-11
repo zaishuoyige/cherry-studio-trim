@@ -13,12 +13,7 @@
  */
 import type { ApiImplementation } from '@shared/data/api/types'
 
-import { agentHandlers } from './agents'
-import { agentSessionMessageHandlers } from './agentSessionMessages'
-import { agentSessionHandlers } from './agentSessions'
-import { agentWorkspaceHandlers } from './agentWorkspaces'
 import { aiUsageRecordHandlers } from './aiUsageRecords'
-import { apiGatewayPairedDeviceHandlers } from './apiGatewayPairedDevices'
 import { archiveHandlers } from './archives'
 import { artifactHandlers } from './artifacts'
 import { assistantHandlers } from './assistants'
@@ -27,18 +22,15 @@ import { diagnosticReportHandlers } from './diagnosticReports'
 import { fileHandlers } from './files'
 import { groupHandlers } from './groups'
 import { jobHandlers } from './jobs'
-import { knowledgeHandlers } from './knowledges'
 import { mcpServerHandlers } from './mcpServers'
 import { messageHandlers } from './messages'
 import { modelHandlers } from './models'
-import { noteHandlers } from './notes'
 import { notificationHandlers } from './notifications'
 import { paintingHandlers } from './paintings'
 import { pinHandlers } from './pins'
 import { promptHandlers } from './prompts'
 import { providerHandlers } from './providers'
 import { searchHandlers } from './search'
-import { skillHandlers } from './skills'
 import { tagHandlers } from './tags'
 import { topicHandlers } from './topics'
 import { translateHandlers } from './translate'
@@ -51,10 +43,8 @@ import { translateHandlers } from './translate'
  * TypeScript ensures exhaustive coverage - missing handlers cause compile errors.
  */
 export const apiHandlers: ApiImplementation = {
-  ...apiGatewayPairedDeviceHandlers,
-  ...agentHandlers,
-  ...artifactHandlers,
   ...archiveHandlers,
+  ...artifactHandlers,
   ...assistantHandlers,
   ...browserVisitHandlers,
   ...diagnosticReportHandlers,
@@ -64,19 +54,13 @@ export const apiHandlers: ApiImplementation = {
   ...modelHandlers,
   ...paintingHandlers,
   ...providerHandlers,
-  ...agentSessionHandlers,
-  ...agentSessionMessageHandlers,
-  ...skillHandlers,
-  ...knowledgeHandlers,
   ...translateHandlers,
   ...mcpServerHandlers,
-  ...noteHandlers,
   ...notificationHandlers,
   ...tagHandlers,
   ...groupHandlers,
   ...pinHandlers,
   ...promptHandlers,
-  ...agentWorkspaceHandlers,
   ...jobHandlers,
   ...searchHandlers,
   ...aiUsageRecordHandlers

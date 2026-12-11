@@ -1,35 +1,24 @@
 import type { IpcRequestSchemas } from '@shared/ipc/schemas/ipcSchemas'
 import type { IpcHandlersFor } from '@shared/ipc/types'
 
-import { agentHandlers } from './agent'
 import { aiHandlers } from './ai'
 import { apiGatewayHandlers } from './apiGateway'
 import { appHandlers } from './app'
 import { assistantHandlers } from './assistant'
 import { backupHandlers } from './backup'
 import { binaryHandlers } from './binary'
-import { cherryCloudHandlers } from './cherryCloud'
-import { cherryinHandlers } from './cherryin'
 import { citationHandlers } from './citation'
-import { codeCliHandlers } from './codeCli'
-import { computerUseHandlers } from './computerUse'
-import { deepSeekHarnessHandlers } from './deepSeekHarness'
 import { diagnosticsHandlers } from './diagnostics'
 import { doctorHandlers } from './doctor'
-import { doctorAgentHandlers } from './doctorAgent'
 import { exportHandlers } from './export'
 import { externalAppHandlers } from './externalApp'
 import { fileHandlers } from './file'
 import { fileObservationHandlers } from './fileObservation'
-import { fileProcessingHandlers } from './fileProcessing'
-import { hermesDashboardHandlers } from './hermesDashboard'
-import { knowledgeHandlers } from './knowledge'
 import { localModelHandlers } from './localModel'
 import { mcpHandlers } from './mcp'
 import { navigationHandlers } from './navigation'
 import { notificationHandlers } from './notification'
 import { oauthHandlers } from './oauth'
-import { openclawHandlers } from './openclaw'
 import { ovmsHandlers } from './ovms'
 import { pdfjsHandlers } from './pdfjs'
 import { printHandlers } from './print'
@@ -37,7 +26,6 @@ import { profileHandlers } from './profile'
 import { providerHandlers } from './provider'
 import { proxyHandlers } from './proxy'
 import { sandboxHandlers } from './sandbox'
-import { skillHandlers } from './skill'
 import { systemHandlers } from './system'
 import { tabHandlers } from './tab'
 import { toolResultHandlers } from './toolResult'
@@ -59,34 +47,23 @@ import { windowHandlers } from './window'
  */
 export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...aiHandlers,
-  ...agentHandlers,
   ...voiceHandlers,
   ...apiGatewayHandlers,
   ...appHandlers,
   ...backupHandlers,
   ...binaryHandlers,
-  ...cherryinHandlers,
-  ...cherryCloudHandlers,
   ...citationHandlers,
-  ...codeCliHandlers,
-  ...computerUseHandlers,
-  ...deepSeekHarnessHandlers,
   ...diagnosticsHandlers,
   ...doctorHandlers,
-  ...doctorAgentHandlers,
   ...exportHandlers,
   ...externalAppHandlers,
   ...fileHandlers,
   ...fileObservationHandlers,
-  ...fileProcessingHandlers,
-  ...hermesDashboardHandlers,
-  ...knowledgeHandlers,
   ...localModelHandlers,
   ...mcpHandlers,
   ...navigationHandlers,
   ...notificationHandlers,
   ...oauthHandlers,
-  ...openclawHandlers,
   ...ovmsHandlers,
   ...pdfjsHandlers,
   ...printHandlers,
@@ -95,7 +72,6 @@ export const ipcHandlers: IpcHandlersFor<IpcRequestSchemas> = {
   ...proxyHandlers,
   ...providerHandlers,
   ...sandboxHandlers,
-  ...skillHandlers,
   ...systemHandlers,
   ...tabHandlers,
   ...translateHandlers,

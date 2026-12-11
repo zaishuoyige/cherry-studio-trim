@@ -5974,7 +5974,6 @@
   "settings.prompts.add": "添加提示词",
   "settings.prompts.binding.manageTargets": "管理“{{title}}”的可用对象",
   "settings.prompts.binding.noTargets": "暂无可用对象",
-  "settings.prompts.binding.searchTargets": "搜索助手或智能体",
   "settings.prompts.binding.targetCount": "{{count}} 个对象",
   "settings.prompts.binding.unassigned": "未指定",
   "settings.prompts.contentLabel": "内容",

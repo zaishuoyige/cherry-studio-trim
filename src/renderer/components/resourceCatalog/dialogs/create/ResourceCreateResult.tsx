@@ -6,14 +6,9 @@ import { useTranslation } from 'react-i18next'
 import { Button, EmojiAvatar } from '@cherrystudio/ui'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
 import type { AutoConfigProgressView } from '@renderer/hooks/resourceCatalog'
-import { useKnowledgeBases } from '@renderer/hooks/useKnowledgeBase'
 import { useMcpServers } from '@renderer/hooks/useMcpServer'
 import { useModelById } from '@renderer/hooks/useModel'
-import { useInstalledSkills } from '@renderer/hooks/useSkills'
-import { permissionModeCards } from '@renderer/utils/agent'
-import { AGENT_RUNTIME_CAPABILITIES } from '@shared/ai/agentRuntimeCapabilities'
 
-import { getAgentBuiltinTools } from '../components/builtinTools'
 import type { ResourceCreateWizardFormValues, ResourceCreateWizardKind, ResourceCreateWizardValues } from './types'
 
 export type CreatedResource = {
@@ -130,7 +125,6 @@ function WorkingPicks({ picks }: { picks: string[] }) {
  * with what the model has produced so far: the prompt as it streams, then the picks as they arrive.
  */
 export function ResourceCreateWorkingView({
-  kind,
   form,
   progress
 }: {
@@ -144,7 +138,7 @@ export function ResourceCreateWorkingView({
     control: form.control,
     name: ['avatar', 'avatarImage', 'name', 'description']
   })
-  const isAgent = kind === 'agent'
+  const isAgent = false
   const fallbackName = isAgent
     ? t('library.config.dialogs.create.result.agent_fallback_name')
     : t('library.config.dialogs.create.result.assistant_fallback_name')
@@ -152,7 +146,6 @@ export function ResourceCreateWorkingView({
   const promptLines = prompt.split('\n').filter((line) => line.trim())
   const promptDone = progress?.promptDone ?? false
   const toolsDone = progress?.tools.done ?? false
-  const skillsDone = progress?.skills.done ?? false
   const toolsLabel = isAgent
     ? toolsDone
       ? t('library.config.dialogs.create.result.working.tools_done')
@@ -202,17 +195,6 @@ export function ResourceCreateWorkingView({
             <WorkingPicks picks={progress?.tools.picks ?? []} />
           </WorkingStep>
         ) : null}
-        {isAgent && toolsDone ? (
-          <WorkingStep
-            state={skillsDone ? 'done' : 'active'}
-            label={
-              skillsDone
-                ? t('library.config.dialogs.create.result.working.skills_done')
-                : t('library.config.dialogs.create.result.working.skills_active')
-            }>
-            <WorkingPicks picks={progress?.skills.picks ?? []} />
-          </WorkingStep>
-        ) : null}
       </div>
     </div>
   )
@@ -223,7 +205,6 @@ export function ResourceCreateWorkingView({
  * re-renders the dialog shell.
  */
 export function ResourceCreateResultView({
-  kind,
   created,
   onAdjust,
   onStart,
@@ -238,10 +219,8 @@ export function ResourceCreateResultView({
 }) {
   const { t } = useTranslation()
   const { values, generated } = created
-  const isAgent = kind === 'agent'
+  const isAgent = false
   const { model } = useModelById(values.modelId)
-  const { skills } = useInstalledSkills(undefined, { enabled: isAgent })
-  const { bases } = useKnowledgeBases()
   const { mcpServers } = useMcpServers()
 
   const namesOf = (items: readonly { id: string; name: string }[], ids: readonly string[], empty: string) => {
@@ -257,17 +236,6 @@ export function ResourceCreateResultView({
     : generated
       ? t('library.config.dialogs.create.result.prompt_generated')
       : t('library.config.dialogs.create.result.prompt_filled')
-  const permissionCard = permissionModeCards.find((card) => card.mode === values.permissionMode)
-  const caps = AGENT_RUNTIME_CAPABILITIES[values.agentType]
-  const builtinTools = getAgentBuiltinTools(values.agentType, values.knowledgeBaseIds.length > 0)
-  const disabledTools = new Set(values.disabledTools)
-  const settings = values.agentSettings
-  // Builtin skills are always enabled for a new Agent, whatever was picked.
-  const skillIds = [
-    ...skills.filter((skill) => skill.source === 'builtin').map((skill) => skill.id),
-    ...values.skillIds
-  ]
-
   return (
     <>
       <div className="flex flex-col gap-5 px-6 pt-6 pb-5">
@@ -280,26 +248,6 @@ export function ResourceCreateResultView({
         <div className="rounded-xl border border-border-subtle px-3.5 py-1.5">
           <SummaryRow label={t('library.config.prompt.label')}>{promptState}</SummaryRow>
           <SummaryRow label={t('common.model')}>{model?.name ?? values.modelId}</SummaryRow>
-          {isAgent && permissionCard ? (
-            <SummaryRow label={t('library.config.agent.section.permission.title')}>
-              {t(permissionCard.titleKey, permissionCard.titleFallback)}
-            </SummaryRow>
-          ) : null}
-          <SummaryRow label={t('library.config.agent.section.tools.tab.tools')}>
-            {isAgent
-              ? t('library.config.dialogs.create.result.tools_enabled', {
-                  enabled: builtinTools.filter((tool) => !disabledTools.has(tool.id)).length,
-                  total: builtinTools.length
-                })
-              : values.enableWebSearch
-                ? t('library.config.dialogs.create.result.web_search')
-                : t('library.config.dialogs.create.result.empty.not_enabled')}
-          </SummaryRow>
-          {isAgent ? (
-            <SummaryRow label={t('library.config.agent.section.tools.tab.skills')}>
-              {namesOf(skills, skillIds, notAdded)}
-            </SummaryRow>
-          ) : null}
           <SummaryRow label={t('library.config.agent.section.tools.tab.mcp')}>
             {namesOf(
               mcpServers,
@@ -307,16 +255,6 @@ export function ResourceCreateResultView({
               isAgent ? t('library.config.dialogs.create.result.empty.not_bound') : notAdded
             )}
           </SummaryRow>
-          <SummaryRow label={t('library.config.dialogs.create.step.knowledge')}>
-            {namesOf(bases, values.knowledgeBaseIds, t('library.config.dialogs.create.result.empty.not_linked'))}
-          </SummaryRow>
-          {isAgent && caps.heartbeat ? (
-            <SummaryRow label={t('library.config.agent.field.heartbeat_enabled.label')}>
-              {settings?.heartbeatEnabled
-                ? t('library.config.dialogs.create.result.heartbeat_every', { minutes: settings.heartbeatInterval })
-                : t('library.config.dialogs.create.result.heartbeat_off')}
-            </SummaryRow>
-          ) : null}
         </div>
       </div>
       <div className="flex shrink-0 items-center justify-end gap-2 px-6 pb-5">

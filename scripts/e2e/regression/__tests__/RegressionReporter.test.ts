@@ -106,15 +106,18 @@ describe('Playwright reporter contract', () => {
     const paths = getRunPaths(directory)
     const startRun = readRun(paths.runState)
     writeRun(paths.runState, createRun({ ...startRun.metadata, task: 'all' }))
-    const pairing = { title: 'Pairing', annotations: [{ type: 'regression-case', description: 'MP-141' }] } as TestCase
+    const windows = {
+      title: 'Multiple tabs and windows',
+      annotations: [{ type: 'regression-case', description: 'MP-131' }]
+    } as TestCase
     const reporter = new RegressionReporter()
-    reporter.onBegin(config, { allTests: () => [startup, pairing] } as Suite)
+    reporter.onBegin(config, { allTests: () => [startup, windows] } as Suite)
     reporter.onTestBegin(startup)
     reporter.onEnd({ status: 'failed', startTime: new Date(), duration: 10 })
     const run = readRun(paths.runState)
     expect(run.selections?.startup?.ids).toEqual(['S-01'])
-    expect(run.selections?.system?.ids).toEqual(['MP-141'])
-    expect(run.cases['MP-141'].status).toBe('pending')
+    expect(run.selections?.system?.ids).toEqual(['MP-131'])
+    expect(run.cases['MP-131'].status).toBe('pending')
   })
 
   it('persists the selection when the first collected case is not applicable', () => {

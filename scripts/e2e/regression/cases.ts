@@ -23,13 +23,6 @@ export const REGRESSION_CASES = [
     tasks: ['notes', 'notes-smoke']
   },
   {
-    id: 'MP-103',
-    title: 'Pin Mini Apps to the sidebar or launchpad',
-    tasks: ['mini-app', 'mini-app-pinning'],
-    phase: 'basicFeatures',
-    capabilities: []
-  },
-  {
     id: 'MARKET-01',
     title: 'Browse marketplace resources and open MCP management',
     tasks: ['marketplace', 'marketplace-smoke'],
@@ -107,70 +100,6 @@ export const REGRESSION_CASES = [
     tasks: ['system-integration', 'quick-assistant']
   },
   {
-    id: 'K-01',
-    capabilities: ['desktopAutomation'],
-    phase: 'knowledge',
-    title: 'Create a knowledge base, verify persistence, and answer with citations',
-    tasks: ['knowledge', 'knowledge-smoke']
-  },
-  {
-    id: 'MP-59',
-    title: 'Create a knowledge base (name, embedding model, group)',
-    tasks: ['knowledge'],
-    phase: 'knowledge',
-    capabilities: []
-  },
-  {
-    id: 'MP-60',
-    capabilities: ['desktopAutomation'],
-    phase: 'knowledge',
-    title: 'Process file sources until ready',
-    tasks: ['knowledge']
-  },
-  {
-    id: 'MP-61',
-    title: 'Import directory sources',
-    tasks: ['knowledge'],
-    phase: 'knowledge',
-    capabilities: ['desktopAutomation']
-  },
-  { id: 'MP-62', title: 'Fetch link sources', tasks: ['knowledge'], phase: 'knowledge', capabilities: [] },
-  {
-    id: 'MP-63',
-    title: 'Note sources',
-    tasks: ['knowledge'],
-    phase: 'knowledge',
-    capabilities: []
-  },
-  {
-    id: 'MP-64',
-    title: 'Resolve duplicate source names',
-    tasks: ['knowledge'],
-    phase: 'knowledge',
-    capabilities: ['desktopAutomation']
-  },
-  {
-    id: 'MP-65',
-    title: 'Source actions (preview, chunks, reindex, delete)',
-    tasks: ['knowledge'],
-    phase: 'knowledge',
-    capabilities: []
-  },
-  {
-    id: 'MP-66',
-    title: 'Retrieval settings and recall verification',
-    tasks: ['knowledge'],
-    phase: 'knowledge',
-    capabilities: []
-  },
-  {
-    id: 'MP-67',
-    title: 'Rename, move, and delete knowledge bases',
-    tasks: ['knowledge'],
-    phase: 'knowledge',
-    capabilities: []
-  },
-  {
     id: 'MCP-01',
     capabilities: ['npx'],
     phase: 'integrations',
@@ -197,20 +126,6 @@ export const REGRESSION_CASES = [
     tasks: ['mcp-skills'],
     phase: 'integrations',
     capabilities: []
-  },
-  {
-    id: 'CODE-01',
-    capabilities: ['desktopAutomation'],
-    phase: 'codeTools',
-    title: 'Launch Claude Code',
-    tasks: ['code-tools', 'code-cli']
-  },
-  {
-    id: 'CODE-03',
-    capabilities: ['desktopAutomation'],
-    phase: 'codeTools',
-    title: 'Launch OpenClaw',
-    tasks: ['code-tools', 'openclaw']
   },
   {
     id: 'MP-91',
@@ -478,13 +393,6 @@ export const REGRESSION_CASES = [
     capabilities: []
   },
   {
-    id: 'MP-79',
-    title: 'Export notes to a knowledge base',
-    tasks: ['notes', 'note-knowledge-export'],
-    phase: 'notes',
-    capabilities: []
-  },
-  {
     id: 'MP-81',
     title: 'Translation history (favorite, reuse, delete, clear)',
     tasks: ['translation'],
@@ -720,22 +628,8 @@ export const REGRESSION_CASES = [
     capabilities: []
   },
   {
-    id: 'MP-130',
-    title: 'Pin and open launchpad items',
-    tasks: ['system-integration'],
-    phase: 'system',
-    capabilities: []
-  },
-  {
     id: 'MP-131',
     title: 'Multiple tabs and windows',
-    tasks: ['system-integration'],
-    phase: 'system',
-    capabilities: []
-  },
-  {
-    id: 'MP-141',
-    title: 'Device connections (phone pairing, network access)',
     tasks: ['system-integration'],
     phase: 'system',
     capabilities: []

@@ -9,7 +9,6 @@ import { loggerService } from '@logger'
 import { resolveRequestedMaxOutputTokens } from '@main/ai/contextBuild/resolveOutputReservation'
 import { buildMcpInstructionsContext } from '@main/ai/mcp/serverInstructions'
 import { collectMcpToolResources } from '@main/ai/messages/mcpToolResources'
-import { resolveKnowledgeBaseScope } from '@main/ai/utils/knowledgeScope'
 import { getProviderById, getProviderForCapability, isPermanentWebSearchConfigError } from '@main/services/webSearch'
 import { mergeHeaders } from '@main/utils/http'
 import {
@@ -172,7 +171,6 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
   // `resolveTruncateStorage` reuses the result rather than re-querying the row.
   const canOffloadToolOutputs =
     contextSettings.enabled && request.contextOwner !== 'caller' && hasAnchorRow(request.messageId) && hasReadBackStep
-  const knowledgeBaseIds = resolveKnowledgeBaseScope(assistant?.knowledgeBaseIds, request.knowledgeBaseIds)
   const toolSignals =
     request.contextOwner !== 'caller' && !request.disableTools && canModelConsumeTools(model)
       ? await resolveRequestToolSignals(request, assistant)
@@ -187,10 +185,6 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
               // Same `applies` gate the mcp_resource_* tools use, so a resource-only assistant is not
               // mistaken for a request that loads no function tool.
               toolSignals.mcpResourceServerIds.size > 0 ||
-              // Mirrors the KB tools' own `applies`: owning a base is not enough, this request must also
-              // scope one. ORing the two made every user with any KB look like a function-tool conflict,
-              // which withheld the server web-search route on Gemini 2.5 for requests that load no tool.
-              (toolSignals.hasAnyKnowledgeBase && knowledgeBaseIds.length > 0) ||
               hasFileAttachments ||
               Object.keys(request.callOverrides?.tools ?? {}).length > 0 ||
               assistant?.settings.enableGenerateImage === true
@@ -203,7 +197,6 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
         assistant,
         model,
         hasFileAttachments,
-        knowledgeBaseIds,
         webToolRoutes,
         toolSignals,
         hasPersistedOutputs,
@@ -269,7 +262,6 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
     assistant,
     abortSignal: signal,
     fileAttachments,
-    knowledgeBaseIds,
     // fs_read's exact allow-list: blobs referenced by the conversation, plus
     // whatever the in-flight offload adapter appends mid-turn. Cloned so those
     // per-turn appends never contaminate the RetainedContext shared across the
@@ -325,8 +317,7 @@ export async function buildAgentParams(input: BuildAgentParamsInput): Promise<Bu
     webToolRoutes: finalWebToolRoutes,
     hasFileAttachments,
     hasPersistedOutputs,
-    canOffloadToolOutputs,
-    knowledgeBaseIds
+    canOffloadToolOutputs
   }
 
   const features = extraFeatures?.length ? [...INTERNAL_FEATURES, ...extraFeatures] : INTERNAL_FEATURES
@@ -415,7 +406,6 @@ async function resolveRequestToolSignals(
 ): Promise<{
   mcpToolIds: ReadonlySet<string>
   mcpResourceServerIds: ReadonlySet<string>
-  hasAnyKnowledgeBase: boolean
 }> {
   let mcpIdList = request.mcpToolIds
   if (!mcpIdList && request.assistantId) {
@@ -423,8 +413,7 @@ async function resolveRequestToolSignals(
   }
   return {
     mcpToolIds: new Set(mcpIdList ?? []),
-    mcpResourceServerIds: new Set(resolveMcpResourceServers(assistant).map((server) => server.id)),
-    hasAnyKnowledgeBase: resolveHasAnyKnowledgeBase()
+    mcpResourceServerIds: new Set(resolveMcpResourceServers(assistant).map((server) => server.id))
   }
 }
 
@@ -438,7 +427,6 @@ export async function resolveTools(
   assistant: Assistant | undefined,
   model: Model,
   hasFileAttachments: boolean,
-  knowledgeBaseIds: readonly string[],
   webToolRoutes: WebToolRoutes = NO_WEB_TOOL_ROUTES,
   signals?: Awaited<ReturnType<typeof resolveRequestToolSignals>>,
   hasPersistedOutputs: boolean = false,
@@ -451,8 +439,7 @@ export async function resolveTools(
   mcpResourceServerIds: ReadonlySet<string>
   mcpServerIds: ReadonlySet<string>
 }> {
-  const { mcpToolIds, mcpResourceServerIds, hasAnyKnowledgeBase } =
-    signals ?? (await resolveRequestToolSignals(request, assistant))
+  const { mcpToolIds, mcpResourceServerIds } = signals ?? (await resolveRequestToolSignals(request, assistant))
   if (mcpToolIds.size) {
     // Reconcile selected tool ids against every active server's cache-only catalog,
     // resolving ownership by exact id without MCP network round trips.
@@ -468,8 +455,6 @@ export async function resolveTools(
     hasFileAttachments,
     hasPersistedOutputs,
     canOffloadToolOutputs,
-    hasAnyKnowledgeBase,
-    knowledgeBaseIds,
     webToolRoutes
   })
   // Client tools (no `execute`) from assistant-less callers; merged below so
@@ -566,20 +551,6 @@ async function resolveRequestWebToolRoutes(
       }
       return false
     }
-  }
-}
-
-/**
- * Whether the user has any knowledge base, used to gate the `kb_*` tools in `selectActive`. Fail-open:
- * a transient count error must not suppress the KB tools for users who do have bases (the tools
- * themselves steer gracefully when a lookup fails), so an error is treated as "present".
- */
-function resolveHasAnyKnowledgeBase(): boolean {
-  try {
-    return application.get('KnowledgeService').hasAnyBase()
-  } catch (error) {
-    logger.warn('Failed to check for knowledge bases during tool resolution; treating as present', { error })
-    return true
   }
 }
 

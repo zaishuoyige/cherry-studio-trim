@@ -338,33 +338,30 @@ export class MessageProjectionService {
         : undefined
     }
     bindDetailOwner(null)
-    const stopDataChanges = dataApiService.onDataChanged(
-      ['/agent-sessions/:sessionId/messages', '/topics/:topicId/messages'],
-      (effects) => {
-        const owner = detailOwner
-        if (!owner) return
-        const endpoint = owner.sessionId ? '/agent-sessions/:sessionId/messages' : '/topics/:topicId/messages'
-        const ids = new Set<string>()
-        for (const effect of effects) {
-          if (effect.endpoint !== endpoint) continue
-          const scopedId = owner.sessionId ? effect.routeParams?.sessionId : effect.routeParams?.topicId
-          if (scopedId !== undefined && scopedId !== (owner.sessionId ?? owner.topicId)) continue
-          if (effect.kind !== 'projection' || !effect.entityIds) {
-            toolResultService.invalidateTopic(owner.topicId)
-            return
-          }
-          for (const id of effect.entityIds) ids.add(id)
+    const stopDataChanges = dataApiService.onDataChanged(['/topics/:topicId/messages'], (effects) => {
+      const owner = detailOwner
+      if (!owner) return
+      const endpoint = '/topics/:topicId/messages'
+      const ids = new Set<string>()
+      for (const effect of effects) {
+        if (effect.endpoint !== endpoint) continue
+        const scopedId = effect.routeParams?.topicId
+        if (scopedId !== undefined && scopedId !== (owner.sessionId ?? owner.topicId)) continue
+        if (effect.kind !== 'projection' || !effect.entityIds) {
+          toolResultService.invalidateTopic(owner.topicId)
+          return
         }
-        for (const id of ids) toolResultService.invalidateMessage(owner.topicId, id)
+        for (const id of effect.entityIds) ids.add(id)
       }
-    )
+      for (const id of ids) toolResultService.invalidateMessage(owner.topicId, id)
+    })
     let subscriptionId = ''
     let disposed = false
     let loading = false
     let pending: ProjectionNotification[] = []
     let overflow = false
     const detach = (id: string) => {
-      if (id)
+      if (id && target.kind === 'topic')
         void ipcApi
           .request('ai.projection.detach', { target, subscriptionId: id })
           .catch((error) => logger.warn('Projection detach failed', { error }))
@@ -413,7 +410,7 @@ export class MessageProjectionService {
       return true
     }
     const attach = async () => {
-      if (disposed || loading) return
+      if (disposed || loading || target.kind !== 'topic') return
       detach(subscriptionId)
       if (detailOwner) toolResultService.invalidateTopic(detailOwner.topicId)
       const generation = crypto.randomUUID()

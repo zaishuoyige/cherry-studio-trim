@@ -60,14 +60,7 @@ const createScheduleState = (): ScheduleState => ({
 
 @Injectable('AutoBackupService')
 @ServicePhase(Phase.WhenReady)
-@DependsOn([
-  'SchedulerService',
-  'WindowManager',
-  'AiStreamManager',
-  'AgentSessionRuntimeService',
-  'JobManager',
-  'NotificationService'
-])
+@DependsOn(['SchedulerService', 'WindowManager', 'AiStreamManager', 'JobManager', 'NotificationService'])
 export class AutoBackupService extends BaseService {
   private active = false
   private activeRun: Promise<void> | null = null

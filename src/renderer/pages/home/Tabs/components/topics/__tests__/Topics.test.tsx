@@ -837,7 +837,6 @@ function setTopicDraft(topicId: string, text: string) {
     text,
     tokens: [],
     files: [],
-    knowledgeBaseIds: [],
     mentionedModelIds: [],
     modelMultiSelectMode: false
   })

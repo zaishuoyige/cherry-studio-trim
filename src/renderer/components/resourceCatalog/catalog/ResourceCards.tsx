@@ -1,11 +1,9 @@
-import { Play, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import type { KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Badge, Button, Switch, Tooltip } from '@cherrystudio/ui'
+import { Badge, Button, Tooltip } from '@cherrystudio/ui'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
-import { useSkillMutationsById } from '@renderer/hooks/resourceCatalog'
-import { toast } from '@renderer/services/toast'
 import type { ResourceItem } from '@renderer/types/resourceCatalog'
 import { RESOURCE_TYPE_META } from '@renderer/utils/resourceCatalog'
 import { cn } from '@renderer/utils/style'
@@ -34,38 +32,10 @@ interface ResourceCardProps {
   onDuplicate: (resource: ResourceItem) => void
   onEdit: (resource: ResourceItem) => void
   onExport: (resource: ResourceItem) => void
-  onLaunchSkill?: (resource: ResourceItem) => void
 }
 
 function hasOverflowActions(resource: ResourceItem) {
   return resource.type === 'assistant' || resource.type === 'agent' || resource.type === 'skill'
-}
-
-function SkillGlobalToggle({ resource }: { resource: Extract<ResourceItem, { type: 'skill' }> }) {
-  const { t } = useTranslation()
-  const { updateGlobalEnabled, isUpdating } = useSkillMutationsById(resource.id)
-
-  const handleCheckedChange = async (checked: boolean) => {
-    try {
-      await updateGlobalEnabled(checked)
-    } catch {
-      toast.error(t('settings.skills.toggleFailed', { name: resource.name }))
-    }
-  }
-
-  return (
-    <Tooltip title={t('settings.skills.globalEnabled')} asChild>
-      <span className="inline-flex shrink-0">
-        <Switch
-          size="sm"
-          checked={resource.raw.isGlobalEnabled}
-          disabled={isUpdating}
-          aria-label={t('settings.skills.globalToggle', { name: resource.name })}
-          onCheckedChange={handleCheckedChange}
-        />
-      </span>
-    </Tooltip>
-  )
 }
 
 export function ResourceCard({
@@ -75,8 +45,7 @@ export function ResourceCard({
   onDelete,
   onDuplicate,
   onEdit,
-  onExport,
-  onLaunchSkill
+  onExport
 }: ResourceCardProps) {
   const { t } = useTranslation()
   const cfg = RESOURCE_TYPE_META[r.type]
@@ -173,29 +142,7 @@ export function ResourceCard({
             )}
           </div>
           <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
-            {r.type === 'skill' && isSettings ? (
-              <div className="flex items-center gap-3">
-                {onLaunchSkill ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onLaunchSkill(r)}
-                    className="gap-1.5 text-muted-foreground">
-                    <Play size={12} aria-hidden />
-                    {t('settings.skills.tryNow')}
-                  </Button>
-                ) : null}
-                <SkillGlobalToggle resource={r} />
-                <ResourceCardMenu
-                  resource={r}
-                  onDuplicate={onDuplicate}
-                  onDelete={onDelete}
-                  onExport={onExport}
-                  allGroups={allGroups}
-                  triggerClassName="text-muted-foreground hover:text-foreground"
-                />
-              </div>
-            ) : showOverflowMenu ? (
+            {showOverflowMenu ? (
               <ResourceCardMenu
                 resource={r}
                 onDuplicate={onDuplicate}

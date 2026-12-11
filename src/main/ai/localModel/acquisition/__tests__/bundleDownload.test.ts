@@ -44,10 +44,10 @@ const DICT: BundleFile = {
 }
 
 const BUNDLE: ModelBundle = {
-  id: 'pp-ocrv6-medium',
-  capability: 'ocr',
-  installDirKey: 'feature.ocr.paddleocr',
-  requires: ['onnxruntime-node'],
+  id: 'funasr-nano-int8',
+  capability: 'asr',
+  installDirKey: 'feature.asr.funasr',
+  requires: ['sherpa-onnx'],
   files: [WEIGHTS, DICT]
 }
 

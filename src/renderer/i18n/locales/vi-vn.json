@@ -5974,7 +5974,6 @@
   "settings.prompts.add": "Thêm Lời Nhắc",
   "settings.prompts.binding.manageTargets": "Quản lý đích cho {{title}}",
   "settings.prompts.binding.noTargets": "Không có đích khả dụng",
-  "settings.prompts.binding.searchTargets": "Tìm kiếm trợ lý hoặc tác nhân",
   "settings.prompts.binding.targetCount": "{{count}} đích",
   "settings.prompts.binding.unassigned": "Chưa chỉ định",
   "settings.prompts.contentLabel": "Nội dung",

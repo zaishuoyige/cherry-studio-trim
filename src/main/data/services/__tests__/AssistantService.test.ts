@@ -8,11 +8,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import '@data/services/MessageService'
 import { application } from '@application'
 import { assistantTable } from '@data/db/schemas/assistant'
-import { assistantKnowledgeBaseTable, assistantMcpServerTable } from '@data/db/schemas/assistantRelations'
+import { assistantMcpServerTable } from '@data/db/schemas/assistantRelations'
 import { fileEntryTable } from '@data/db/schemas/file'
 import { assistantAvatarFileRefTable } from '@data/db/schemas/fileRelations'
 import { groupTable } from '@data/db/schemas/group'
-import { knowledgeBaseTable } from '@data/db/schemas/knowledge'
 import { mcpServerTable } from '@data/db/schemas/mcpServer'
 import { pinTable } from '@data/db/schemas/pin'
 import { promptBindingTable, promptTable } from '@data/db/schemas/prompt'
@@ -107,20 +106,6 @@ describe('AssistantDataService', () => {
     await dbh.db.insert(mcpServerTable).values({ id, name })
   }
 
-  async function seedKnowledgeBase(id = 'kb-1') {
-    await dbh.db.insert(knowledgeBaseTable).values({
-      orderKey: 'a0',
-      id,
-      name: 'KB',
-      dimensions: 1024,
-      embeddingModelId: createUniqueModelId('openai', 'text-embedding-3-large'),
-      status: 'completed',
-      error: null,
-      chunkSize: 1024,
-      chunkOverlap: 200
-    })
-  }
-
   async function seedAssistantGroup(id: string, name = 'Group', orderKey = 'a0') {
     await dbh.db.insert(groupTable).values({ id, entityType: 'assistant', name, orderKey })
   }
@@ -149,9 +134,7 @@ describe('AssistantDataService', () => {
     it('should return an assistant with relation ids when found', async () => {
       await seedAssistantRow({ id: 'ast-1', name: 'test', modelId: 'openai::gpt-4' })
       await seedMcpServer()
-      await seedKnowledgeBase()
       await dbh.db.insert(assistantMcpServerTable).values({ assistantId: 'ast-1', mcpServerId: 'srv-1' })
-      await dbh.db.insert(assistantKnowledgeBaseTable).values({ assistantId: 'ast-1', knowledgeBaseId: 'kb-1' })
 
       const result = assistantDataService.getById('ast-1')
 
@@ -159,7 +142,6 @@ describe('AssistantDataService', () => {
       expect(result.name).toBe('test')
       expect(result.modelId).toBe('openai::gpt-4')
       expect(result.mcpServerIds).toEqual(['srv-1'])
-      expect(result.knowledgeBaseIds).toEqual(['kb-1'])
       expect(typeof result.createdAt).toBe('string')
     })
 
@@ -574,22 +556,17 @@ describe('AssistantDataService', () => {
 
     it('should sync junction rows when relation ids are provided', async () => {
       await seedMcpServer()
-      await seedKnowledgeBase()
 
       const result = assistantDataService.create({
         name: 'test-assistant',
         modelId: 'openai::gpt-4',
-        mcpServerIds: ['srv-1'],
-        knowledgeBaseIds: ['kb-1']
+        mcpServerIds: ['srv-1']
       })
 
       expect(result.mcpServerIds).toEqual(['srv-1'])
-      expect(result.knowledgeBaseIds).toEqual(['kb-1'])
 
       const mcpRows = await dbh.db.select().from(assistantMcpServerTable)
-      const kbRows = await dbh.db.select().from(assistantKnowledgeBaseTable)
       expect(mcpRows).toHaveLength(1)
-      expect(kbRows).toHaveLength(1)
       expect(mcpRows[0].assistantId).toBe(result.id)
     })
 
@@ -817,7 +794,6 @@ describe('AssistantDataService', () => {
       const groupId = '11111111-1111-4111-8111-111111111111'
       await seedAssistantGroup(groupId, 'work')
       await seedMcpServer()
-      await seedKnowledgeBase()
       await seedAssistantRow({
         id: 'ast-source',
         name: 'Source',
@@ -827,7 +803,6 @@ describe('AssistantDataService', () => {
         groupId
       })
       await dbh.db.insert(assistantMcpServerTable).values({ assistantId: 'ast-source', mcpServerId: 'srv-1' })
-      await dbh.db.insert(assistantKnowledgeBaseTable).values({ assistantId: 'ast-source', knowledgeBaseId: 'kb-1' })
       const first = promptService.create({
         title: 'First',
         content: 'first',
@@ -852,8 +827,7 @@ describe('AssistantDataService', () => {
         settings: DEFAULT_ASSISTANT_SETTINGS,
         modelId: 'openai::gpt-4',
         groupId,
-        mcpServerIds: ['srv-1'],
-        knowledgeBaseIds: ['kb-1']
+        mcpServerIds: ['srv-1']
       })
       expect(duplicate.id).not.toBe('ast-source')
       expect(
@@ -995,15 +969,12 @@ describe('AssistantDataService', () => {
     it('should handle relation-only updates without modifying assistant columns', async () => {
       await seedAssistantRow({ id: 'ast-1', name: 'original', modelId: 'openai::gpt-4' })
       await seedMcpServer()
-      await seedKnowledgeBase()
 
       const result = assistantDataService.update('ast-1', {
-        mcpServerIds: ['srv-1'],
-        knowledgeBaseIds: ['kb-1']
+        mcpServerIds: ['srv-1']
       })
 
       expect(result.mcpServerIds).toEqual(['srv-1'])
-      expect(result.knowledgeBaseIds).toEqual(['kb-1'])
 
       const [row] = await dbh.db.select().from(assistantTable)
       expect(row.name).toBe('original')
@@ -1673,9 +1644,7 @@ describe('AssistantDataService', () => {
       const settings = { ...DEFAULT_ASSISTANT_SETTINGS, temperature: 0.3, enableTemperature: true }
       await seedAssistantRow({ id: 'ast-1', name: 'test', settings, modelId: 'openai::gpt-4' })
       await seedMcpServer()
-      await seedKnowledgeBase()
       await dbh.db.insert(assistantMcpServerTable).values({ assistantId: 'ast-1', mcpServerId: 'srv-1' })
-      await dbh.db.insert(assistantKnowledgeBaseTable).values({ assistantId: 'ast-1', knowledgeBaseId: 'kb-1' })
 
       assistantDataService.delete('ast-1')
 
@@ -1691,7 +1660,6 @@ describe('AssistantDataService', () => {
       expect(restored.deletedAt).toBeUndefined()
       expect(restored.settings).toEqual(settings)
       expect(restored.mcpServerIds).toEqual(['srv-1'])
-      expect(restored.knowledgeBaseIds).toEqual(['kb-1'])
       expect(restored.modelName).toBe('GPT-4')
       expect(notifyDataApiDataChangeMock).toHaveBeenCalledExactlyOnceWith([
         { endpoint: '/assistants', kind: 'membership', entityIds: ['ast-1'] },

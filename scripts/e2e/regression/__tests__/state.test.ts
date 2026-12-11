@@ -50,13 +50,9 @@ describe('Playwright run state', () => {
       platform: 'macos',
       ref: 'main',
       runner: 'macos-latest',
-      task: 'code-cli'
+      task: 'notes-smoke'
     })
-    const completed = updatePhase(
-      completeE2eCase(run, 'CODE-01', 'passed', 'CLI launch verified'),
-      'codeTools',
-      'passed'
-    )
+    const completed = updatePhase(completeE2eCase(run, 'N-01', 'passed', 'Note saved'), 'basicFeatures', 'passed')
     const historical = JSON.parse(
       JSON.stringify({
         ...completed,
@@ -124,7 +120,7 @@ describe('Playwright run state', () => {
 
   it('marks platform-scoped cases as not applicable instead of failing a Windows run', () => {
     vi.spyOn(regressionCases, 'supportsPlatform').mockImplementation(
-      (id, platform) => id !== 'CODE-01' || platform !== 'windows'
+      (id, platform) => id !== 'N-01' || platform !== 'windows'
     )
     const run = createRun({
       appVersion: 'development',
@@ -137,7 +133,7 @@ describe('Playwright run state', () => {
       task: 'all'
     })
 
-    expect(run.cases['CODE-01']).toMatchObject({
+    expect(run.cases['N-01']).toMatchObject({
       status: 'not_applicable',
       summary: 'Not supported on windows'
     })
@@ -155,7 +151,7 @@ describe('Playwright run state', () => {
         platform: 'windows',
         ref: 'main',
         runner: 'windows-2022',
-        task: 'code-cli'
+        task: 'notes-smoke'
       })
     )
 

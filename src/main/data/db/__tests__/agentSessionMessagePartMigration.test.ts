@@ -5,7 +5,6 @@ import { v7 as uuid } from 'uuid'
 import { describe, expect, it } from 'vitest'
 
 import { applyMigrations } from '@data/db/applyMigrations'
-import { agentSessionMessageService } from '@data/services/AgentSessionMessageService'
 
 // Triggers shipped before 0042: both rebuild `searchable_text` from `data.parts`.
 const SHIPPED_TRIGGERS = [
@@ -147,23 +146,13 @@ describe('agent session message part migration', () => {
     expect(ftsIds('second answer')).toEqual([assistantId])
     expect(ftsIds('hiddenthought')).toEqual([])
     expect(dbh.sqlite.pragma('foreign_key_check')).toEqual([])
-
-    const assembled = agentSessionMessageService.getSessionMessage(sessionId, assistantId).data.parts
-    expect(assembled?.map((part) => part.type)).toEqual(assistantParts.map((part) => part.type))
-    expect(assembled?.[1]).toMatchObject({ toolCallId: 'call-1', output: { stdout: 'full tool output' } })
-
-    agentSessionMessageService.updateSessionMessage(sessionId, userId, {
-      data: { parts: [{ type: 'text', text: 'betaneedle rewrite' }] }
-    })
-    expect(ftsIds('alphaneedle')).toEqual([])
-    expect(ftsIds('betaneedle')).toEqual([userId])
   })
 })
 
 describe('legacy Agent tool result migration', () => {
   const dbh = setupTestDatabase({ beforeMigration: '0042_agent_history_artifacts_and_mcp' })
 
-  it('archives large inline results while preserving full reads and special display data', () => {
+  it('archives large inline results and preserves special display data', () => {
     dbh.sqlite.exec(`
       INSERT INTO agent_workspace (id, name, path, type, order_key, created_at, updated_at)
       VALUES ('workspace', 'Existing', '/existing', 'user', 'a0', 1, 1);
@@ -202,37 +191,33 @@ describe('legacy Agent tool result migration', () => {
 
     applyMigrations(dbh.db, resolve('migrations/sqlite-drizzle'))
 
-    const parts = agentSessionMessageService.getStoredMessageParts('session', 'reply')
-    const marker = (partId: string, toolCallId: string) => ({
-      $deferredToolResult: { topicId: 'agent-session:session', messageId: 'reply', toolCallId, partId }
+    const stored = dbh.sqlite
+      .prepare(
+        "SELECT id AS partId, pos, payload FROM agent_session_message_part WHERE message_id = 'reply' ORDER BY pos"
+      )
+      .all() as Array<{ partId: string; pos: number; payload: string }>
+    const parts = stored.map((row) => ({ ...row, payload: JSON.parse(row.payload) }))
+    const marker = (toolCallId: string) => ({
+      $deferredToolResult: { topicId: 'agent-session:session', messageId: 'reply', toolCallId }
     })
     expect(parts.map(({ pos }) => pos)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
     expect(parts[0].payload).toEqual(
-      result('large-image', { ...marker(parts[0].partId, 'large-image'), archivedProviderMetadata: true })
+      result('large-image', { ...marker('large-image'), archivedProviderMetadata: true })
     )
     expect(parts[1].payload).toEqual({
       ...originalParts[1],
       errorText: largeText.slice(0, 511) + '…',
-      resultProviderMetadata: { cherry: { deferredToolOutput: marker(parts[1].partId, 'large-error') } }
+      resultProviderMetadata: { cherry: { deferredToolOutput: marker('large-error') } }
     })
-    expect(parts[2].payload).toEqual(result('large-text', marker(parts[2].partId, 'large-text')))
+    expect(parts[2].payload).toEqual(result('large-text', marker('large-text')))
     expect(parts.slice(3).map(({ payload }) => payload)).toEqual(originalParts.slice(3))
-    expect(agentSessionMessageService.getSessionMessage('session', 'reply').data.parts).toEqual(originalParts)
-    expect(agentSessionMessageService.getSessionToolOutput('session', 'reply', 'large-image', parts[0].partId)).toEqual(
-      {
-        found: true,
-        output: imageOutput
-      }
-    )
-    const range = agentSessionMessageService.getSessionToolOutputRange(
-      'session',
-      'reply',
-      'large-text',
-      0,
-      parts[2].partId
-    )
-    expect(range?.bytes.toString()).toBe(JSON.stringify(largeText))
-    expect(range?.hasMore).toBe(false)
+    const archived = dbh.sqlite
+      .prepare(
+        "SELECT output FROM agent_session_tool_output WHERE message_id = 'reply' AND tool_call_id = 'large-text'"
+      )
+      .pluck()
+      .get() as string
+    expect(JSON.parse(archived)).toBe(largeText)
     expect(
       dbh.sqlite.prepare('SELECT tool_call_id FROM agent_session_tool_output ORDER BY tool_call_id').pluck().all()
     ).toEqual(['large-error', 'large-image', 'large-text'])

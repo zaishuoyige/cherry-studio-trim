@@ -150,6 +150,8 @@ See [Validation tooling](../../../scripts/validation/README.md) for selection ru
 
 ### Build
 
+Local packaging runs `pnpm typecheck:build` before bundling the application. Run `pnpm typecheck` to also check the test projects.
+
 ```bash
 # For windows
 $ pnpm build:win

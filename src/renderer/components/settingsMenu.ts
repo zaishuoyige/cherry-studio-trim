@@ -5,13 +5,10 @@ import {
   Cloud,
   Command,
   FileBox,
-  FileCode,
   HardDrive,
   Info,
-  MonitorSmartphone,
   Package,
   Palette,
-  ScanText,
   Search,
   Settings2,
   Terminal,
@@ -50,8 +47,6 @@ export interface SettingsMenuEntry {
   groupKey?: string
 }
 
-export const BUILTIN_TOOLS_GROUP_KEY = 'settings.menuGroups.builtinTools'
-
 /**
  * Single source of truth for the settings sidebar menu.
  * Array order = menu render order = search tie-break order.
@@ -78,25 +73,13 @@ export const settingsMenu: readonly SettingsMenuEntry[] = [
     route: '/settings/prompts',
     titleKey: 'settings.prompts.title',
     icon: createElement(Zap),
-    groupKey: BUILTIN_TOOLS_GROUP_KEY
+    groupKey: 'settings.menuGroups.capabilities'
   },
   {
     route: '/settings/websearch',
     titleKey: 'settings.tool.websearch.title',
     icon: createElement(Search),
-    groupKey: BUILTIN_TOOLS_GROUP_KEY
-  },
-  {
-    route: '/settings/file-processing',
-    titleKey: 'settings.tool.file_processing.features.document_to_markdown.title',
-    icon: createElement(FileCode),
-    groupKey: BUILTIN_TOOLS_GROUP_KEY
-  },
-  {
-    route: '/settings/ocr',
-    titleKey: 'settings.tool.file_processing.features.image_to_text.title',
-    icon: createElement(ScanText),
-    groupKey: BUILTIN_TOOLS_GROUP_KEY
+    groupKey: 'settings.menuGroups.capabilities'
   },
   {
     route: '/settings/general',
@@ -133,12 +116,6 @@ export const settingsMenu: readonly SettingsMenuEntry[] = [
     titleKey: 'settings.data.trash.title',
     icon: createElement(Archive),
     groupKey: 'settings.menuGroups.personal'
-  },
-  {
-    route: '/settings/device-connections',
-    titleKey: 'deviceConnections.title',
-    icon: createElement(MonitorSmartphone),
-    groupKey: 'settings.menuGroups.automation'
   },
   {
     route: '/settings/shortcut',

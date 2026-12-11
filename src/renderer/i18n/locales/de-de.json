@@ -5974,7 +5974,6 @@
   "settings.prompts.add": "Prompt hinzufügen",
   "settings.prompts.binding.manageTargets": "Ziele für {{title}} verwalten",
   "settings.prompts.binding.noTargets": "Keine Ziele verfügbar",
-  "settings.prompts.binding.searchTargets": "Assistenten oder Agenten durchsuchen",
   "settings.prompts.binding.targetCount": "{{count}} Ziele",
   "settings.prompts.binding.unassigned": "Nicht zugewiesen",
   "settings.prompts.contentLabel": "Inhalt",

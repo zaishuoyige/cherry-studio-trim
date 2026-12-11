@@ -24,14 +24,12 @@ import {
   Phase,
   ServicePhase
 } from '@main/core/lifecycle'
-import { agentSessionMessageService } from '@main/data/services/AgentSessionMessageService'
 import type { SourceSnapshot } from '@main/data/services/AiUsageRecordService'
 import { messageService } from '@main/data/services/MessageService'
 import { topicNamingService } from '@main/services/TopicNamingService'
 import { isAbortError } from '@main/utils/error'
 import { projectAgentNonTextPart } from '@main/utils/messageOutputProjection'
 import { StreamIdleTimeoutError, withIdleTimeout } from '@main/utils/withIdleTimeout'
-import { extractAgentContextId, extractAgentSessionId, isAgentSessionTopic } from '@shared/ai/agentSessionTopic'
 import { toExecutionFailure } from '@shared/ai/executionFailure'
 import type { ExecutionId } from '@shared/ai/executionIdentity'
 import type { MessageProjectionUpdate, MessageProjectionView } from '@shared/ai/messageProjection'
@@ -1453,11 +1451,6 @@ export class AiStreamManager extends BaseService {
   abort(topicId: string, reason: string): void {
     const stream = this.activeStreams.get(topicId)
     if (!stream || !isLiveStatus(stream.status)) {
-      if (isAgentSessionTopic(topicId)) {
-        application
-          .get('AgentSessionRuntimeService')
-          .abortPendingTurn(extractAgentSessionId(topicId), reason, extractAgentContextId(topicId))
-      }
       return
     }
     logger.info('Aborting stream', { topicId, reason })
@@ -1479,35 +1472,9 @@ export class AiStreamManager extends BaseService {
       beforeAbort?.()
       const stream = this.activeStreams.get(topicId)
       const loopPromises = stream ? [...stream.executions.values()].map((execution) => execution.loopPromise) : []
-      const drainedLoops = new Set(loopPromises)
 
       this.abort(topicId, reason)
       await Promise.allSettled(loopPromises)
-
-      if (isAgentSessionTopic(topicId)) {
-        const runtimeClosing = application
-          .get('AgentSessionRuntimeService')
-          .stopSession(extractAgentSessionId(topicId), reason, extractAgentContextId(topicId))
-        const drainReplacementLoops = async (): Promise<void> => {
-          for (;;) {
-            const replacement = this.activeStreams.get(topicId)
-            const replacementLoops = replacement
-              ? [...replacement.executions.values()]
-                  .map((execution) => execution.loopPromise)
-                  .filter((loopPromise) => !drainedLoops.has(loopPromise))
-              : []
-            if (replacementLoops.length === 0) return
-
-            replacementLoops.forEach((loopPromise) => drainedLoops.add(loopPromise))
-            this.abort(topicId, reason)
-            await Promise.allSettled(replacementLoops)
-          }
-        }
-
-        await drainReplacementLoops()
-        await runtimeClosing
-        await drainReplacementLoops()
-      }
     })
   }
 
@@ -1681,17 +1648,8 @@ export class AiStreamManager extends BaseService {
     // steer stays queued for the continuation the user's Approve dispatches. Broadcast this exec's
     // done with isTopicDone=false when chaining (the bubble finalises, the topic stays busy), skip the
     // terminal lifecycle, and start the continuation with the carried renderer listeners.
-    // Agent sessions chain their own follow-ups (terminal listener -> markTurnTerminal -> startNextTurn):
-    // when the runtime will continue this topic, keep the stream alive so the next turn reaches the
-    // carried renderer listeners, but let the runtime drive the continuation.
     const chatChaining = stream.status === 'done' && this.hasPendingSteer(topicId)
-    const agentChaining =
-      topicDone &&
-      !chatChaining &&
-      stream.status === 'done' &&
-      isAgentSessionTopic(topicId) &&
-      application.get('AgentSessionRuntimeService').willContinueTopic(topicId)
-    const chaining = chatChaining || agentChaining
+    const chaining = chatChaining
 
     if (topicDone && stream.status === 'done' && stream.isPersistentConversation) {
       const tasks = this.completedBatchTasks.get(topicId) ?? new Set<string>()
@@ -2674,23 +2632,6 @@ export class AiStreamManager extends BaseService {
     if (exec.persistence?.status === 'saved') {
       exec.acceptedToolResults?.clear()
       exec.deferredOutputs?.clear()
-      if (exec.sourceKind === 'messages' && isAgentSessionTopic(stream.topicId) && exec.finalMessage) {
-        const header = omit(exec.finalMessage, ['parts', 'partIds'])
-        const sessionId = extractAgentSessionId(stream.topicId)
-        const messageId = exec.persistence.message.messageId
-        exec.finalMessage = undefined
-        exec.readMessage = () => {
-          try {
-            return materializeAgentMessage(
-              header,
-              agentSessionMessageService.getStoredMessageParts(sessionId, messageId)
-            )
-          } catch (error) {
-            if (!isDataApiNotFoundError(error)) throw error
-            return materializeAgentMessage(header, [])
-          }
-        }
-      }
     }
     for (const id of dead) stream.listeners.delete(id)
   }

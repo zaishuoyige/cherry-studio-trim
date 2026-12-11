@@ -97,7 +97,7 @@ type GlobalSearchScope = 'all' | 'messages'
 // listbox id that the search input references via `aria-controls`.
 const GLOBAL_SEARCH_LISTBOX_ID = 'global-search-listbox'
 
-const SEARCH_FILTERS: Exclude<GlobalSearchFilter, 'all'>[] = ['topic', 'assistant', 'knowledge']
+const SEARCH_FILTERS: Exclude<GlobalSearchFilter, 'all'>[] = ['topic', 'assistant']
 const MESSAGE_SOURCE_FILTER_BUTTONS: Exclude<GlobalMessageSearchSourceFilter, 'all'>[] = ['topic']
 const SEARCH_SCOPE_CONTROL_CLASS_NAME =
   'h-7 shrink-0 border-border-subtle bg-muted/40 p-0.5 [&_[role=radio]]:h-6 [&_[role=radio]]:px-2 [&_[role=radio]]:text-xs [&_[role=radio]]:leading-none'
@@ -107,15 +107,11 @@ const recentRefreshCacheKey = (id: string) => `global-search:recent-refresh:${id
 const FILTER_LABEL_KEYS: Record<GlobalSearchFilter, string> = {
   all: 'globalSearch.filters.all',
   topic: 'globalSearch.filters.topic',
-  session: 'globalSearch.filters.session',
-  assistant: 'globalSearch.filters.assistant',
-  agent: 'globalSearch.filters.agent',
-  knowledge: 'globalSearch.filters.knowledge'
+  assistant: 'globalSearch.filters.assistant'
 }
 const MESSAGE_SOURCE_FILTER_LABEL_KEYS: Record<GlobalMessageSearchSourceFilter, string> = {
   all: 'globalSearch.messageSearch.sources.all',
-  topic: 'globalSearch.messageSearch.sources.topic',
-  session: 'globalSearch.messageSearch.sources.session'
+  topic: 'globalSearch.messageSearch.sources.topic'
 }
 const TIME_FILTERS: GlobalSearchTimeFilter[] = ['any', 'today', 'week', 'month', 'quarter']
 const TIME_FILTER_LABEL_KEYS: Record<GlobalSearchTimeFilter, string> = {
@@ -146,20 +142,8 @@ function getAssistantTargetId(target: EntitySearchItem['target']) {
   return 'assistantId' in target && typeof target.assistantId === 'string' ? target.assistantId : undefined
 }
 
-function getAgentTargetId(target: EntitySearchItem['target']) {
-  return 'agentId' in target && typeof target.agentId === 'string' ? target.agentId : undefined
-}
-
 function getTopicTargetId(target: EntitySearchItem['target']) {
   return 'topicId' in target && typeof target.topicId === 'string' ? target.topicId : undefined
-}
-
-function getSessionTargetId(target: EntitySearchItem['target']) {
-  return 'sessionId' in target && typeof target.sessionId === 'string' ? target.sessionId : undefined
-}
-
-function getKnowledgeBaseTargetId(target: EntitySearchItem['target']) {
-  return 'knowledgeBaseId' in target && typeof target.knowledgeBaseId === 'string' ? target.knowledgeBaseId : undefined
 }
 
 type GlobalSearchMessageJumpTarget =
@@ -433,9 +417,8 @@ export function GlobalSearchPanel({ onClose }: GlobalSearchPanelProps) {
         // after a fetch resolves (success or empty-name) so retries aren't
         // blocked for an entry we never actually refreshed.
         try {
-          const fetched = await dataApiService.get(
-            entry.kind === 'topic' ? `/topics/${entry.topicId}` : `/agent-sessions/${entry.sessionId}`
-          )
+          if (entry.kind !== 'topic') return null
+          const fetched = await dataApiService.get(`/topics/${entry.topicId}`)
           const name = (fetched as { name?: string })?.name?.trim()
           if (name) {
             cacheService.setCasual(recentRefreshCacheKey(refreshKey), true, RECENT_ITEMS_REFRESH_THROTTLE_MS)
@@ -626,20 +609,6 @@ export function GlobalSearchPanel({ onClose }: GlobalSearchPanelProps) {
     [invalidateCache, onClose, agentNav]
   )
 
-  const openKnowledgeBase = useCallback(
-    (knowledgeBaseId: string) => {
-      openTab('/app/knowledge')
-      window.requestAnimationFrame(() => {
-        emitGlobalSearchSelection(EVENT_NAMES.GLOBAL_SEARCH_SELECT_KNOWLEDGE_BASE, knowledgeBaseId, {
-          eventName: EVENT_NAMES.GLOBAL_SEARCH_SELECT_KNOWLEDGE_BASE,
-          knowledgeBaseId
-        })
-      })
-      onClose()
-    },
-    [onClose, openTab]
-  )
-
   const jumpToMessage = useCallback(
     (target: GlobalSearchMessageJumpTarget) => {
       if (target.sourceType === 'topic') {
@@ -771,28 +740,10 @@ export function GlobalSearchPanel({ onClose }: GlobalSearchPanelProps) {
             setEditDialogTarget({ kind: 'assistant', id: assistantId })
             return
           }
-          case 'agent': {
-            const agentId = getAgentTargetId(result.target)
-            if (!agentId) return
-            setEditDialogTarget({ kind: 'agent', id: agentId })
-            return
-          }
           case 'topic': {
             const topicId = getTopicTargetId(result.target)
             if (!topicId) return
             await openTopic(topicId)
-            return
-          }
-          case 'session': {
-            const sessionId = getSessionTargetId(result.target)
-            if (!sessionId) return
-            openSession(sessionId)
-            return
-          }
-          case 'knowledge-base': {
-            const knowledgeBaseId = getKnowledgeBaseTargetId(result.target)
-            if (!knowledgeBaseId) return
-            openKnowledgeBase(knowledgeBaseId)
             return
           }
           default:
@@ -803,7 +754,7 @@ export function GlobalSearchPanel({ onClose }: GlobalSearchPanelProps) {
         toast.error(t('globalSearch.open_failed'))
       }
     },
-    [onClose, openGlobalSearchFooter, openKnowledgeBase, openMessagePanelItem, openSession, openTab, openTopic, t]
+    [onClose, openGlobalSearchFooter, openMessagePanelItem, openSession, openTab, openTopic, t]
   )
 
   const handleInputKeyDown = useCallback(

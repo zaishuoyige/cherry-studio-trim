@@ -10,14 +10,13 @@ import { useOptionalTabsContext } from './useTabsContext'
 
 /** The read model holding each conversation app's conversation names. */
 const NAME_ENDPOINT = {
-  assistants: '/topics/:id',
-  agents: '/agent-sessions/:sessionId'
-} as const satisfies Record<ConversationAppId, string>
+  assistants: '/topics/:id'
+} as const
 
-const CONVERSATION_APP_IDS = Object.keys(NAME_ENDPOINT) as ConversationAppId[]
+const CONVERSATION_APP_IDS = Object.keys(NAME_ENDPOINT) as 'assistants'[]
 
-function readConversationName(appId: ConversationAppId, id: string): Promise<{ name?: string | null }> {
-  return appId === 'assistants' ? dataApiService.get(`/topics/${id}`) : dataApiService.get(`/agent-sessions/${id}`)
+function readConversationName(id: string): Promise<{ name?: string | null }> {
+  return dataApiService.get(`/topics/${id}`)
 }
 
 function boundConversationKey(tab: Tab, appId: ConversationAppId): string | undefined {
@@ -72,7 +71,7 @@ export function useConversationTabTitleChangeSync() {
         const key = `${appId}:${id}`
         const seq = (latestReadRef.current.get(key) ?? 0) + 1
         latestReadRef.current.set(key, seq)
-        void readConversationName(appId, id)
+        void readConversationName(id)
           .then((row) => {
             if (latestReadRef.current.get(key) === seq) relabel(appId, id, row.name)
           })

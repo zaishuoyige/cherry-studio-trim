@@ -2,41 +2,19 @@ import { ArrowUpRight, ChevronDown, Loader2, ShieldCheck, TriangleAlert } from '
 import { type ComponentType, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { useTranslation } from 'react-i18next'
-import useSWRImmutable from 'swr/immutable'
 
 import { ScrollArea } from '@cherrystudio/ui'
 import { Button, Kbd, Textarea } from '@cherrystudio/ui'
 import { loggerService } from '@logger'
-import {
-  getAcpToolDisclosure,
-  getAgentConfigToolKind,
-  isValidAgentToolsType,
-  readAcpTool,
-  renderTool,
-  TerminalOutput,
-  UnknownToolRenderer
-} from '@renderer/components/chat/messages/tools/agent'
-import { AgentToolsType } from '@renderer/components/chat/messages/tools/shared/agentToolTypes'
 import { ToolArgsTable } from '@renderer/components/chat/messages/tools/shared/ArgsTable'
-import { ToolDisclosure, type ToolDisclosureItem } from '@renderer/components/chat/messages/tools/shared/ToolDisclosure'
 import type { ToolResponseLike } from '@renderer/components/chat/messages/tools/toolResponse'
 import type { MessageToolApprovalInput } from '@renderer/components/chat/messages/types'
-import CopyButton from '@renderer/components/CopyButton'
-import { ipcApi } from '@renderer/ipc'
 import { toast } from '@renderer/services/toast'
-import type { McpToolResponse, NormalToolResponse } from '@renderer/types/mcpTool'
+import type { McpToolResponse } from '@renderer/types/mcpTool'
 import { cn } from '@renderer/utils/style'
-import type { AgentConfigToolKind } from '@shared/ai/agentConfigToolKind'
-import type { AgentConfigChangePreview as ConfigPreview } from '@shared/ai/agentConfigToolOutput'
-import {
-  isLocalAllowDecision,
-  type LocalAcpTool,
-  type LocalPermissionOption,
-  LocalPermissionOptionsSchema
-} from '@shared/ai/localAgent'
+import { isLocalAllowDecision, type LocalPermissionOption, LocalPermissionOptionsSchema } from '@shared/ai/localAgent'
 
 import type { ComposerOverride } from '../ComposerContext'
-import { AgentConfigChangePreview } from './AgentConfigChangePreview'
 import type { PermissionRequestComposerRequest } from './permissionRequestComposerRequest'
 import { getPermissionRiskEffects, type PermissionRiskEffect } from './permissionRisk'
 
@@ -44,13 +22,6 @@ export type { PermissionRequestComposerRequest } from './permissionRequestCompos
 export { findNextPendingPermissionRequest } from './permissionRequestComposerRequest'
 
 const logger = loggerService.withContext('PermissionRequestComposer')
-
-const AGENT_CONFIG_TITLE_KEYS: Record<AgentConfigToolKind, string> = {
-  create_agent: 'agent.toolPermission.agent_config.title.create_agent',
-  create_assistant: 'agent.toolPermission.agent_config.title.create_assistant',
-  update: 'agent.toolPermission.agent_config.title.update',
-  self_update: 'agent.toolPermission.agent_config.title.self_update'
-}
 
 function isHandledElsewhere(event: KeyboardEvent) {
   return (
@@ -202,30 +173,6 @@ function normalizeArgs(args: ToolResponseLike['arguments']): Record<string, unkn
   return { value: args }
 }
 
-const BUILTIN_TOOLS_WITH_OWN_PREVIEW_SCROLL = new Set<string>([
-  AgentToolsType.Bash,
-  AgentToolsType.BashOutput,
-  AgentToolsType.Glob,
-  AgentToolsType.Grep,
-  AgentToolsType.Read,
-  AgentToolsType.Skill,
-  AgentToolsType.Write
-])
-
-function renderBuiltinPreviewChildren(toolName: string, children: ToolDisclosureItem['children']) {
-  if (children === undefined || children === null || BUILTIN_TOOLS_WITH_OWN_PREVIEW_SCROLL.has(toolName)) {
-    return children
-  }
-
-  return (
-    <ScrollArea
-      viewportProps={{ className: 'overflow-x-hidden', 'data-testid': 'permission-builtin-body-scroll' }}
-      className="max-h-60">
-      {children}
-    </ScrollArea>
-  )
-}
-
 export function createPermissionRequestComposerOverride({
   request,
   onRespond,
@@ -250,66 +197,7 @@ function stripLocalPermissionEnvelope(value: unknown) {
   return rest
 }
 
-function BuiltinPermissionPreview({ toolResponse }: { toolResponse: NormalToolResponse }) {
-  const toolName = toolResponse.tool.name
-  const rawInput = toolResponse.arguments as Record<string, unknown> | string | undefined
-  const acp = readAcpTool(toolName, rawInput)
-  const input = stripLocalPermissionEnvelope(rawInput) as Record<string, unknown> | string | undefined
-  return (
-    <BuiltinPermissionToolDisclosure
-      key={acp ? 'acp' : `tool:${toolName}`}
-      acp={acp}
-      input={input}
-      toolName={toolName}
-    />
-  )
-}
-
-function BuiltinPermissionToolDisclosure({
-  toolName,
-  input,
-  acp
-}: {
-  toolName: string
-  input: Record<string, unknown> | string | undefined
-  acp: LocalAcpTool | undefined
-}) {
-  const renderedItem = acp
-    ? getAcpToolDisclosure({ tool: acp })
-    : isValidAgentToolsType(toolName)
-      ? renderTool(toolName, input)
-      : UnknownToolRenderer({ toolName, input })
-
-  const item: ToolDisclosureItem = {
-    ...renderedItem,
-    label: acp ? renderedItem.label : <PermissionPreviewHeader toolName={toolName} />,
-    children: renderBuiltinPreviewChildren(toolName, renderedItem.children),
-    classNames: {
-      ...renderedItem.classNames,
-      header: cn('px-3 py-2', renderedItem.classNames?.header),
-      body: cn('max-h-none overflow-visible bg-transparent p-2 text-foreground', renderedItem.classNames?.body)
-    }
-  }
-
-  return (
-    <ToolDisclosure
-      className="w-full"
-      variant="light"
-      defaultActiveKey={[String(renderedItem.key ?? toolName)]}
-      items={[item]}
-    />
-  )
-}
-
-type ConfigPreviewProps = { data?: ConfigPreview; failed: boolean }
-
-function McpPermissionPreview({
-  toolResponse,
-  configPreview
-}: {
-  toolResponse: McpToolResponse
-  configPreview: ConfigPreviewProps | null
-}) {
+function McpPermissionPreview({ toolResponse }: { toolResponse: McpToolResponse }) {
   const { t } = useTranslation()
   const args = normalizeArgs(stripLocalPermissionEnvelope(toolResponse.arguments) as ToolResponseLike['arguments'])
   const argsPreview = args ? (
@@ -324,50 +212,15 @@ function McpPermissionPreview({
 
   return (
     <div className="px-3 py-2">
-      {/* The card title already names an Agent config call, so its preview skips the raw tool name. */}
-      {configPreview ? (
-        <AgentConfigChangePreview {...configPreview} args={argsPreview} />
-      ) : (
-        <>
-          <PermissionPreviewHeader toolName={toolResponse.tool.name} description={toolResponse.tool.description} />
-          {argsPreview}
-        </>
-      )}
+      <PermissionPreviewHeader toolName={toolResponse.tool.name} description={toolResponse.tool.description} />
+      {argsPreview}
     </div>
   )
 }
 
-function PermissionPreview({
-  toolResponse,
-  configPreview
-}: {
-  toolResponse: ToolResponseLike
-  configPreview: ConfigPreviewProps | null
-}) {
-  const { t } = useTranslation()
-  const args = toolResponse.arguments
-  const command =
-    args && typeof args === 'object' && 'command' in args && typeof args.command === 'string' ? args.command : undefined
-  if (
-    !isMcpToolResponse(toolResponse) &&
-    ['Bash', 'bash', 'pwsh', 'powershell'].includes(toolResponse.tool.name) &&
-    command
-  ) {
-    return (
-      <div className="px-3 py-2">
-        <div className="mb-1 flex items-center justify-between gap-2 text-muted-foreground text-xs">
-          <span>{t('message.tools.sections.command')}</span>
-          <CopyButton textToCopy={command} tooltip={t('common.copy')} successFeedback="icon" />
-        </div>
-        <TerminalOutput content={command} commandMode maxHeight="10rem" />
-      </div>
-    )
-  }
-  if (isMcpToolResponse(toolResponse)) {
-    return <McpPermissionPreview toolResponse={toolResponse} configPreview={configPreview} />
-  }
-
-  return <BuiltinPermissionPreview toolResponse={toolResponse} />
+function PermissionPreview({ toolResponse }: { toolResponse: ToolResponseLike }) {
+  if (isMcpToolResponse(toolResponse)) return <McpPermissionPreview toolResponse={toolResponse} />
+  return <PermissionPreviewHeader toolName={toolResponse.tool.name} />
 }
 
 function getPermissionRequestSubtitle(request: PermissionRequestComposerRequest): string | null {
@@ -428,7 +281,6 @@ export default function PermissionRequestComposer({
   className,
   keyboardShortcuts = true,
   agentName,
-  requiresAgentConfigPreview = false,
   onOpenSource
 }: PermissionRequestComposerProps) {
   const { t } = useTranslation()
@@ -494,14 +346,8 @@ export default function PermissionRequestComposer({
         (option) => resolvedLocalOptions!.find((entry) => entry.option === option)!
       )
     : undefined
-  const configKind = getAgentConfigToolKind(request.toolResponse)
-  const { data: configPreview, error: configPreviewError } = useSWRImmutable(
-    configKind ? ['ai.agent.preview_config_change', request.approvalId] : null,
-    ([, approvalId]) => ipcApi.request('ai.agent.preview_config_change', { approvalId })
-  )
-  const cannotApprove = isSubmitting || (requiresAgentConfigPreview && !!configKind && !configPreview?.ok)
-  // The preview already shows the description, so an Agent config call needs no subtitle.
-  const subtitle = configKind ? null : getPermissionRequestSubtitle(request)
+  const cannotApprove = isSubmitting
+  const subtitle = getPermissionRequestSubtitle(request)
 
   const respond = useCallback(
     async (input: MessageToolApprovalInput, action: 'approve' | 'deny') => {
@@ -602,7 +448,7 @@ export default function PermissionRequestComposer({
             <span className="inline-flex shrink-0 text-muted-foreground">
               <ShieldCheck aria-hidden="true" className="size-4" />
             </span>
-            {configKind ? t(AGENT_CONFIG_TITLE_KEYS[configKind]) : t('agent.toolPermission.title')}
+            {t('agent.toolPermission.title')}
           </h2>
           {/* Live region stays mounted while idle so injecting the processing pill is announced */}
           <div role="status" aria-live="polite" className="ml-auto shrink-0">
@@ -686,10 +532,7 @@ export default function PermissionRequestComposer({
           <PermissionRiskSummary toolName={request.toolResponse.tool.name} args={request.toolResponse.arguments} />
         )}
         <div className="mt-2 overflow-hidden rounded-[12px] bg-muted dark:bg-muted/30" data-testid="permission-preview">
-          <PermissionPreview
-            toolResponse={request.toolResponse}
-            configPreview={configKind ? { data: configPreview, failed: Boolean(configPreviewError) } : null}
-          />
+          <PermissionPreview toolResponse={request.toolResponse} />
         </div>
 
         {!localOptions && (

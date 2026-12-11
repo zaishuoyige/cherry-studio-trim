@@ -31,6 +31,11 @@ interface GitFixture {
   root: string
 }
 
+const bash =
+  process.platform === 'win32'
+    ? path.resolve(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim(), '../../../bin/bash.exe')
+    : 'bash'
+
 let roots: string[] = []
 let isolatedGitConfigDir: string | undefined
 const inheritedGitEnvironment = Object.entries(process.env).filter(
@@ -112,7 +117,7 @@ function runBackport(
 }
 
 afterEach(() => {
-  for (const root of roots) fs.rmSync(root, { recursive: true, force: true })
+  for (const root of roots) fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 })
   roots = []
 })
 
@@ -669,13 +674,13 @@ describe('prepared release validation', () => {
     expect(() => validatePreparedRelease({ cwd: fixture.repo, targetVersion: '1.1.0-rc.1' })).not.toThrow()
   })
 
-  it('revalidates prepared metadata after the trusted product manifest is generated', () => {
+  it('rejects a product manifest in prepared release metadata', () => {
     const fixture = createPreparedReleaseFixture()
     write(fixture.repo, 'resources/builtin-agents/cherry-assistant/product-manifest.json', '{"version":"1.1.0"}\n')
 
-    expect(() =>
-      validatePreparedRelease({ cwd: fixture.repo, includeGeneratedManifest: true, targetVersion: '1.1.0' })
-    ).not.toThrow()
+    expect(() => validatePreparedRelease({ cwd: fixture.repo, targetVersion: '1.1.0' })).toThrow(
+      'unexpected set of source files'
+    )
   })
 })
 
@@ -751,7 +756,7 @@ describe('incremental release draft', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'release-draft-'))
     roots.push(root)
     const result = spawnSync(
-      'bash',
+      bash,
       [
         '-e',
         '-o',
@@ -1283,7 +1288,7 @@ describe('release workflow gates', () => {
     )
     const sha = 'a'.repeat(40)
     const result = spawnSync(
-      'bash',
+      bash,
       [
         '-e',
         '-o',
@@ -1347,7 +1352,7 @@ describe('release workflow gates', () => {
     const notesStep = workflow.jobs['finalize-build'].steps.find(
       (step: { name?: string }) => step.name === 'Add generated changes to release notes'
     )
-    const notesSyntax = spawnSync('bash', ['-n'], { encoding: 'utf8', input: notesStep.run })
+    const notesSyntax = spawnSync(bash, ['-n'], { encoding: 'utf8', input: notesStep.run })
     expect(notesSyntax.status, notesSyntax.stderr).toBe(0)
   })
 
@@ -1476,9 +1481,9 @@ describe('release workflow gates', () => {
       write(root, `dist/${manifest.file}`, JSON.stringify({ version, files: manifest.urls.map((url) => ({ url })) }))
     }
     const env = { ...process.env, PLATFORM: platform, ARCH: architecture }
-    execFileSync('bash', ['-e', '-c', validation.run], { cwd: root, env, stdio: 'pipe' })
+    execFileSync(bash, ['-e', '-c', validation.run], { cwd: root, env, stdio: 'pipe' })
     fs.rmSync(path.join(root, 'dist', expected.files[0]))
-    expect(() => execFileSync('bash', ['-e', '-c', validation.run], { cwd: root, env, stdio: 'pipe' })).toThrow()
+    expect(() => execFileSync(bash, ['-e', '-c', validation.run], { cwd: root, env, stdio: 'pipe' })).toThrow()
   })
 
   it('uploads one directly downloadable installer per preview architecture', () => {
@@ -1591,7 +1596,7 @@ describe('release workflow gates', () => {
       write(root, `dist/${file}`, file)
     }
     execFileSync(
-      'bash',
+      bash,
       [
         '-e',
         '-c',
@@ -1762,7 +1767,7 @@ describe('release workflow gates', () => {
 
       const runnerTemp = path.join(fixture.root, 'runner-temp')
       fs.mkdirSync(runnerTemp)
-      execFileSync('bash', ['-e', '-o', 'pipefail', '-c', retainStep.run], {
+      execFileSync(bash, ['-e', '-o', 'pipefail', '-c', retainStep.run], {
         cwd: fixture.repo,
         env: { ...process.env, RELEASE_HEAD: releaseHead, RUNNER_TEMP: runnerTemp }
       })

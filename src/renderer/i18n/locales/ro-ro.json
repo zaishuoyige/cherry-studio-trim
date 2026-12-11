@@ -5978,7 +5978,6 @@
   "settings.prompts.add": "Adaugă Prompt",
   "settings.prompts.binding.manageTargets": "Gestionează destinațiile pentru {{title}}",
   "settings.prompts.binding.noTargets": "Nu există destinații disponibile",
-  "settings.prompts.binding.searchTargets": "Caută asistenți sau agenți",
   "settings.prompts.binding.targetCount": "{{count}} destinații",
   "settings.prompts.binding.unassigned": "Neatribuit",
   "settings.prompts.contentLabel": "Conținut",

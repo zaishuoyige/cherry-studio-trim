@@ -45,7 +45,6 @@ import McpLogsTab from './McpLogsTab'
 import McpPromptsSection from './McpPrompt'
 import McpResourcesSection from './McpResource'
 import McpResourceTemplateView from './McpResourceTemplate'
-import McpSkillsSection from './McpSkill'
 import McpToolsSection from './McpTool'
 import { useMcpServerTrust } from './useMcpServerTrust'
 import { toUpdateMcpServerDto } from './utils'
@@ -537,12 +536,6 @@ const McpSettingsContent: React.FC<McpSettingsContentProps> = ({ server, updateM
           )}
         </>
       )
-    })
-
-    tabs.push({
-      key: 'skills',
-      label: t('plugins.skills'),
-      children: activeTab === 'skills' ? <McpSkillsSection server={server} updateMcpServer={updateMcpServer} /> : null
     })
 
     tabs.push(

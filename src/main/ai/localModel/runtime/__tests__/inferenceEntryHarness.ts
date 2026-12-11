@@ -1,4 +1,4 @@
-import type { AsrInferenceContract, EmbeddingInferenceContract, OcrInferenceContract } from '../inferenceProcess'
+import type { AsrInferenceContract } from '../inferenceProcess'
 import type { InferenceInitData } from '../protocol'
 
 /**
@@ -10,17 +10,6 @@ import type { InferenceInitData } from '../protocol'
  * runtime keeps its loaded packages, profile and cached models in module state.
  */
 
-export interface EmbeddingHandlers {
-  embed(input: EmbeddingInferenceContract['methods']['embed']['input']): Promise<number[][]>
-  countTokens(input: EmbeddingInferenceContract['methods']['countTokens']['input']): Promise<number[]>
-}
-
-export interface OcrHandlers {
-  recognize(
-    input: OcrInferenceContract['methods']['recognize']['input']
-  ): Promise<OcrInferenceContract['methods']['recognize']['output']>
-}
-
 export interface AsrHandlers {
   transcribe(
     input: AsrInferenceContract['methods']['transcribe']['input']
@@ -28,8 +17,6 @@ export interface AsrHandlers {
 }
 
 export interface LoadedInferenceEntries {
-  embedding: EmbeddingHandlers
-  ocr: OcrHandlers
   asr: AsrHandlers
   /** `level: message` lines, in order. */
   logs: string[]
@@ -48,8 +35,6 @@ export async function loadInferenceEntries(initData: InferenceInitData): Promise
   const logger = { debug: record('debug'), info: record('info'), warn: record('warn'), error: record('error') }
 
   const runtime = await import('../utilityEntries/inferenceRuntime')
-  const { embeddingHandlers } = await import('../utilityEntries/inferenceEmbeddingHandlers')
-  const { ocrHandlers } = await import('../utilityEntries/inferenceOcrHandlers')
   const { asrHandlers } = await import('../utilityEntries/inferenceAsrHandlers')
   runtime.applyInitData(initData)
 
@@ -64,13 +49,6 @@ export async function loadInferenceEntries(initData: InferenceInitData): Promise
 
   return {
     logs,
-    embedding: {
-      embed: async (input) => embeddingHandlers.embed(input, context()),
-      countTokens: async (input) => embeddingHandlers.countTokens(input, context())
-    },
-    ocr: {
-      recognize: async (input) => ocrHandlers.recognize(input, context())
-    },
     asr: {
       transcribe: async (input) => asrHandlers.transcribe(input, context())
     }

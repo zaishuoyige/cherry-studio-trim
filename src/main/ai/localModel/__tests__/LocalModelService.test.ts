@@ -6,10 +6,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { LOCAL_MODEL_STATUS_CACHE_KEY, type LocalModelStatusSnapshot } from '@shared/data/presets/localModel'
 
+import { LOCAL_MODEL_BUNDLES } from '../catalog/catalog'
 import type { InstallState } from '../catalog/types'
 
-const EMBEDDING = 'qwen3-embedding-0.6b'
-const OCR = 'pp-ocrv6-medium'
+const KOKORO = 'kokoro-multi-lang-v1.1'
+const QWEN_ASR = 'qwen3-asr-1.7b-8bit'
 const ASR = 'funasr-nano-int8'
 
 const { scanBundleFiles, isArtifactReady, removeArtifactIfUnused, sweepStaleDownloads } = vi.hoisted(() => ({
@@ -19,9 +20,8 @@ const { scanBundleFiles, isArtifactReady, removeArtifactIfUnused, sweepStaleDown
   sweepStaleDownloads: vi.fn()
 }))
 
-const { terminateAsrRuntime, terminateOcrRuntime } = vi.hoisted(() => ({
-  terminateAsrRuntime: vi.fn(async (after: () => Promise<unknown>) => after()),
-  terminateOcrRuntime: vi.fn(async (after: () => Promise<unknown>) => after())
+const { terminateAsrRuntime } = vi.hoisted(() => ({
+  terminateAsrRuntime: vi.fn(async (after: () => Promise<unknown>) => after())
 }))
 
 vi.mock('@application', async () => {
@@ -31,16 +31,10 @@ vi.mock('@application', async () => {
   result.application.get.mockImplementation((name: string) => {
     if (name === 'AsrInferenceService')
       return { removeModelThen: (_id: string, after: () => Promise<unknown>) => terminateAsrRuntime(after) }
-    if (name === 'OcrInferenceService')
-      return { removeModelThen: (_id: string, after: () => Promise<unknown>) => terminateOcrRuntime(after) }
     return originalGet(name)
   })
   return result
 })
-
-vi.mock('@data/services/KnowledgeBaseService', () => ({
-  knowledgeBaseService: { acquireEmbeddingModelRemovalGuard: vi.fn() }
-}))
 
 vi.mock('../installation/LocalModelStorageService', () => ({
   localModelStorageService: {
@@ -85,28 +79,26 @@ describe('lifecycle', () => {
     await expect(localModelService._doInit()).resolves.toBeUndefined()
 
     const swept = sweepStaleDownloads.mock.calls.map((call) => call[0].id).sort()
-    expect(swept).toEqual(
-      [EMBEDDING, OCR, ASR, 'qwen3-asr-1.7b-8bit', 'qwen3-tts-0.6b-customvoice-8bit', 'kokoro-multi-lang-v1.1'].sort()
-    )
+    expect(swept).toEqual(Object.keys(LOCAL_MODEL_BUNDLES).sort())
   })
 
   it('waits for all startup sweeps touching a shared runtime before starting a download', async () => {
-    let releaseOcrSweep!: () => void
+    let releaseSweep!: () => void
     sweepStaleDownloads.mockImplementation((bundle: { id: string }) => {
-      if (bundle.id === OCR) {
+      if (bundle.id === ASR) {
         return new Promise<void>((resolve) => {
-          releaseOcrSweep = resolve
+          releaseSweep = resolve
         })
       }
       return Promise.resolve()
     })
 
     const init = localModelService._doInit()
-    await vi.waitFor(() => expect(releaseOcrSweep).toBeDefined())
+    await vi.waitFor(() => expect(releaseSweep).toBeDefined())
 
     let sourceResolved = false
     let releaseSource!: () => void
-    const download = localModelService.download(EMBEDDING, () => {
+    const download = localModelService.download(KOKORO, () => {
       sourceResolved = true
       return new Promise((resolve) => {
         releaseSource = () => resolve('global-first')
@@ -116,32 +108,32 @@ describe('lifecycle', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(sourceResolved).toBe(false)
 
-    releaseOcrSweep()
+    releaseSweep()
     await init
     await vi.waitFor(() => expect(sourceResolved).toBe(true))
 
-    await localModelService.cancel(EMBEDDING)
+    await localModelService.cancel(KOKORO)
     releaseSource()
     await expect(download).resolves.toBe('cancelled')
   })
 
   it('cancels an in-flight download on stop instead of leaving it to die with the process', async () => {
-    const download = localModelService.download(EMBEDDING, () => new Promise(() => {}))
+    const download = localModelService.download(KOKORO, () => new Promise(() => {}))
 
     await localModelService._doStop()
 
     await expect(download).resolves.toBe('cancelled')
-    expect(MockMainCacheServiceUtils.getSharedCacheValue(LOCAL_MODEL_STATUS_CACHE_KEY)?.[EMBEDDING]).toEqual({
+    expect(MockMainCacheServiceUtils.getSharedCacheValue(LOCAL_MODEL_STATUS_CACHE_KEY)?.[KOKORO]).toEqual({
       status: 'not_downloaded',
       percent: 0
     })
   })
 
   it('waits for an in-flight removal on stop so the bundle directory is not left half-deleted', async () => {
-    onDisk({ [OCR]: INSTALLED })
+    onDisk({ [QWEN_ASR]: INSTALLED })
     let finishRemoval!: () => void
     vi.mocked(fs.promises.rm).mockReturnValueOnce(new Promise<void>((resolve) => (finishRemoval = resolve)))
-    const removal = localModelService.remove(OCR)
+    const removal = localModelService.remove(QWEN_ASR)
 
     let stopped = false
     const stop = localModelService._doStop().then(() => (stopped = true))
@@ -156,23 +148,23 @@ describe('lifecycle', () => {
 
 describe('status snapshots', () => {
   it('refreshes the shared snapshot from the files on disk', () => {
-    onDisk({ [EMBEDDING]: INSTALLED })
+    onDisk({ [KOKORO]: INSTALLED })
 
-    expect(localModelService.refreshStatus(EMBEDDING)).toEqual({ status: 'ready' })
+    expect(localModelService.refreshStatus(KOKORO)).toEqual({ status: 'ready' })
     expect(MockMainCacheServiceUtils.getSharedCacheValue(LOCAL_MODEL_STATUS_CACHE_KEY)).toEqual({
-      [EMBEDDING]: { status: 'ready', percent: 100 }
+      [KOKORO]: { status: 'ready', percent: 100 }
     })
   })
 
   it('publishes the missing-runtime hint with the installed model files', () => {
-    onDisk({ [OCR]: INSTALLED })
+    onDisk({ [QWEN_ASR]: INSTALLED })
     isArtifactReady.mockReturnValue(false)
 
-    expect(localModelService.refreshStatus(OCR)).toEqual({
+    expect(localModelService.refreshStatus(QWEN_ASR)).toEqual({
       status: 'not_downloaded',
       hintCode: 'missing_shared_runtime'
     })
-    expect(MockMainCacheServiceUtils.getSharedCacheValue(LOCAL_MODEL_STATUS_CACHE_KEY)?.[OCR]).toEqual({
+    expect(MockMainCacheServiceUtils.getSharedCacheValue(LOCAL_MODEL_STATUS_CACHE_KEY)?.[QWEN_ASR]).toEqual({
       status: 'not_downloaded',
       percent: 0,
       hintCode: 'missing_shared_runtime'
@@ -180,46 +172,46 @@ describe('status snapshots', () => {
   })
 
   it('preserves other bundle snapshots when publishing one bundle', () => {
-    const ocrSnapshot = { status: 'downloading', percent: 42 } satisfies LocalModelStatusSnapshot
-    MockMainCacheServiceUtils.setSharedCacheValue(LOCAL_MODEL_STATUS_CACHE_KEY, { [OCR]: ocrSnapshot })
+    const asrSnapshot = { status: 'downloading', percent: 42 } satisfies LocalModelStatusSnapshot
+    MockMainCacheServiceUtils.setSharedCacheValue(LOCAL_MODEL_STATUS_CACHE_KEY, { [QWEN_ASR]: asrSnapshot })
 
-    localModelService.refreshStatus(EMBEDDING)
+    localModelService.refreshStatus(KOKORO)
 
     const snapshots = MockMainCacheServiceUtils.getSharedCacheValue(LOCAL_MODEL_STATUS_CACHE_KEY)
-    expect(snapshots?.[OCR]).toBe(ocrSnapshot)
-    expect(snapshots?.[EMBEDDING]).toEqual({ status: 'not_downloaded', percent: 0 })
+    expect(snapshots?.[QWEN_ASR]).toBe(asrSnapshot)
+    expect(snapshots?.[KOKORO]).toEqual({ status: 'not_downloaded', percent: 0 })
   })
 })
 
 describe('LocalModelService readiness', () => {
   it('answers for the capability, not for a specific bundle', () => {
-    onDisk({ [OCR]: INSTALLED })
+    onDisk({ [ASR]: INSTALLED })
 
-    expect(localModelService.isDefaultModelReady('ocr')).toBe(true)
-    expect(localModelService.isDefaultModelReady('embedding')).toBe(false)
+    expect(localModelService.isDefaultModelReady('asr')).toBe(true)
+    expect(localModelService.isDefaultModelReady('tts')).toBe(false)
   })
 
   it('is false while the shared runtime the model needs is missing', () => {
-    onDisk({ [OCR]: INSTALLED })
+    onDisk({ [ASR]: INSTALLED })
     isArtifactReady.mockReturnValue(false)
 
-    expect(localModelService.isDefaultModelReady('ocr')).toBe(false)
+    expect(localModelService.isDefaultModelReady('asr')).toBe(false)
   })
 })
 
 describe('shared artifact cleanup', () => {
   it('drops a runtime once no model has files on disk', async () => {
-    await localModelService.remove(OCR)
+    await localModelService.remove(ASR)
 
-    expect(removeArtifactIfUnused).toHaveBeenCalledWith('onnxruntime-node')
+    expect(removeArtifactIfUnused).toHaveBeenCalledWith('sherpa-onnx')
   })
 
   it('keeps a runtime another installed model still requires', async () => {
-    onDisk({ [EMBEDDING]: INSTALLED })
+    onDisk({ [KOKORO]: INSTALLED })
 
-    await localModelService.remove(OCR)
+    await localModelService.remove(ASR)
 
-    expect(removeArtifactIfUnused).not.toHaveBeenCalledWith('onnxruntime-node')
+    expect(removeArtifactIfUnused).not.toHaveBeenCalledWith('sherpa-onnx')
   })
 
   it('preserves MLX for installed TTS when Qwen3 ASR is removed', async () => {
@@ -228,43 +220,16 @@ describe('shared artifact cleanup', () => {
       if (id === 'mlx-node') throw new Error('Live TTS runtime would be deleted')
       return true
     })
-    await expect(localModelService.remove('qwen3-asr-1.7b-8bit')).resolves.toEqual({ removed: true })
+    await expect(localModelService.remove(QWEN_ASR)).resolves.toEqual({ removed: true })
     expect(removeArtifactIfUnused.mock.calls.flat()).not.toContain('mlx-node')
     expect(localModelService.isModelReady('qwen3-tts-0.6b-customvoice-8bit')).toBe(true)
-    expect(localModelService.isModelReady('qwen3-asr-1.7b-8bit')).toBe(false)
+    expect(localModelService.isModelReady(QWEN_ASR)).toBe(false)
   })
 
   it('does not let a locked runtime turn cleanup into a failure', async () => {
     removeArtifactIfUnused.mockRejectedValueOnce(new Error('EBUSY'))
 
-    await expect(localModelService.remove(OCR)).resolves.toEqual({ removed: true })
-  })
-})
-
-describe('removing the OCR model', () => {
-  const DEFAULT_KEY = 'feature.file_processing.default_image_to_text'
-
-  it('clears an explicit local-paddleocr default', async () => {
-    MockMainPreferenceServiceUtils.setPreferenceValue(DEFAULT_KEY, 'local-paddleocr')
-
-    await expect(localModelService.remove(OCR)).resolves.toEqual({ removed: true })
-
-    expect(MockMainPreferenceServiceUtils.getPreferenceValue(DEFAULT_KEY)).toBeNull()
-  })
-
-  it('leaves a different default untouched', async () => {
-    MockMainPreferenceServiceUtils.setPreferenceValue(DEFAULT_KEY, 'system')
-
-    await localModelService.remove(OCR)
-
-    expect(MockMainPreferenceServiceUtils.getPreferenceValue(DEFAULT_KEY)).toBe('system')
-  })
-
-  it('releases the inference worker before deleting model files', async () => {
-    await localModelService.remove(OCR)
-
-    expect(terminateOcrRuntime).toHaveBeenCalledOnce()
-    expect(vi.mocked(fs.promises.rm)).toHaveBeenCalledWith('/install', { recursive: true, force: true })
+    await expect(localModelService.remove(ASR)).resolves.toEqual({ removed: true })
   })
 })
 

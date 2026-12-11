@@ -5,9 +5,9 @@ import { Button, Combobox, type ComboboxOption, Skeleton } from '@cherrystudio/u
 import { usePromptTargetMutations } from '@renderer/hooks/resourceCatalog'
 import { toast } from '@renderer/services/toast'
 import { formatErrorMessageWithPrefix } from '@renderer/utils/error'
-import type { Prompt, PromptBindingRelation, PromptBindingTarget } from '@shared/data/types/prompt'
+import type { Prompt, PromptAssistantBindingTarget, PromptBindingRelation } from '@shared/data/types/prompt'
 
-export type PromptTargetOption = ComboboxOption<{ target: PromptBindingTarget }>
+export type PromptTargetOption = ComboboxOption<{ target: PromptAssistantBindingTarget }>
 
 export type PromptTargetPopoverProps = {
   bindings: PromptBindingRelation[]
@@ -101,7 +101,7 @@ export function PromptTargetPopover({
       onChange={handleValueChange}
       disabled={isLoadingBindings || isLoadingTargets || isMutating}
       aria-label={t('settings.prompts.binding.manageTargets', { title: prompt.title })}
-      searchPlaceholder={t('settings.prompts.binding.searchTargets')}
+      searchPlaceholder={t('selector.assistant.search_placeholder')}
       emptyText={targets.length === 0 ? t('settings.prompts.binding.noTargets') : t('common.no_results')}
       popoverAlign="end"
       popoverClassName="w-80 max-w-[calc(100vw-2rem)]"

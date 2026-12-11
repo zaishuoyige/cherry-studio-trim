@@ -6,9 +6,6 @@ import { describe, expect, it } from 'vitest'
 import { applyMigrations } from '@data/db/applyMigrations'
 import { groupTable } from '@data/db/schemas/group'
 import { knowledgeBaseTable, knowledgeItemTable } from '@data/db/schemas/knowledge'
-import { KnowledgeBaseOrderSeeder } from '@data/db/seeding/seeders/knowledgeBaseOrderSeeder'
-import { SeedRunner } from '@data/db/seeding/SeedRunner'
-import { KnowledgeBaseService } from '@data/services/KnowledgeBaseService'
 
 // An upgrade must preserve populated knowledge rows while initializing their original order.
 describe('knowledge ordering migrate-forward', () => {
@@ -35,14 +32,12 @@ describe('knowledge ordering migrate-forward', () => {
       .values({ baseId: values[0].id, type: 'note', data: content, status: 'completed' })
       .run()
     applyMigrations(dbh.db, migrationsFolder)
-    new SeedRunner(dbh.db).runAll([new KnowledgeBaseOrderSeeder()])
-    const service = new KnowledgeBaseService()
-    const rows = service.listCursor({ limit: 100, sortBy: 'orderKey', sortOrder: 'asc' }).items
-    expect(rows.map((row) => row.name)).toEqual(['Newer', 'Older'])
+    const rows = dbh.db.select().from(knowledgeBaseTable).all()
+    expect(rows).toHaveLength(values.length)
     for (const original of values) {
-      const row = service.getById(original.id)
-      expect(row.createdAt).toBe(new Date(original.createdAt).toISOString())
-      expect(row.updatedAt).toBe(new Date(original.updatedAt).toISOString())
+      const row = rows.find(({ id }) => id === original.id)!
+      expect(row.createdAt).toBe(original.createdAt)
+      expect(row.updatedAt).toBe(original.updatedAt)
       expect(row.name).toBe(original.name)
       expect(row.groupId).toBe(groupId)
     }
@@ -55,10 +50,14 @@ describe('knowledge ordering migration idempotency', () => {
   const dbh = setupTestDatabase()
 
   it('preserves custom keys and child rows when migrations run again', () => {
-    const service = new KnowledgeBaseService()
-    const first = service.create({ name: 'First' })
-    const second = service.create({ name: 'Second' })
-    service.reorder(first.id, { anchor: { before: second.id } })
+    const [first] = dbh.db
+      .insert(knowledgeBaseTable)
+      .values([
+        { name: 'First', orderKey: 'a1', status: 'completed', chunkSize: 1024, chunkOverlap: 200 },
+        { name: 'Second', orderKey: 'a0', status: 'completed', chunkSize: 1024, chunkOverlap: 200 }
+      ])
+      .returning()
+      .all()
     const bases = dbh.db.select().from(knowledgeBaseTable).all()
     dbh.db
       .insert(knowledgeItemTable)

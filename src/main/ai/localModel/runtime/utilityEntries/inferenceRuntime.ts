@@ -1,14 +1,3 @@
-/**
- * Shared child-side runtime for both inference entries: package loading, the hardware
- * fallback policy, and error formatting.
- *
- * Child-safe — no lifecycle container, no logger, no database. Also no network: models are
- * loaded by absolute path and downloading stays in the main process, so this side needs no
- * proxy policy and must never be handed one. `@huggingface/transformers` and `ppu-paddle-ocr`
- * are resolved through `createRequire` off the app root (not a static import) so the bundler
- * leaves them alone and resolution matches the packaged app.
- */
-
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 
@@ -21,8 +10,6 @@ type DisposableResource = { dispose?: () => unknown; destroy?: () => unknown }
 
 let appPath: string | undefined
 let runtimeProfile: LocalInferenceRuntimeProfile = CPU_LOCAL_INFERENCE_PROFILE
-let transformers: any = null
-let ppu: any = null
 let sherpa: any = null
 let mlxAsr: typeof MlxAsrRuntime | undefined
 
@@ -56,10 +43,6 @@ export function applyInitData(initData: InferenceInitData): void {
   appPath = initData.appPath
   runtimeProfile = initData.runtimeProfile
 
-  // Must be set before the first lazy require of @huggingface/transformers / ppu-paddle-ocr,
-  // both of which transitively require onnxruntime-node — see patches/onnxruntime-node@1.25.1.patch.
-  const bindingPath = initData.artifactPaths['onnxruntime-node']
-  if (bindingPath) process.env.CHERRY_ONNXRUNTIME_BINDING_PATH = bindingPath
   const sherpaBindingPath = initData.artifactPaths['sherpa-onnx']
   if (sherpaBindingPath) process.env.CHERRY_SHERPA_ONNX_BINDING_PATH = sherpaBindingPath
   const mlxBindingPath = initData.artifactPaths['mlx-node']
@@ -76,20 +59,6 @@ export async function getMlxAsr(): Promise<typeof MlxAsrRuntime> {
 /** Resolves off the app root, matching how the packaged app finds these packages. */
 function projectRequire(): NodeRequire {
   return createRequire(`${appPath || process.cwd()}/`)
-}
-
-export function getTransformers(): any {
-  transformers ??= projectRequire()('@huggingface/transformers')
-  return transformers
-}
-
-export async function getPpu(): Promise<any> {
-  if (!ppu) {
-    // ppu-paddle-ocr is pure ESM: resolve its entry off the app root, then load it with a
-    // dynamic import so this works regardless of the host Node's require(esm) support.
-    ppu = await import(pathToFileURL(projectRequire().resolve('ppu-paddle-ocr')).href)
-  }
-  return ppu
 }
 
 export function getSherpa(): any {

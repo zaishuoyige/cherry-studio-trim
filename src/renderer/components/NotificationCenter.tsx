@@ -12,7 +12,6 @@ import type { NotificationRecord } from '@shared/data/types/notification'
 
 import NotificationAnnouncement from './NotificationAnnouncement'
 import { notificationCategoryIcons, notificationPreview } from './notificationPresentation'
-import { NotificationTaskIdentity } from './NotificationTaskIdentity'
 import { NotificationTitle } from './NotificationTitle'
 
 const logger = loggerService.withContext('NotificationCenter')
@@ -102,7 +101,7 @@ function NotificationItem({
       <div className="relative py-2">
         <Button
           variant="ghost"
-          aria-label={task ? undefined : record.title}
+          aria-label={record.title}
           aria-describedby={record.readAt === null ? unreadDescriptionId : undefined}
           aria-expanded={expandable ? expanded : undefined}
           className="block h-auto w-full min-w-0 whitespace-normal px-2 py-2 text-left group-hover:bg-accent group-focus-within:bg-accent"
@@ -110,13 +109,9 @@ function NotificationItem({
           onClick={() => void activate()}>
           <span
             className={`mb-1 flex min-h-5 min-w-0 items-center gap-2 pr-8 ${record.readAt === null ? 'font-semibold text-foreground' : 'font-normal text-muted-foreground'}`}>
-            {task ? (
-              <NotificationTaskIdentity record={record} />
-            ) : (
-              <span className="min-w-0 flex-1 truncate">
-                <NotificationTitle record={record} />
-              </span>
-            )}
+            <span className="min-w-0 flex-1 truncate">
+              <NotificationTitle record={record} />
+            </span>
             {record.readAt === null && (
               <span id={unreadDescriptionId} aria-hidden="true" className="sr-only">
                 {t('notification.center.unread')}

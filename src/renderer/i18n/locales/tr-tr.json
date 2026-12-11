@@ -5974,7 +5974,6 @@
   "settings.prompts.add": "İstem Ekle",
   "settings.prompts.binding.manageTargets": "{{title}} için hedefleri yönet",
   "settings.prompts.binding.noTargets": "Kullanılabilir hedef yok",
-  "settings.prompts.binding.searchTargets": "Asistan veya ajan ara",
   "settings.prompts.binding.targetCount": "{{count}} hedef",
   "settings.prompts.binding.unassigned": "Atanmamış",
   "settings.prompts.contentLabel": "İçerik",

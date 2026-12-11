@@ -18,9 +18,9 @@ const FAKE_TARBALL_CONTENT = Buffer.from('fake-onnxruntime-node-tarball-fixture'
 const { extractMock, FIXTURE_ARTIFACT } = vi.hoisted(() => ({
   extractMock: vi.fn(),
   FIXTURE_ARTIFACT: {
-    id: 'onnxruntime-node' as const,
+    id: 'sherpa-onnx' as const,
     version: '1.25.1',
-    installDirKey: 'feature.onnxruntime.binary' as const,
+    installDirKey: 'feature.sherpa_onnx.binary' as const,
     platforms: {
       'linux-x64': {
         packageName: 'onnxruntime-node',
@@ -77,8 +77,8 @@ function tarballResponse(content: Buffer) {
 const ensure = (
   signal = new AbortController().signal,
   registryOrder: ['npmjs' | 'npmmirror', ...Array<'npmjs' | 'npmmirror'>] = ['npmjs', 'npmmirror']
-) => localModelStorageService.ensureArtifact('onnxruntime-node', signal, undefined, registryOrder)
-const isReady = () => localModelStorageService.isArtifactReady('onnxruntime-node')
+) => localModelStorageService.ensureArtifact('sherpa-onnx', signal, undefined, registryOrder)
+const isReady = () => localModelStorageService.isArtifactReady('sherpa-onnx')
 
 describe('shared artifact acquisition', () => {
   const originalPlatform = process.platform
@@ -250,13 +250,13 @@ describe('shared artifact acquisition', () => {
     it('deletes the installed binary', async () => {
       await ensure()
 
-      await localModelStorageService.removeArtifactIfUnused('onnxruntime-node')
+      await localModelStorageService.removeArtifactIfUnused('sherpa-onnx')
 
       expect(isReady()).toBe(false)
     })
 
     it('is a no-op when the binary was never downloaded', async () => {
-      await expect(localModelStorageService.removeArtifactIfUnused('onnxruntime-node')).resolves.toBe(true)
+      await expect(localModelStorageService.removeArtifactIfUnused('sherpa-onnx')).resolves.toBe(true)
     })
   })
 

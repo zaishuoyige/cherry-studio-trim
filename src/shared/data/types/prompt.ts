@@ -67,4 +67,5 @@ export type Prompt = z.infer<typeof PromptSchema>
 export type PromptVisibility = z.infer<typeof PromptVisibilitySchema>
 export type PromptBindingTargetType = z.infer<typeof PromptBindingTargetTypeSchema>
 export type PromptBindingTarget = z.infer<typeof PromptBindingTargetSchema>
+export type PromptAssistantBindingTarget = z.infer<typeof PromptAssistantBindingTargetSchema>
 export type PromptBindingRelation = z.infer<typeof PromptBindingRelationSchema>

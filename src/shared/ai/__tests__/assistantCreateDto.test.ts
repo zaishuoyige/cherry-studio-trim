@@ -9,8 +9,7 @@ const values: AssistantCreateValues = {
   name: 'Researcher',
   modelId: 'provider::model',
   description: 'Investigates a topic',
-  prompt: 'Use cited sources',
-  knowledgeBaseIds: ['kb-1']
+  prompt: 'Use cited sources'
 }
 
 describe('buildCreateAssistantDto', () => {
@@ -20,8 +19,7 @@ describe('buildCreateAssistantDto', () => {
       emoji: '🤖',
       modelId: 'provider::model',
       description: 'Investigates a topic',
-      prompt: 'Use cited sources',
-      knowledgeBaseIds: ['kb-1']
+      prompt: 'Use cited sources'
     })
   })
 

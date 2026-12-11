@@ -117,10 +117,6 @@ and settings rather than the developer's CLI configuration. Before each UI conne
 the controller verifies the owned process's home, temporary and CLI configuration paths
 and Windows AppData path. It rejects an older running instance whose paths escape the profile.
 
-For OpenClaw coverage, the disposable Windows runner puts the pinned Node.js directory first in the machine PATH.
-Cherry Studio discovers system CLIs from the registry PATH, so the workflow checks the Node version and executes
-`openclaw config schema` using that same PATH before launching the application.
-
 Manual branch runs select `suite=all` (default), `suite=regression`, or `suite=smoke`.
 `task` applies only to desktop regression. Select `suite=regression` for a focused
 run without standalone smoke. Scheduled branch runs select both suites.
@@ -142,8 +138,7 @@ The owned application remains available between phases; the workflow stops it af
 its module task, followed by any focused tasks. Module names follow the case library's
 modules, using English kebab-case without execution-order prefixes. For example,
 `notes` selects all implemented Notes cases across phases, while `notes-smoke` selects
-only the create-and-save scenario. `knowledge` includes the library scenarios and the
-`knowledge-smoke` persistence flow. Phase IDs use camelCase without numeric prefixes
+only the create-and-save scenario. Phase IDs use camelCase without numeric prefixes
 and match `tests/e2e/regression/phases/<phaseId>.test.ts`. Their first occurrence in
 the manifest determines execution order; workflow steps must follow that order.
 

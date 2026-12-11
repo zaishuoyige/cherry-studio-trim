@@ -8,13 +8,11 @@ const pathnameOf = (url: string) => parseAppRouteUrl(url)?.pathname ?? ''
  */
 const routeTitleKeys: Record<string, string> = {
   '/app/chat': 'agent.session.group.conversation',
-  '/app/agents': 'title.work',
   '/app/scheduled-tasks': 'settings.scheduledTasks.title',
   '/app/paintings': 'title.paintings',
   '/app/marketplace': 'title.marketplace',
   '/app/launchpad': 'title.launchpad',
   '/app/mini-app': 'title.apps',
-  '/app/knowledge': 'title.knowledge',
   '/app/files': 'title.files',
   '/app/code': 'title.code',
   '/app/notes': 'title.notes',
@@ -89,7 +87,7 @@ export function isTopLevelRoute(url: string): boolean {
 }
 
 /** Routes whose tab title + icon are owned by the page (topic / session name + emoji). */
-const PAGE_TITLED_ROUTE_BASE_PATHS = new Set(['/app/chat', '/app/agents'])
+const PAGE_TITLED_ROUTE_BASE_PATHS = new Set(['/app/chat'])
 
 export function isPageTitledRoute(url: string): boolean {
   const pathname = pathnameOf(url)

@@ -5974,7 +5974,6 @@
   "settings.prompts.add": "เพิ่มพรอมต์",
   "settings.prompts.binding.manageTargets": "จัดการเป้าหมายสำหรับ {{title}}",
   "settings.prompts.binding.noTargets": "ไม่มีเป้าหมาย",
-  "settings.prompts.binding.searchTargets": "ค้นหาผู้ช่วยหรือเอเจนต์",
   "settings.prompts.binding.targetCount": "{{count}} เป้าหมาย",
   "settings.prompts.binding.unassigned": "ไม่ได้กำหนด",
   "settings.prompts.contentLabel": "เนื้อหา",

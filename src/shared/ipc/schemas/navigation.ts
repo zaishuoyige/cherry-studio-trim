@@ -46,8 +46,7 @@ const conversationDraftSchema: z.ZodType<ConversationDraft> = z.object({
       type: FileTypeSchema,
       composerFileKind: z.literal('pasted-text').optional()
     })
-  ),
-  knowledgeBaseIds: z.array(z.string())
+  )
 })
 
 /**

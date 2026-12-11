@@ -26,11 +26,7 @@ export function selectSessionsUsingModelsTx(tx: Pick<DbType, 'select'>, uniqueMo
 }
 
 /** Publish model-deletion effects so model caches and affected session overrides refresh in every window. */
-export function notifyModelsDeleted(uniqueModelIds: readonly string[], sessionIds: readonly string[]): void {
+export function notifyModelsDeleted(uniqueModelIds: readonly string[], _sessionIds: readonly string[]): void {
   if (uniqueModelIds.length === 0) return
-  notifyDataApiDataChange([
-    { endpoint: '/models', kind: 'membership', entityIds: [...uniqueModelIds] },
-    ...(sessionIds.length > 0 ? [{ endpoint: '/agent-sessions/:sessionId' as const, entityIds: [...sessionIds] }] : [])
-  ])
-  notifyDataApiDataChange([{ endpoint: '/agents', kind: 'projection' }, { endpoint: '/agents/:agentId' }])
+  notifyDataApiDataChange([{ endpoint: '/models', kind: 'membership', entityIds: [...uniqueModelIds] }])
 }

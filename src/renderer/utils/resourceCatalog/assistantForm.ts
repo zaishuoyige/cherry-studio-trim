@@ -73,7 +73,6 @@ export interface AssistantFormState {
   contextCompressModelId: string | null
   // relations
   groupId: string | null
-  knowledgeBaseIds: string[]
   mcpServerIds: string[]
 }
 
@@ -111,7 +110,6 @@ export function initialAssistantFormState(assistant: Assistant): AssistantFormSt
     contextCompressThresholdPercent: ctx?.compress?.thresholdPercent ?? null,
     contextCompressModelId: ctx?.compress?.modelId ?? null,
     groupId: assistant.groupId,
-    knowledgeBaseIds: assistant.knowledgeBaseIds ?? [],
     mcpServerIds: assistant.mcpServerIds ?? []
   }
 }
@@ -141,7 +139,7 @@ export type AssistantSaveIntent = {
  * - Columns and settings carry only the keys that changed. The service merges
  *   a partial `settings` object onto the stored value, so untouched historical
  *   settings are neither revalidated nor overwritten.
- * - Relation arrays (knowledgeBaseIds / mcpServerIds) ship only when
+ * - Relation arrays (mcpServerIds) ship only when
  *   their set differs — order-insensitive, matches junction semantics.
  * - Group: placed directly on the DTO as the canonical `groupId`.
  *
@@ -216,7 +214,6 @@ export function diffAssistantUpdate(
   const settingsChanged = Object.keys(settings).length > 0
 
   const groupChanged = baseline.groupId !== form.groupId
-  const knowledgeBaseIdsChanged = !sameIdSet(baseline.knowledgeBaseIds, form.knowledgeBaseIds)
   const mcpServerIdsChanged = !sameIdSet(baseline.mcpServerIds, form.mcpServerIds)
 
   if (
@@ -227,7 +224,6 @@ export function diffAssistantUpdate(
     !promptChanged &&
     !settingsChanged &&
     !groupChanged &&
-    !knowledgeBaseIdsChanged &&
     !mcpServerIdsChanged
   ) {
     return null
@@ -240,7 +236,6 @@ export function diffAssistantUpdate(
     ...(modelIdChanged ? { modelId: form.modelId } : {}),
     ...(promptChanged ? { prompt: form.prompt } : {}),
     ...(settingsChanged ? { settings } : {}),
-    ...(knowledgeBaseIdsChanged ? { knowledgeBaseIds: form.knowledgeBaseIds } : {}),
     ...(mcpServerIdsChanged ? { mcpServerIds: form.mcpServerIds } : {}),
     ...(groupChanged ? { groupId: form.groupId } : {})
   }

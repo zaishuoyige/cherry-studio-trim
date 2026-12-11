@@ -6,11 +6,7 @@ import { EmojiIcon } from '@cherrystudio/ui'
 import { AssistantAvatarImage } from '@renderer/components/Avatar/AssistantAvatarImage'
 import ModelAvatar from '@renderer/components/Avatar/ModelAvatar'
 import type { ActionDescriptor, ResolvedAction } from '@renderer/components/chat/actions/actionTypes'
-import { LocalAgentIcon } from '@renderer/components/icons/LocalAgentIcon'
-import { getAgentAvatarFromConfiguration } from '@renderer/utils/agent'
-import type { AgentEntity } from '@shared/data/api/schemas/agents'
 import type { AssistantIconType } from '@shared/data/preference/preferenceTypes'
-import { DEFAULT_ASSISTANT_EMOJI } from '@shared/data/presets/defaultAssistant'
 import { isUniqueModelId, parseUniqueModelId } from '@shared/data/types/model'
 
 import { buildResolvedResourceEntityMenuAction } from './resourceEntityActions'
@@ -80,39 +76,6 @@ export function renderAssistantEntityIcon(
 /**
  * @param size - Rendered icon size; the sidebar renders smaller rows than the rails.
  */
-export function renderAgentEntityIcon(
-  iconType: AssistantIconType,
-  agent:
-    | (Partial<Pick<AgentEntity, 'avatarSrc' | 'configuration' | 'localRuntime' | 'modelName'>> & {
-        model?: string | null
-      })
-    | undefined,
-  fallbackModelId?: string | null,
-  size: number = RESOURCE_ICON_SIZE
-) {
-  if (iconType === 'none') return undefined
-
-  if (agent?.localRuntime) return <LocalAgentIcon presetId={agent.localRuntime.presetId} size={size} />
-
-  const modelAvatarModel = buildModelAvatarModel(agent?.model ?? fallbackModelId, agent?.modelName)
-  if (iconType === 'model' && modelAvatarModel) return <ModelAvatar model={modelAvatarModel} size={size} />
-
-  return (
-    <AssistantAvatarImage
-      src={agent?.avatarSrc}
-      alt=""
-      size={size}
-      className="rounded-full object-cover"
-      fallback={
-        <EmojiIcon
-          emoji={getAgentAvatarFromConfiguration(agent?.configuration) || DEFAULT_ASSISTANT_EMOJI}
-          size={size}
-        />
-      }
-    />
-  )
-}
-
 export function buildResolvedIconTypeActions(
   parentActionId: string,
   currentIconType: AssistantIconType,

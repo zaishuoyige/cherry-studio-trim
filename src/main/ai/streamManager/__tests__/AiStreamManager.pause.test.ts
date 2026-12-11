@@ -73,7 +73,6 @@ vi.mock('../context/AgentChatContextProvider', () => ({
 }))
 
 const { AiStreamManager } = await import('../AiStreamManager')
-const { startAgentSessionRun } = await import('../api/startAgentSessionRun')
 
 // ── Helpers ─────────────────────────────────────────────────────────
 
@@ -106,10 +105,6 @@ const fakeSubscriber = {} as StreamListener
 const openReq = (topicId: string) => ({ trigger: 'submit-message', topicId, messages: [] }) as never
 const steerReq = (topicId: string, userMessageId: string) =>
   ({ trigger: 'steer-continuation', topicId, userMessageId }) as never
-
-function streamListener(id: string): StreamListener {
-  return { id, onChunk: vi.fn(), onDone: vi.fn(), onPaused: vi.fn(), onError: vi.fn(), isAlive: () => true }
-}
 
 /** Drain pending microtasks + the async-mutex acquire (which resolves on a macrotask). */
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -252,15 +247,6 @@ describe('AiStreamManager pause / drainInFlight (write quiesce)', () => {
       expect(internals(mgr).suppressedChatContinuationTopicIds.has('t')).toBe(true)
       expect(mockDispatchStreamRequest).not.toHaveBeenCalled()
     })
-
-    it('rejects a paused startAgentSessionRun before prepareDispatch writes any rows', async () => {
-      mgr.pause('test: agent-session gate')
-
-      await expect(
-        startAgentSessionRun({ sessionId: 's1', userParts: [], listeners: [streamListener('l1')] })
-      ).rejects.toThrow(/write-quiesced/)
-      expect(prepareDispatchMock).not.toHaveBeenCalled()
-    })
   })
 
   // -------------------------------------------------------------------------
@@ -292,46 +278,6 @@ describe('AiStreamManager pause / drainInFlight (write quiesce)', () => {
 
       loop.resolve()
       await expect(drain.promise).resolves.toEqual({ stragglerIds: [] })
-
-      hold.dispose()
-    })
-
-    it('waits for an admitted agent dispatch parked in validateSession through stream-registry handoff', async () => {
-      const validateSession = makeDeferred()
-      const streamLoop = makeDeferred()
-      const validateSessionMock = vi.fn(() => validateSession.promise)
-      mockDispatchStreamRequest.mockImplementationOnce(async (manager) => {
-        // Model AgentChatContextProvider.prepareDispatch(): the gate has admitted this dispatch,
-        // but validateSession has not yet allowed it to persist rows or call manager.send().
-        await validateSessionMock()
-        seedFakeStream(manager as ManagerInstance, 'agent-session:s1', {
-          listenerKey: 'persistence:agents-db',
-          loopPromise: streamLoop.promise
-        })
-        return { mode: 'started' }
-      })
-
-      const dispatch = trackSettled(mgr.dispatch(fakeSubscriber, openReq('agent-session:s1')))
-      await flush()
-      expect(validateSessionMock).toHaveBeenCalledOnce()
-      expect(internals(mgr).inFlightDispatches.size).toBe(1)
-
-      const hold = mgr.pause('test: validateSession race')
-      const drain = trackSettled(mgr.drainInFlight({ timeoutMs: 5000 }))
-      await flush()
-      expect(drain.isSettled()).toBe(false)
-
-      validateSession.resolve()
-      await flush()
-      expect(dispatch.isSettled()).toBe(true)
-      expect(internals(mgr).activeStreams.has('agent-session:s1')).toBe(true)
-      // The admission settled only after handing off to the stream registry; fixed-point
-      // collection must now wait on that persistence-bearing stream rather than return clean.
-      expect(drain.isSettled()).toBe(false)
-
-      streamLoop.resolve()
-      await expect(drain.promise).resolves.toEqual({ stragglerIds: [] })
-      await expect(dispatch.promise).resolves.toEqual({ mode: 'started' })
 
       hold.dispose()
     })

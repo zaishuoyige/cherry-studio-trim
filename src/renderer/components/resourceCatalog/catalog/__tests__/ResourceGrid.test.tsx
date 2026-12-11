@@ -798,27 +798,6 @@ describe('ResourceGrid group toolbar management', () => {
 })
 
 describe('ResourceGrid card actions', () => {
-  it('toggles a Skill globally from its settings card without opening the card', async () => {
-    const user = userEvent.setup()
-    const onEdit = vi.fn()
-    updateSkillGlobalEnabledMock.mockResolvedValueOnce({})
-
-    render(
-      <ResourceCard
-        resource={createSkillResource(null, true)}
-        variant="settings"
-        {...getResourceCardProps({ onEdit })}
-      />
-    )
-
-    const toggle = screen.getByRole('switch', { name: '全局启用技能' })
-    expect(toggle).toHaveAttribute('aria-checked', 'true')
-    await user.click(toggle)
-
-    expect(updateSkillGlobalEnabledMock).toHaveBeenCalledWith(false)
-    expect(onEdit).not.toHaveBeenCalled()
-  })
-
   it('shows the Skill version tag only when a version is available', () => {
     const { rerender } = render(<ResourceCard resource={createSkillResource('1.2.3')} {...getResourceCardProps()} />)
 
@@ -827,22 +806,6 @@ describe('ResourceGrid card actions', () => {
     rerender(<ResourceCard resource={createSkillResource()} {...getResourceCardProps()} />)
 
     expect(screen.queryByText('1.2.3')).not.toBeInTheDocument()
-  })
-
-  it('keeps Try Now and More visible on every settings Skill card', async () => {
-    const user = userEvent.setup()
-    const skill = createSkillResource()
-    const onLaunchSkill = vi.fn()
-    const onDelete = vi.fn()
-
-    render(<ResourceCard resource={skill} variant="settings" {...getResourceCardProps({ onDelete, onLaunchSkill })} />)
-
-    expect(screen.getByText('本地')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: '立即试用' }))
-    expect(onLaunchSkill).toHaveBeenCalledExactlyOnceWith(skill)
-
-    expect(screen.getByRole('button', { name: /common.more/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '删除' })).not.toBeInTheDocument()
   })
 
   it.each([createAssistantResource, createAgentResource])(

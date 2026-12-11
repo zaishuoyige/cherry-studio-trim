@@ -26,7 +26,6 @@ import { findCommandInShellEnv, findExecutable, findMiseExecutable } from '@main
 import { isOutsidePath, isSameOrInside } from '@main/utils/file'
 import { CHINA_PIP_INDEXES, OFFICIAL_PIP_INDEX, CHINA_NPM_REGISTRY } from '@main/utils/packageRegistry'
 import { getInteractiveShellEnv, getRawShellEnv, refreshShellEnv } from '@main/utils/shellEnv'
-import { LOCAL_CLI_AGENT_PRESETS } from '@shared/ai/localAgent'
 import type { CustomToolDefinition } from '@shared/data/preference/preferenceTypes'
 import {
   BINARY_INSTALL_PREFERENCE_KEY,
@@ -36,7 +35,6 @@ import {
   TOOL_KEY_RE,
   validateBinaryToolDefinition
 } from '@shared/data/presets/binaryTools'
-import { CODE_CLI_TOOL_PRESETS, CODE_CLI_TOOL_PRESET_BY_EXECUTABLE } from '@shared/data/presets/codeCliTools'
 import type {
   BinaryApplication,
   BinaryAvailability,
@@ -105,17 +103,9 @@ const REGISTRY_CACHE_TTL_MS = 10 * 60 * 1000
 // `mise latest` for github: backends hits the rate-limited GitHub releases API,
 // so lookups stay off the boot path and run with a small concurrency bound.
 const LATEST_VERSIONS_CONCURRENCY = 4
-const MISE_PRERELEASE_TOOLS = new Set(
-  CODE_CLI_TOOL_PRESETS.filter((preset) => preset.misePrerelease).map((preset) => preset.miseTool)
-)
-const MISE_NPM_SHELL_OUT_TOOLS = new Set(
-  CODE_CLI_TOOL_PRESETS.filter((preset) => preset.miseNpmShellOut).map((preset) => preset.miseTool)
-)
-const MISE_REQUIRED_PEERS = new Map(
-  CODE_CLI_TOOL_PRESETS.flatMap((preset) =>
-    preset.requiredPeer ? [[preset.miseTool, preset.requiredPeer] as const] : []
-  )
-)
+const MISE_PRERELEASE_TOOLS = new Set<string>()
+const MISE_NPM_SHELL_OUT_TOOLS = new Set<string>()
+const MISE_REQUIRED_PEERS = new Map<string, { host: string; peer: string }>()
 
 // Main-owned session state. Renderer windows receive operations only through
 // snapshots, so this belongs to CacheService's internal tier rather than its
@@ -288,14 +278,7 @@ const hasExecutableCandidateShim = async (shimPath: string): Promise<boolean> =>
   }
 }
 
-const agentCommands = new Set([
-  ...CODE_CLI_TOOL_PRESETS.map((preset) => preset.executable),
-  ...LOCAL_CLI_AGENT_PRESETS.flatMap((preset) => [
-    preset.executable,
-    ...(preset.aliases ?? []),
-    ...(preset.terminalCli ? [preset.terminalCli.executable] : [])
-  ])
-])
+const agentCommands = new Set<string>()
 
 async function findCommandShim(
   name: string,
@@ -318,15 +301,6 @@ const FIXED_CATALOG: ReadonlyMap<string, FixedToolDefinition> = new Map<string, 
       tool: preset.tool,
       ...(preset.npmAllowBuilds?.length ? { npmAllowBuilds: preset.npmAllowBuilds } : {}),
       ...(preset.pipDependencies?.length ? { pipDependencies: preset.pipDependencies } : {})
-    }
-  ]),
-  ...CODE_CLI_TOOL_PRESETS.map((preset): [string, FixedToolDefinition] => [
-    preset.executable,
-    {
-      name: preset.executable,
-      tool: preset.miseTool,
-      ...(preset.npmAllowBuilds?.length ? { npmAllowBuilds: preset.npmAllowBuilds } : {}),
-      ...(preset.latestVersionPrefix ? { latestVersionPrefix: preset.latestVersionPrefix } : {})
     }
   ])
 ])
@@ -1920,9 +1894,6 @@ export class BinaryManager extends BaseService {
    */
   installByName(request: BinaryInstallByNameRequest): Promise<void> {
     const { name, targetVersion } = request
-    if (CODE_CLI_TOOL_PRESET_BY_EXECUTABLE[name]) {
-      return Promise.reject(new Error('Code Mate CLIs must use the system installer'))
-    }
     if (targetVersion && !TOOL_KEY_RE.test(targetVersion)) {
       return Promise.reject(new Error(`Invalid tool version: ${targetVersion}`))
     }
@@ -2415,7 +2386,6 @@ export class BinaryManager extends BaseService {
       return (
         definitions.find((entry) => normalizeToolIdentity(entry.tool) === identity)?.name ??
         PRESETS_BINARY_TOOLS.find((preset) => normalizeToolIdentity(preset.tool) === identity)?.name ??
-        CODE_CLI_TOOL_PRESETS.find((preset) => normalizeToolIdentity(preset.miseTool) === identity)?.executable ??
         spec
       )
     }

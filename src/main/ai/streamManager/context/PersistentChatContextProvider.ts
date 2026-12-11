@@ -43,7 +43,7 @@ import {
 } from '@shared/data/types/message'
 import type { Model } from '@shared/data/types/model'
 import { parseUniqueModelId, type UniqueModelId } from '@shared/data/types/model'
-import { getKnowledgeBaseIdsFromParts, hasClearContextPart } from '@shared/data/types/uiParts'
+import { hasClearContextPart } from '@shared/data/types/uiParts'
 import { applyMaxMessagesWindow, resolveMaxMessages } from '@shared/utils/contextSettings'
 import { isFunctionCallingModel } from '@shared/utils/model'
 
@@ -486,7 +486,6 @@ export class PersistentChatContextProvider implements ChatContextProvider {
           subscriber
         )
       )
-      const knowledgeBaseIds = getKnowledgeBaseIdsFromParts(userMessage.data.parts ?? [])
       const models_ = assistantPlaceholders.map(({ model, placeholder, rootSpan }) => ({
         modelId: model.id,
         request: this.buildStreamRequest(
@@ -495,7 +494,6 @@ export class PersistentChatContextProvider implements ChatContextProvider {
           model.id,
           history,
           placeholder.id,
-          knowledgeBaseIds,
           turnOptions.reasoningEffort,
           turnOptions.serviceTier,
           turnOptions.fastMode === true,
@@ -585,7 +583,6 @@ export class PersistentChatContextProvider implements ChatContextProvider {
         model.id,
         history,
         target.id,
-        getKnowledgeBaseIdsFromParts(parent.data.parts ?? []),
         turnOptions.reasoningEffort,
         turnOptions.serviceTier,
         turnOptions.fastMode === true,
@@ -677,9 +674,6 @@ export class PersistentChatContextProvider implements ChatContextProvider {
     if (anchor.topicId !== req.topicId) {
       throw new Error(`'continue-conversation' anchor does not belong to topic ${req.topicId}`)
     }
-    const knowledgeBaseIds = anchor.parentId
-      ? getKnowledgeBaseIdsFromParts(messageService.getById(anchor.parentId).data.parts ?? [])
-      : undefined
 
     // Apply decisions to DB parts and flip status to `pending` so resolveCompactedHistory sees the approved state.
     const beforeParts = anchor.data.parts ?? []
@@ -737,7 +731,6 @@ export class PersistentChatContextProvider implements ChatContextProvider {
               model.id,
               history,
               anchor.id,
-              knowledgeBaseIds,
               anchor.data.turnOptions?.reasoningEffort,
               anchor.data.turnOptions?.serviceTier,
               anchor.data.turnOptions?.fastMode === true,
@@ -838,7 +831,6 @@ export class PersistentChatContextProvider implements ChatContextProvider {
               model.id,
               history,
               placeholder.id,
-              getKnowledgeBaseIdsFromParts(userMessage.data.parts ?? []),
               req.reasoningEffort,
               req.serviceTier,
               req.fastMode,
@@ -1155,7 +1147,6 @@ export class PersistentChatContextProvider implements ChatContextProvider {
     uniqueModelId: UniqueModelId,
     history: CherryUIMessage[],
     messageId: string,
-    knowledgeBaseIds: string[] | undefined,
     reasoningEffort: AiStreamRequest['reasoningEffort'],
     serviceTier: AiStreamRequest['serviceTier'],
     fastMode: boolean,
@@ -1168,7 +1159,6 @@ export class PersistentChatContextProvider implements ChatContextProvider {
       uniqueModelId,
       messages: history,
       messageId,
-      knowledgeBaseIds,
       reasoningEffort,
       serviceTier,
       fastMode,

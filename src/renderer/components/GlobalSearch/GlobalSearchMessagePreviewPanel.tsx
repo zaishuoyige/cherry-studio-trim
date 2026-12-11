@@ -10,13 +10,11 @@ import { MessageContentProvider } from '@renderer/components/chat/messages/Messa
 import type { MessageListItem } from '@renderer/components/chat/messages/types'
 import { toMessageListItem } from '@renderer/components/chat/messages/utils/messageListItem'
 import { DynamicVirtualList, type DynamicVirtualListRef } from '@renderer/components/VirtualList'
-import { toAgentSessionUIMessage } from '@renderer/hooks/useAgentSessionParts'
 import { useConversationHistoryQuery } from '@renderer/hooks/useConversationHistoryQuery'
 import { type Topic, TopicType } from '@renderer/types/topic'
 import { sharedMessageToUIMessage, uiMessagesToPartsMap } from '@renderer/utils/message/messageProjection'
 import { cn } from '@renderer/utils/style'
 import { buildAgentSessionTopicId } from '@shared/ai/agentSessionTopic'
-import type { CherryUIMessage } from '@shared/data/types/message'
 import { buildKeywordRegexes, splitKeywordsToTerms } from '@shared/utils/keywordSearch'
 
 export type GlobalSearchMessagePreviewTarget =
@@ -245,7 +243,6 @@ export function GlobalSearchMessagePreviewPanel({
   const scrolledActiveMessageIdRef = useRef<string | null>(null)
   const [activeMessageId, setActiveMessageId] = useState(target.messageId)
   const topicId = target.sourceType === 'topic' ? target.topicId : ''
-  const sessionId = target.sourceType === 'session' ? target.sessionId : ''
   const {
     pages: topicPages,
     isLoading: isTopicLoading,
@@ -259,32 +256,11 @@ export function GlobalSearchMessagePreviewPanel({
     limit: PREVIEW_PAGE_SIZE,
     enabled: target.sourceType === 'topic'
   })
-  const {
-    pages: sessionPages,
-    isLoading: isSessionLoading,
-    isRefreshing: isSessionRefreshing,
-    error: sessionError,
-    hasNext: hasNextSessionPage,
-    loadNext: loadNextSessionPage
-  } = useConversationHistoryQuery('/agent-sessions/:sessionId/messages', {
-    params: { sessionId },
-    query: {
-      messageId: target.sourceType === 'session' ? target.messageId : undefined,
-      deferToolOutputs: true
-    },
-    limit: PREVIEW_PAGE_SIZE,
-    enabled: target.sourceType === 'session'
-  })
-
   const topicBranchItems = useInfiniteFlatItems(topicPages, { reversePages: true })
-  const sessionRows = useInfiniteFlatItems(sessionPages, { reversePages: true, reverseItems: true })
-  const messages = useMemo<CherryUIMessage[]>(() => {
-    if (target.sourceType === 'topic') {
-      return topicBranchItems.map((item) => sharedMessageToUIMessage(item.message))
-    }
-
-    return sessionRows.map(toAgentSessionUIMessage)
-  }, [sessionRows, target.sourceType, topicBranchItems])
+  const messages = useMemo(
+    () => topicBranchItems.map(({ message }) => sharedMessageToUIMessage(message)),
+    [topicBranchItems]
+  )
   const partsByMessageId = useMemo(() => uiMessagesToPartsMap(messages), [messages])
   const previewTopic = useMemo(() => getPreviewTopic(target), [target])
   const messageItems = useMemo(
@@ -297,14 +273,11 @@ export function GlobalSearchMessagePreviewPanel({
       ),
     [messages, previewTopic.id, target]
   )
-  const isLoading = target.sourceType === 'topic' ? isTopicLoading : isSessionLoading
-  const isLoadingMore =
-    target.sourceType === 'topic'
-      ? isTopicRefreshing && messages.length > 0
-      : isSessionRefreshing && messages.length > 0
-  const error = target.sourceType === 'topic' ? topicError : sessionError
-  const hasMoreOlder = target.sourceType === 'topic' ? hasNextTopicPage : hasNextSessionPage
-  const loadOlder = target.sourceType === 'topic' ? loadNextTopicPage : loadNextSessionPage
+  const isLoading = isTopicLoading
+  const isLoadingMore = isTopicRefreshing && messages.length > 0
+  const error = topicError
+  const hasMoreOlder = hasNextTopicPage
+  const loadOlder = loadNextTopicPage
   const highlightRegex = useMemo(() => buildPreviewHighlightRegex(searchQuery), [searchQuery])
   const activeMessageIndex = useMemo(
     () => messageItems.findIndex((message) => message.id === activeMessageId),

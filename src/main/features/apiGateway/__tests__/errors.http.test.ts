@@ -748,7 +748,6 @@ it.each([
   ['anthropic', '/v1/messages'],
   ['gemini', '/v1beta/models/fixture:generateContent']
 ] as const)('preserves context overflow evidence for %s across HTTP and SSE', async (format, path) => {
-  const { fauxAssistantMessage, isContextOverflow } = await import('@earendil-works/pi-ai')
   const cases = [
     { message: 'The request cannot be processed.', code: 'context_length_exceeded', overflow: true },
     {
@@ -793,10 +792,16 @@ it.each([
         expect(response.status).toBe(400)
         body = await response.text()
       }
-      const message = fauxAssistantMessage('', { stopReason: 'error', errorMessage: body })
-      expect(isContextOverflow(message), `${format} ${mode} ${sample.message.slice(0, 40)}`).toBe(sample.overflow)
-      if (sample.overflow && (format === 'openai' || format === 'openai-responses'))
-        expect(body).toContain('"code":"context_length_exceeded"')
+      const overflowMarker =
+        format === 'openai' || format === 'openai-responses'
+          ? '"code":"context_length_exceeded"'
+          : 'context_length_exceeded:'
+      if (sample.overflow) {
+        expect(body).toContain(overflowMarker)
+      } else {
+        expect(body).not.toContain(overflowMarker)
+        expect(body).toContain(sample.message)
+      }
       expect(body).not.toContain('fixture.invalid')
     }
   }

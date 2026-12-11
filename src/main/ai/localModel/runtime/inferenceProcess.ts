@@ -8,25 +8,10 @@ import type {
 } from '@main/core/utilityProcess/types'
 
 import type { AsrSegment, AsrTranscribePayload } from '../capabilities/asr/protocol'
-import type { EmbeddingCountTokensPayload, EmbeddingEmbedPayload } from '../capabilities/embedding/protocol'
-import type { OcrLine, OcrRecognizePayload } from '../capabilities/ocr/protocol'
 import type { SharedArtifactId } from '../catalog/types'
 import { localModelStorageService } from '../installation/LocalModelStorageService'
 import { resolveLocalInferenceProfile } from './inferenceAcceleration'
 import type { InferenceInitData, LocalInferenceRuntimeProfile } from './protocol'
-
-export type EmbeddingInferenceContract = {
-  methods: {
-    embed: UtilityProcessMethod<EmbeddingEmbedPayload, number[][]>
-    countTokens: UtilityProcessMethod<EmbeddingCountTokensPayload, number[]>
-  }
-}
-
-export type OcrInferenceContract = {
-  methods: {
-    recognize: UtilityProcessMethod<OcrRecognizePayload, { text: string; lines: OcrLine[][] }>
-  }
-}
 
 export type AsrInferenceContract = {
   methods: {
@@ -93,15 +78,3 @@ export function defineInferenceProcess<Contract extends UtilityProcessContract>(
   })
   return Object.freeze({ ...definition, resolveRuntimeProfile })
 }
-
-export const embeddingInferenceProcess = defineInferenceProcess<EmbeddingInferenceContract>({
-  artifacts: ['onnxruntime-node'],
-  id: 'inference.embedding',
-  entry: 'inference-embedding'
-})
-
-export const ocrInferenceProcess = defineInferenceProcess<OcrInferenceContract>({
-  artifacts: ['onnxruntime-node'],
-  id: 'inference.ocr',
-  entry: 'inference-ocr'
-})

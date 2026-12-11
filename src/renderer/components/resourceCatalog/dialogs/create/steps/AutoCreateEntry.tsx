@@ -28,7 +28,6 @@ type AutoCreateEntryProps = {
  * "Manual create" keeps both as typed, and "Auto create" turns them into a full configuration.
  */
 export function AutoCreateEntry({
-  kind,
   form,
   portalContainer,
   fallbackAvatar,
@@ -59,11 +58,7 @@ export function AutoCreateEntry({
         required
         label={t('common.name')}
         labelClassName={ENTRY_LABEL_CLASS}
-        placeholder={
-          kind === 'agent'
-            ? t('library.config.dialogs.create.auto.agent_name_placeholder')
-            : t('library.config.dialogs.create.auto.assistant_name_placeholder')
-        }
+        placeholder={t('library.config.dialogs.create.auto.assistant_name_placeholder')}
       />
       <TextInputField
         form={form}
@@ -72,11 +67,7 @@ export function AutoCreateEntry({
         textareaClassName="min-h-20 resize-none"
         label={t('library.config.dialogs.create.auto.purpose_label')}
         labelClassName={ENTRY_LABEL_CLASS}
-        placeholder={
-          kind === 'agent'
-            ? t('library.config.dialogs.create.auto.agent_purpose_placeholder')
-            : t('library.config.dialogs.create.auto.assistant_purpose_placeholder')
-        }
+        placeholder={t('library.config.dialogs.create.auto.assistant_purpose_placeholder')}
       />
       <CreateModelField
         form={form}

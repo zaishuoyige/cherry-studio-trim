@@ -146,7 +146,6 @@ vi.mock('react-i18next', () => ({
           'code.title': 'Code',
           'launchpad.api_gateway': 'Unified Gateway',
           'files.title': 'Files',
-          'knowledge.title': 'Knowledge',
           'launchpad.apps': 'Apps',
           'launchpad.miniApps': 'Mini Apps',
           'launchpad.pin_to_sidebar': 'Add to Sidebar',
@@ -157,7 +156,7 @@ vi.mock('react-i18next', () => ({
           'openclaw.title': 'OpenClaw',
           'paintings.title': 'Paintings',
           'title.launchpad': 'Launchpad',
-          'translate.title': 'Knowledge'
+          'translate.title': 'Files'
         }[key] ??
         options?.defaultValue ??
         key
@@ -218,7 +217,7 @@ describe('LaunchpadPage', () => {
 
   it('orders app tiles by the configured launchpad order', () => {
     // Launchpad app order is independent of the sidebar favorites order.
-    mocks.appOrder = ['knowledge', 'assistants', 'agents']
+    mocks.appOrder = ['files', 'assistants', 'agents']
     mocks.sidebarFavorites = [appFavorite('assistants')]
 
     render(<LaunchpadPage />)
@@ -228,14 +227,14 @@ describe('LaunchpadPage', () => {
       .map((button) => button.textContent)
       .filter((label): label is string =>
         [
-          'Knowledge',
+          'Files',
           'Chat',
           'Agent',
           'Scheduled Tasks',
           'Paintings',
           'Library',
           'Mini Apps',
-          'Knowledge',
+          'Files',
           'Files',
           'Code',
           'Notes',
@@ -243,11 +242,11 @@ describe('LaunchpadPage', () => {
         ].includes(label ?? '')
       )
 
-    expect(appLabels.slice(0, 3)).toEqual(['Knowledge', 'Chat', 'Paintings'])
+    expect(appLabels.slice(0, 3)).toEqual(['Files', 'Chat', 'Paintings'])
   })
 
   it('sorts every app tile and persists to the launchpad app order, not the sidebar favorites', () => {
-    mocks.appOrder = ['knowledge', 'assistants', 'agents']
+    mocks.appOrder = ['files', 'assistants', 'agents']
 
     render(<LaunchpadPage />)
 
@@ -255,7 +254,7 @@ describe('LaunchpadPage', () => {
 
     // Every renderable app is in a single sortable (stored order first, canonical rest).
     expect(systemSortable.items.map((item: { id: string }) => item.id).slice(0, 3)).toEqual([
-      'knowledge',
+      'files',
       'assistants',
       'paintings'
     ])
@@ -265,13 +264,13 @@ describe('LaunchpadPage', () => {
     })
 
     const [persisted] = mocks.setAppOrder.mock.calls.at(-1) as unknown as [SidebarAppId[]]
-    expect(persisted.slice(0, 3)).toEqual(['assistants', 'paintings', 'knowledge'])
+    expect(persisted.slice(0, 3)).toEqual(['assistants', 'paintings', 'files'])
     expect(persisted).toHaveLength(systemSortable.items.length)
     expect(mocks.setSidebarFavorites).not.toHaveBeenCalled()
   })
 
   it.each([
-    { label: 'Knowledge', path: '/app/knowledge' },
+    { label: 'Files', path: '/app/files' },
     { label: 'Files', path: '/app/files' }
   ])('navigates $label inside the current launchpad tab', async ({ label, path }) => {
     const user = userEvent.setup()
@@ -288,10 +287,10 @@ describe('LaunchpadPage', () => {
 
     const systemSortable = mocks.sortableCalls.find((call) => call.itemKey === 'id')
     act(() => {
-      systemSortable.onDragStart({ activeId: 'knowledge' })
+      systemSortable.onDragStart({ activeId: 'files' })
     })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Knowledge' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Files' }))
     fireEvent.click(screen.getByRole('button', { name: 'Chat' }))
 
     expect(mocks.navigate).toHaveBeenCalledTimes(1)
@@ -317,25 +316,25 @@ describe('LaunchpadPage', () => {
     render(<LaunchpadPage />)
 
     expect(screen.getByTestId('menu-launchpad.unpin-from-sidebar.assistants')).toHaveTextContent('Remove from Sidebar')
-    expect(screen.getByTestId('menu-launchpad.pin-to-sidebar.knowledge')).toHaveTextContent('Add to Sidebar')
+    expect(screen.getByTestId('menu-launchpad.pin-to-sidebar.files')).toHaveTextContent('Add to Sidebar')
 
-    await user.click(screen.getByTestId('menu-launchpad.pin-to-sidebar.knowledge'))
+    await user.click(screen.getByTestId('menu-launchpad.pin-to-sidebar.files'))
 
     expect(mocks.setSidebarFavorites).toHaveBeenCalledWith([
       appFavorite('assistants'),
-      { ...appFavorite('knowledge'), fallbackLabel: 'Knowledge' }
+      { ...appFavorite('files'), fallbackLabel: 'Files' }
     ])
   })
 
   it('removes the final sidebar app icon from the context menu', async () => {
     const user = userEvent.setup()
-    mocks.sidebarFavorites = [appFavorite('knowledge')]
+    mocks.sidebarFavorites = [appFavorite('files')]
 
     render(<LaunchpadPage />)
 
-    expect(screen.getByTestId('menu-launchpad.unpin-from-sidebar.knowledge')).toHaveTextContent('Remove from Sidebar')
+    expect(screen.getByTestId('menu-launchpad.unpin-from-sidebar.files')).toHaveTextContent('Remove from Sidebar')
 
-    await user.click(screen.getByTestId('menu-launchpad.unpin-from-sidebar.knowledge'))
+    await user.click(screen.getByTestId('menu-launchpad.unpin-from-sidebar.files'))
 
     expect(mocks.setSidebarFavorites).toHaveBeenCalledWith([])
   })

@@ -196,21 +196,6 @@ describe('TemporaryChatContextProvider', () => {
     expect(request.messages![0].role).toBe('user')
   })
 
-  it('reads the knowledge scope from the submitted user-message parts', async () => {
-    const prepared = await provider.prepareDispatch(
-      makeSubscriber(),
-      openReq({
-        userMessageParts: [
-          { type: 'text', text: 'search this' },
-          { type: 'data-knowledge-scope', data: { baseIds: ['kb-1', 'kb-1', 'kb-2'] } }
-        ]
-      }),
-      { hasLiveStream: false }
-    )
-
-    expect(prepared.models[0].request.knowledgeBaseIds).toEqual(['kb-1', 'kb-2'])
-  })
-
   it('retains a captured avatar before prepareDispatch first yields', async () => {
     const fileId = '019606a0-0000-7000-8000-00000000aa05'
     getAssistantByIdMock.mockReturnValue({

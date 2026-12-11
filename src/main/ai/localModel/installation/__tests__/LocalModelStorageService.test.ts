@@ -19,7 +19,7 @@ vi.mock('@application', async () => {
   const result = mockApplicationFactory()
   const originalGetPath = result.application.getPath.getMockImplementation()!
   result.application.getPath.mockImplementation((key: string, filename?: string) => {
-    if (key === 'feature.ocr.paddleocr') return filename ? path.join(installDir, filename) : installDir
+    if (key === 'feature.asr.funasr') return filename ? path.join(installDir, filename) : installDir
     return originalGetPath(key, filename)
   })
   return result
@@ -36,10 +36,10 @@ vi.mock('../../acquisition/tarballArtifact', () => ({
 const { localModelStorageService } = await import('../LocalModelStorageService')
 
 const BUNDLE: ModelBundle = {
-  id: 'pp-ocrv6-medium',
-  capability: 'ocr',
-  installDirKey: 'feature.ocr.paddleocr',
-  requires: ['onnxruntime-node'],
+  id: 'funasr-nano-int8',
+  capability: 'asr',
+  installDirKey: 'feature.asr.funasr',
+  requires: ['sherpa-onnx'],
   files: [
     { key: 'a', relPath: 'a.onnx', repo: 'r', remoteFile: 'a', sha256: 'x'.repeat(64), minBytes: 10, weight: 1 },
     { key: 'b', relPath: 'nested/b.onnx', repo: 'r', remoteFile: 'b', sha256: 'y'.repeat(64), minBytes: 10, weight: 1 }
@@ -49,7 +49,7 @@ const BUNDLE: ModelBundle = {
 const REGISTRY_ORDER = ['npmjs', 'npmmirror'] as const
 
 function ensureArtifact(signal: AbortSignal): Promise<void> {
-  return localModelStorageService.ensureArtifact('onnxruntime-node', signal, undefined, REGISTRY_ORDER)
+  return localModelStorageService.ensureArtifact('sherpa-onnx', signal, undefined, REGISTRY_ORDER)
 }
 
 /** An install an earlier release wrote under a now-superseded subdirectory. */
@@ -136,8 +136,8 @@ describe('sweepStaleDownloads', () => {
   it('coalesces concurrent shared-runtime staging sweeps and blocks reservations until the sweep settles', async () => {
     const siblingBundle: ModelBundle = {
       ...BUNDLE,
-      id: 'qwen3-embedding-0.6b',
-      capability: 'embedding'
+      id: 'kokoro-multi-lang-v1.1',
+      capability: 'tts'
     }
     const stagingPath = path.join(installDir, 'runtime', '.tmp')
     let releaseStagingRm!: () => void
@@ -160,7 +160,7 @@ describe('sweepStaleDownloads', () => {
 
       let reserved = false
       const reservation = localModelStorageService
-        .reserveArtifacts(['onnxruntime-node'], new AbortController().signal)
+        .reserveArtifacts(['sherpa-onnx'], new AbortController().signal)
         .then((release) => {
           reserved = true
           return release
@@ -335,8 +335,8 @@ describe('shared artifact installation', () => {
 
 describe('shared artifact removal coordination', () => {
   it('admits a reservation before a later removal can observe the artifact as unused', async () => {
-    const reservation = localModelStorageService.reserveArtifacts(['onnxruntime-node'], new AbortController().signal)
-    const removal = localModelStorageService.removeArtifactIfUnused('onnxruntime-node')
+    const reservation = localModelStorageService.reserveArtifacts(['sherpa-onnx'], new AbortController().signal)
+    const removal = localModelStorageService.removeArtifactIfUnused('sherpa-onnx')
 
     const release = await reservation
     await expect(removal).resolves.toBe(false)
@@ -346,13 +346,13 @@ describe('shared artifact removal coordination', () => {
 
   it('does not remove an artifact reserved by a bundle attempt', async () => {
     const controller = new AbortController()
-    const release = await localModelStorageService.reserveArtifacts(['onnxruntime-node'], controller.signal)
+    const release = await localModelStorageService.reserveArtifacts(['sherpa-onnx'], controller.signal)
 
-    await expect(localModelStorageService.removeArtifactIfUnused('onnxruntime-node')).resolves.toBe(false)
+    await expect(localModelStorageService.removeArtifactIfUnused('sherpa-onnx')).resolves.toBe(false)
     expect(removeArtifact).not.toHaveBeenCalled()
 
     release()
-    await expect(localModelStorageService.removeArtifactIfUnused('onnxruntime-node')).resolves.toBe(true)
+    await expect(localModelStorageService.removeArtifactIfUnused('sherpa-onnx')).resolves.toBe(true)
     expect(removeArtifact).toHaveBeenCalledOnce()
   })
 
@@ -364,12 +364,12 @@ describe('shared artifact removal coordination', () => {
           finishRemoval = resolve
         })
     )
-    const removal = localModelStorageService.removeArtifactIfUnused('onnxruntime-node')
+    const removal = localModelStorageService.removeArtifactIfUnused('sherpa-onnx')
     await vi.waitFor(() => expect(finishRemoval).toBeDefined())
 
     let acquired = false
     const reservation = localModelStorageService
-      .reserveArtifacts(['onnxruntime-node'], new AbortController().signal)
+      .reserveArtifacts(['sherpa-onnx'], new AbortController().signal)
       .then((release) => {
         acquired = true
         return release
@@ -393,8 +393,8 @@ describe('shared artifact removal coordination', () => {
         })
     )
 
-    const first = localModelStorageService.removeArtifactIfUnused('onnxruntime-node')
-    const second = localModelStorageService.removeArtifactIfUnused('onnxruntime-node')
+    const first = localModelStorageService.removeArtifactIfUnused('sherpa-onnx')
+    const second = localModelStorageService.removeArtifactIfUnused('sherpa-onnx')
     await vi.waitFor(() => expect(finishRemoval).toBeDefined())
 
     expect(removeArtifact).toHaveBeenCalledOnce()
@@ -419,7 +419,7 @@ describe('shared artifact removal coordination', () => {
     const install = ensureArtifact(new AbortController().signal)
     await vi.waitFor(() => expect(installArtifact).toHaveBeenCalledOnce())
 
-    const removal = localModelStorageService.removeArtifactIfUnused('onnxruntime-node')
+    const removal = localModelStorageService.removeArtifactIfUnused('sherpa-onnx')
     await vi.waitFor(() => expect(finishInstall).toBeDefined())
     expect(removeArtifact).not.toHaveBeenCalled()
 
@@ -437,11 +437,11 @@ describe('shared artifact removal coordination', () => {
           finishRemoval = resolve
         })
     )
-    const removal = localModelStorageService.removeArtifactIfUnused('onnxruntime-node')
+    const removal = localModelStorageService.removeArtifactIfUnused('sherpa-onnx')
     await vi.waitFor(() => expect(finishRemoval).toBeDefined())
     const controller = new AbortController()
 
-    const reservation = localModelStorageService.reserveArtifacts(['onnxruntime-node'], controller.signal)
+    const reservation = localModelStorageService.reserveArtifacts(['sherpa-onnx'], controller.signal)
     controller.abort(new Error('bundle download cancelled'))
 
     await expect(reservation).rejects.toThrow('bundle download cancelled')
@@ -457,10 +457,10 @@ describe('shared artifact removal coordination', () => {
           failRemoval = () => reject(new Error('disk busy'))
         })
     )
-    const removal = localModelStorageService.removeArtifactIfUnused('onnxruntime-node')
+    const removal = localModelStorageService.removeArtifactIfUnused('sherpa-onnx')
     void removal.catch(() => {})
     await vi.waitFor(() => expect(failRemoval).toBeDefined())
-    const reservation = localModelStorageService.reserveArtifacts(['onnxruntime-node'], new AbortController().signal)
+    const reservation = localModelStorageService.reserveArtifacts(['sherpa-onnx'], new AbortController().signal)
 
     failRemoval?.()
 
@@ -468,7 +468,7 @@ describe('shared artifact removal coordination', () => {
     const release = await reservation
     release()
 
-    await expect(localModelStorageService.removeArtifactIfUnused('onnxruntime-node')).resolves.toBe(true)
+    await expect(localModelStorageService.removeArtifactIfUnused('sherpa-onnx')).resolves.toBe(true)
     expect(removeArtifact).toHaveBeenCalledTimes(2)
   })
 
@@ -480,7 +480,7 @@ describe('shared artifact removal coordination', () => {
           finishRemoval = resolve
         })
     )
-    const removal = localModelStorageService.removeArtifactIfUnused('onnxruntime-node')
+    const removal = localModelStorageService.removeArtifactIfUnused('sherpa-onnx')
     await vi.waitFor(() => expect(finishRemoval).toBeDefined())
 
     const install = ensureArtifact(new AbortController().signal)
