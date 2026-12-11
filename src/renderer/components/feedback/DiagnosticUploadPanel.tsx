@@ -11,11 +11,7 @@ import { toast } from '@renderer/services/toast'
 import { openExternalWebsite } from '@renderer/services/website'
 import type { DiagnosticUploadFailureReason } from '@shared/ipc/schemas/diagnostics'
 import type { OutputFor } from '@shared/ipc/types'
-import {
-  DIAGNOSTIC_DESCRIPTION_MAX_BYTES,
-  DIAGNOSTIC_FEEDBACK_FORM_URL,
-  diagnosticDescriptionByteLength
-} from '@shared/utils/diagnostics'
+import { DIAGNOSTIC_DESCRIPTION_MAX_BYTES, diagnosticDescriptionByteLength } from '@shared/utils/diagnostics'
 import { createFilePathHandle } from '@shared/utils/file'
 
 import { DIAGNOSTIC_STATUS_TRANSLATION_KEYS } from './diagnosticStatusLabels'
@@ -125,15 +121,6 @@ export const DiagnosticUploadPanel = function DiagnosticUploadPanel({
   }, [isBusy, onClose, retainedBundleId, t])
 
   useImperativeHandle(ref, () => ({ requestClose }), [requestClose])
-
-  const openManualForm = async () => {
-    try {
-      await openExternalWebsite(DIAGNOSTIC_FEEDBACK_FORM_URL)
-    } catch (error) {
-      logger.error('Failed to open the diagnostic feedback form', error as Error)
-      toast.error(t('settings.about.diagnostics.upload.errors.open_form_failed'))
-    }
-  }
 
   const openReport = async () => {
     if (result?.status !== 'uploaded') return
@@ -316,11 +303,6 @@ export const DiagnosticUploadPanel = function DiagnosticUploadPanel({
               onClick={() => void requestClose()}>
               {t(retainedBundleId && !savedUpload ? 'common.delete' : 'settings.about.diagnostics.actions.close')}
             </Button>
-            {result.status !== 'uploaded' && retainedBundleId ? (
-              <Button variant="outline" onClick={() => void openManualForm()}>
-                {t('settings.about.diagnostics.report.open_manual_form')}
-              </Button>
-            ) : null}
             {result.status !== 'uploaded' && retainedBundleId && !savedUpload ? (
               <Button variant="outline" onClick={() => void saveUpload()}>
                 {t('settings.about.diagnostics.report.save_locally')}

@@ -100,14 +100,6 @@ export const PRESETS_BINARY_TOOLS: BinaryToolPreset[] = [
     homepage: 'https://www.rtk-ai.app/'
   },
   {
-    name: 'lark-cli',
-    displayName: 'Lark CLI',
-    tool: 'github:larksuite/cli',
-    // No recognizable Feishu/Lark brand glyph exists in the icon sets we ship, so
-    // fall back to the default tool icon rather than an unrelated or invisible one.
-    repoUrl: 'https://github.com/larksuite/cli'
-  },
-  {
     name: 'gh',
     displayName: 'GitHub CLI',
     tool: 'gh',

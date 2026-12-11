@@ -630,10 +630,6 @@ export function ResourceCreateWizard({
                     imagePending={imagePending}
                     onManual={() => {
                       form.clearErrors('root')
-                      const { description, prompt } = form.getValues()
-                      if (false && !prompt.trim() && description.trim()) {
-                        form.setValue('prompt', description.trim(), { shouldDirty: true })
-                      }
                       setView('steps')
                     }}
                     onAuto={(autoConfigure) => void handleAutoCreate(autoConfigure)}

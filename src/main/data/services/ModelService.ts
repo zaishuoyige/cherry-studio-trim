@@ -18,7 +18,7 @@ import { userModelTable } from '@data/db/schemas/userModel'
 import { userProviderTable } from '@data/db/schemas/userProvider'
 import { defaultHandlersFor, type SqliteErrorHandlers, withSqliteErrors } from '@data/db/sqliteErrors'
 import type { DbType } from '@data/db/types'
-import { notifyModelsDeleted, selectSessionsUsingModelsTx } from '@data/services/modelDeletionEffects'
+import { notifyModelsDeleted } from '@data/services/modelDeletionEffects'
 import { pinService } from '@data/services/PinService'
 import {
   createCustomModel,
@@ -1195,15 +1195,11 @@ class ModelService {
     const dbService = application.get('DbService')
     const values = payload.toAdd.map(({ dto, registryData }) => this.buildCreateValues(dto, registryData))
     const deletedIds: string[] = []
-    const affectedSessionIds: string[] = []
     const rows = withSqliteErrors(
       () =>
         dbService.withWriteTx((tx) => {
           for (let i = 0; i < payload.toRemove.length; i += SQLITE_INARRAY_CHUNK) {
             const chunk = payload.toRemove.slice(i, i + SQLITE_INARRAY_CHUNK)
-            // Read affected session overrides before the rows go: the FK clears
-            // agent_session.model on delete and only these ids know which sessions re-fetched.
-            affectedSessionIds.push(...selectSessionsUsingModelsTx(tx, chunk))
             const deletedRows = tx
               .delete(userModelTable)
               .where(and(eq(userModelTable.providerId, providerId), inArray(userModelTable.id, chunk)))
@@ -1239,7 +1235,7 @@ class ModelService {
     )
 
     if (deletedIds.length > 0) pinService.notifyPurged()
-    notifyModelsDeleted(deletedIds, affectedSessionIds)
+    notifyModelsDeleted(deletedIds)
     return { models: this.enrichRowsFromRegistryTx(dbService.getDb(), rows), deletedIds }
   }
 
@@ -1253,11 +1249,9 @@ class ModelService {
     const uniqueModelId = createUniqueModelId(providerId, modelId)
     assertModelNotUsedAsDefaultModel(uniqueModelId, `delete model ${uniqueModelId}`)
 
-    let affectedSessionIds: string[] = []
     withSqliteErrors(
       () =>
         application.get('DbService').withWriteTx((tx) => {
-          affectedSessionIds = selectSessionsUsingModelsTx(tx, [uniqueModelId])
           const rows = tx
             .delete(userModelTable)
             .where(and(eq(userModelTable.providerId, providerId), eq(userModelTable.modelId, modelId)))
@@ -1273,7 +1267,7 @@ class ModelService {
       deleteModelsSqliteHandlers(`${providerId}/${modelId}`)
     )
     pinService.notifyPurged()
-    notifyModelsDeleted([uniqueModelId], affectedSessionIds)
+    notifyModelsDeleted([uniqueModelId])
 
     logger.info('Deleted model', { providerId, modelId })
   }
@@ -1301,7 +1295,6 @@ class ModelService {
     }
 
     const ids = [...uniqueItems.keys()]
-    let affectedSessionIds: string[] = []
 
     withSqliteErrors(
       () =>
@@ -1322,7 +1315,6 @@ class ModelService {
             throw DataApiErrorFactory.notFound('Model', missingId)
           }
 
-          affectedSessionIds = selectSessionsUsingModelsTx(tx, ids)
           for (let i = 0; i < ids.length; i += SQLITE_INARRAY_CHUNK) {
             const chunk = ids.slice(i, i + SQLITE_INARRAY_CHUNK)
             const deletedRows = tx
@@ -1343,7 +1335,7 @@ class ModelService {
       deleteModelsSqliteHandlers(ids.length === 1 ? ids[0] : `batch(${ids.length} items)`)
     )
     pinService.notifyPurged()
-    notifyModelsDeleted(ids, affectedSessionIds)
+    notifyModelsDeleted(ids)
 
     logger.info('Bulk deleted models', {
       count: ids.length,

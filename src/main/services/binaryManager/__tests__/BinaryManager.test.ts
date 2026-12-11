@@ -824,11 +824,11 @@ describe('BinaryManager', () => {
         if (args[0] === 'ls') {
           return {
             stdout: JSON.stringify({
-              'github:larksuite/cli': [
+              rtk: [
                 {
                   version: '1.0.77',
                   active: true,
-                  install_path: '/opt/mise/installs/github-larksuite-cli/1.0.77'
+                  install_path: '/opt/mise/installs/rtk/1.0.77'
                 }
               ]
             }),
@@ -836,27 +836,27 @@ describe('BinaryManager', () => {
           }
         }
         if (args[0] === 'which') {
-          return { stdout: '/opt/mise/installs/github-larksuite-cli/latest/lark-cli\n', stderr: '' }
+          return { stdout: '/opt/mise/installs/rtk/latest/rtk\n', stderr: '' }
         }
         return { stdout: '', stderr: '' }
       })
       mockFsp.realpath.mockImplementation(async (candidate: string) =>
-        candidate.replace('/github-larksuite-cli/latest/', '/github-larksuite-cli/1.0.77/')
+        candidate.replace('/rtk/latest/', '/rtk/1.0.77/')
       )
 
-      const snapshots = await service.getToolSnapshots(['lark-cli'])
+      const snapshots = await service.getToolSnapshots(['rtk'])
 
-      expect(snapshots['lark-cli']).toEqual({
-        name: 'lark-cli',
+      expect(snapshots['rtk']).toEqual({
+        name: 'rtk',
         availability: {
           source: 'mise',
-          path: path.join('/mock/feature.binary.data', 'shims', 'lark-cli'),
+          path: path.join('/mock/feature.binary.data', 'shims', 'rtk'),
           version: '1.0.77'
         },
         application: { status: 'applied', version: '1.0.77' }
       })
-      expect(mockFsp.realpath).toHaveBeenCalledWith('/opt/mise/installs/github-larksuite-cli/latest/lark-cli')
-      expect(mockFsp.realpath).toHaveBeenCalledWith('/opt/mise/installs/github-larksuite-cli/1.0.77')
+      expect(mockFsp.realpath).toHaveBeenCalledWith('/opt/mise/installs/rtk/latest/rtk')
+      expect(mockFsp.realpath).toHaveBeenCalledWith('/opt/mise/installs/rtk/1.0.77')
     })
 
     it('reports broken when an active entry shim resolves outside that entry install_path', async () => {

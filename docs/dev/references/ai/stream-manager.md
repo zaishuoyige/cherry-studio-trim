@@ -643,7 +643,7 @@ the contract — `AiStreamManager`, `AgentSessionRuntimeService`, and channel in
 BackupManager delegates Agent-specific participants to `AgentLifecycleService`; its
 `pauseIngress` / `drainIngress` pair covers Channel intake and lifecycle commands,
 and `pauseExecution` covers Delivery and Runtime. Global Stream and Job holds remain
-BackupManager-owned. See [Agent Lifecycle](./agent-lifecycle.md#backup-and-shutdown).
+BackupManager-owned. See [Agent Lifecycle](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/agent-lifecycle.md#backup-and-shutdown).
 
 Orchestration order (grandfather-free, per #16850) — the channel step MUST fully complete
 before the AI writers are paused:
@@ -682,7 +682,7 @@ drain awaits admitted launches through placeholder persistence and `startRuntime
 and reports retained delivery failures. `drainRuntimeReply(topicId, messageId)` captures one
 existing execution and awaits its full loop, including terminal listeners. Session close uses
 this barrier before its final projection flush; a replacement execution is outside that barrier. See
-[agent-session-runtime.md](./agent-session-runtime.md#write-quiesce).
+[agent-session-runtime.md](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/agent-session-runtime.md#write-quiesce).
 
 ## Lifecycle strategy — chat vs prompt
 
@@ -770,7 +770,7 @@ A live follow-up is steered into the running turn via `connection.threadInput.st
 inputs that cross a turn's end; the host does not resend them. Inputs that the
 host has not dispatched remain in `runtimeState.queue`. `send()` only upserts the new
 subscriber. See
-[Agent Session Runtime → Live follow-up](./agent-session-runtime.md#live-follow-up).
+[Agent Session Runtime → Live follow-up](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/agent-session-runtime.md#live-follow-up).
 
 ## End-to-end flows
 
@@ -781,7 +781,7 @@ duplicated; the rest are stream-manager-specific.
 |---|---|---|---|
 | Submit (standard) | `ai.stream.open` | `dispatchStreamRequest` → `prepareDispatch` (persist user msg, reserve placeholders, build listeners + models) → `manager.send` → N × `runExecutionLoop` | `PersistenceListener.persistAssistant` → terminal projection; raw listeners receive `onDone`; chat lifecycle `scheduleCleanup(30 s)` |
 | Steering — chat resubmit | `ai.stream.open` on a live chat topic | provider persists the steer user row + `enqueuePendingSteer` → `pendingSteers`; `steerYield` stops the running turn cleanly; `onExecutionDone` chains a `steer-continuation` | prior turn persisted as **`success`**; the continuation answers the steer — see [Steering](#steering) |
-| Agent-session follow-up | `ai.stream.open` on a live `agent-session:*` topic | provider persists the user row, `enqueueUserMessage` steers via `connection.threadInput.steer.submit()` (no abort) or queues on `runtimeState.queue`; `manager.send` upserts the subscriber → `{ mode: 'injected' }` | steer folds into the current turn (rolled at a `steer-boundary`), else the next turn starts from `runtimeState.queue` — see [Agent Session Runtime](./agent-session-runtime.md#live-follow-up) |
+| Agent-session follow-up | `ai.stream.open` on a live `agent-session:*` topic | provider persists the user row, `enqueueUserMessage` steers via `connection.threadInput.steer.submit()` (no abort) or queues on `runtimeState.queue`; `manager.send` upserts the subscriber → `{ mode: 'injected' }` | steer folds into the current turn (rolled at a `steer-boundary`), else the next turn starts from `runtimeState.queue` — see [Agent Session Runtime](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/agent-session-runtime.md#live-follow-up) |
 | Tool-approval pause+resume | approval-request chunk → `awaiting-approval` | decision via `ai.tool.respond_approval`; a live agent runtime resolves its registry entry, while MCP dispatches `continue-conversation` | card clears when the resumed stream broadcasts `pending` — see [Tool Approval](./tool-approval.md) |
 | Desktop reconnect | `ai.projection.attach` on mount | Register a window-scoped subscription and return the current message baseline; subsequent revisions arrive through `ai.projection.changed` | live messages resume; a committed reply yields to its history row; attach never changes runtime state |
 | Raw-stream reconnect | `ai.stream.attach` | `manager.attach`: `not-found` / streaming (register listener + compact replay) / done-paused (`finalMessage(s)`) / error | bounded raw replay or terminal result for consumers that still require chunks |

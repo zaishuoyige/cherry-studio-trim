@@ -249,16 +249,14 @@ Publishing triggers **Post Release** automatically. The GitCode job reads the co
 
 1. Open **Actions** → **Release** → **Run workflow**, selecting `main` for current synchronization scripts.
 2. Set `mode=sync-only`, `tag=v<version>`, and `run_id` to the original all-platform release run ID.
-3. Optionally set `dry_run=true` to validate and preview the payload and files without GitCode writes or Feishu notifications.
+3. Optionally set `dry_run=true` to validate and preview the payload and files without GitCode writes.
 4. Run synchronization. It requires an already published GitHub Release and a retained complete COS inventory for the original all-platform run. Historical runs continue to sync every asset recorded in that inventory, including CN packages. An existing GitCode Release is updated and files are uploaded again, with package files before update manifests.
 
 The COS lifecycle controls retention. Keep referenced objects available for the supported retry window, including objects reused by newer partial builds. Builds created before the COS cutover need separate migration to use this sync path. Use **Re-run failed jobs** to retry a failed sync in the original run. The `clean` input removes signing-runner dependencies before a normal Windows build.
 
 If the tag is still missing after these checks, open **Project settings** → **Repository mirroring** → **Pull** in GitCode and inspect the GitHub mirror. Before triggering a manual sync, check whether the mirror will force-update diverged branches. After the correct tag arrives, retry with `sync-only`.
 
-Preparation, build, draft finalization, approval, publication, and GitCode synchronization failures or cancellations are included in the failure notification. Skipped dependent jobs do not hide the originating failure. Sync-only dry runs never send notifications.
-
-Configure repository secrets `TENCENT_CLOUD_SECRET_ID` and `TENCENT_CLOUD_SECRET_KEY` for one CAM identity shared by COS and SCF steps. It needs read, write, and multipart access under `releases-sync/` in `cherry-studio-1366585212` and permission to invoke the SCF. Configure both secrets before running the updated workflows; legacy secret names are no longer read. The repository also needs `GITCODE_TOKEN`, `GITCODE_OWNER`, `GITCODE_REPO`, optional `GITCODE_API_URL`, Windows signing secrets, and Feishu failure-notification secrets. Builds and approval waits do not hold `release-state`; preparation, draft mutation and publication acquire it separately. GitCode syncs are serialized per tag.
+Configure repository secrets `TENCENT_CLOUD_SECRET_ID` and `TENCENT_CLOUD_SECRET_KEY` for one CAM identity shared by COS and SCF steps. It needs read, write, and multipart access under `releases-sync/` in `cherry-studio-1366585212` and permission to invoke the SCF. Configure both secrets before running the updated workflows; legacy secret names are no longer read. The repository also needs `GITCODE_TOKEN`, `GITCODE_OWNER`, `GITCODE_REPO`, optional `GITCODE_API_URL`, and Windows signing secrets. Builds and approval waits do not hold `release-state`; preparation, draft mutation and publication acquire it separately. GitCode syncs are serialized per tag.
 
 To deploy code with **Deploy release sync SCF** on `main`, the same CAM identity also needs `scf:GetFunction` and `scf:UpdateFunctionCode`. Create `cherry-release-sync` in the `default` namespace in Shanghai as a Python 3.10 event function. Set the timeout to at least 300 seconds, enable outbound HTTPS, and bind a runtime role with COS read access to `releases-sync/`. Run the deploy workflow before enabling release synchronization.
 

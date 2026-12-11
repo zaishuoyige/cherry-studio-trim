@@ -14,7 +14,7 @@ An interactive conversation persists its selection in `agent_session.model`. Its
 
 In the desktop conversation top bar, choosing a Cherry-managed model also updates the Agent default. Both writes commit together and require the conversation to still belong to the selected Agent. The profile pane writes the conversation override. Other conversations with an override retain their selection.
 
-Turn preparation captures the effective model. Runtime connection construction, prompt variables and model-dependent tools use that captured selection so a later edit cannot redirect an admitted turn. Durable recovery preserves a historical saved request's model before considering current session or Agent defaults. Current runtime behavior is documented in [Agent Session Runtime](../../../../docs/dev/references/ai/agent-session-runtime.md) and [Agent Prompt Layers](../../../../docs/dev/references/ai/agent-prompt-layers.md).
+Turn preparation captures the effective model. Runtime connection construction, prompt variables and model-dependent tools use that captured selection so a later edit cannot redirect an admitted turn. Durable recovery preserves a historical saved request's model before considering current session or Agent defaults. Current runtime behavior is documented in [Agent Session Runtime](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/agent-session-runtime.md) and [Agent Prompt Layers](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/agent-prompt-layers.md).
 
 ## Alternatives considered
 

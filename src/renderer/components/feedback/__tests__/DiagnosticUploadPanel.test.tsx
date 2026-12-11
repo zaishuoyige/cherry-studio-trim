@@ -9,7 +9,6 @@ import { diagnosticsErrorCodes } from '@shared/ipc/errors/diagnostics'
 import { IpcError } from '@shared/ipc/errors/IpcError'
 import type { OutputFor } from '@shared/ipc/types'
 import { AbsoluteFilePathSchema } from '@shared/types/file'
-import { DIAGNOSTIC_FEEDBACK_FORM_URL } from '@shared/utils/diagnostics'
 
 const mocks = vi.hoisted(() => ({
   loggerError: vi.fn(),
@@ -34,11 +33,10 @@ const mocks = vi.hoisted(() => ({
     'settings.about.diagnostics.report.description_required': 'A problem description is required',
     'settings.about.diagnostics.report.description_too_long': 'The problem description is too long',
     'settings.about.diagnostics.report.failure_reasons.service_unavailable':
-      'The diagnostic report service is temporarily unavailable. Try again later or use manual feedback.',
+      'The problem-report service is temporarily unavailable.',
     'settings.about.diagnostics.report.feedback_id': 'Feedback ID',
     'settings.about.diagnostics.report.processing_status': 'Processing status',
     'settings.about.diagnostics.report.open_location': 'Open location',
-    'settings.about.diagnostics.report.open_manual_form': 'Manual feedback',
     'settings.about.diagnostics.report.retry': 'Retry',
     'settings.about.diagnostics.report.save_locally': 'Save locally',
     'settings.about.diagnostics.report.saving': 'Saving diagnostic report…',
@@ -60,7 +58,7 @@ const mocks = vi.hoisted(() => ({
     'settings.about.diagnostics.upload.errors.save_failed': 'Could not save the diagnostic report',
     'settings.about.diagnostics.upload.manual.title': 'Diagnostic report was not submitted',
     'settings.about.diagnostics.upload.unknown.description':
-      'Could not confirm whether this submission succeeded. Save the diagnostic file locally, then contact the Cherry Studio support team or upload it through the Feishu form via Manual feedback. Retrying may submit the same diagnostic report again.',
+      'Could not confirm whether this submission succeeded. Retrying may send the same problem report again.',
     'settings.about.diagnostics.upload.unknown.title': 'Submission result is unknown'
   } as Record<string, string>
 }))
@@ -333,7 +331,7 @@ describe('DiagnosticUploadPanel', () => {
     expect(mocks.toastSuccess).toHaveBeenCalledWith('message.copy.success')
   })
 
-  it('offers explicit recovery actions for a rejected submission without opening the manual form automatically', async () => {
+  it('lets the user save or retry a rejected submission', async () => {
     mocks.request.mockImplementation(async (route: string) => {
       if (route === 'diagnostics.bundle.upload') return submissionFailedResult
       if (route === 'diagnostics.bundle.retry_upload') return uploadedResult
@@ -345,20 +343,12 @@ describe('DiagnosticUploadPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Submit diagnostic report' }))
 
     expect(await screen.findByText('Diagnostic report was not submitted')).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'The diagnostic report service is temporarily unavailable. Try again later or use manual feedback.'
-      )
-    ).toBeInTheDocument()
-    expect(mocks.request).not.toHaveBeenCalledWith('system.shell.open_external_website', DIAGNOSTIC_FEEDBACK_FORM_URL)
+    expect(screen.getByText('The problem-report service is temporarily unavailable.')).toBeInTheDocument()
 
     expect(screen.queryByRole('region', { name: 'Saved locally' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save locally' })).toBeInTheDocument()
-    const manualFeedback = screen.getByRole('button', { name: 'Manual feedback' })
     const retry = screen.getByRole('button', { name: 'Retry' })
 
-    await user.click(manualFeedback)
-    expect(mocks.request).toHaveBeenCalledWith('system.shell.open_external_website', DIAGNOSTIC_FEEDBACK_FORM_URL)
     await user.click(retry)
     expect(mocks.request).toHaveBeenCalledWith('diagnostics.bundle.retry_upload', { bundleId })
     expect(await screen.findByText(reportId)).toBeInTheDocument()
@@ -554,7 +544,7 @@ describe('DiagnosticUploadPanel', () => {
     expect(await screen.findByText('Submission result is unknown')).toBeInTheDocument()
     expect(
       screen.getByText(
-        'Could not confirm whether this submission succeeded. Save the diagnostic file locally, then contact the Cherry Studio support team or upload it through the Feishu form via Manual feedback. Retrying may submit the same diagnostic report again.'
+        'Could not confirm whether this submission succeeded. Retrying may send the same problem report again.'
       )
     ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Retry' }))

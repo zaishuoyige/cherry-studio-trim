@@ -212,9 +212,9 @@ model before the first content chunk is forwarded. AI SDK built-in retries remai
 disabled. The AI SDK integration sets the retry budget and backoff for recognized transport failures
 in Pi Durable, including failures after content has been forwarded. Pi Durable persists the plan
 and resumes the generation at the scheduled time. See
-[Pi Durable model recovery](../../../../src/main/ai/runtime/piDurable/README.md).
+[Pi Durable model recovery](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/src/main/ai/runtime/piDurable/README.md).
 An explicit zero keeps HTTP gateway requests outside the wrapper. See the
-[Pi model request contract](../../../../src/main/ai/runtime/pi/README.md#model-requests).
+[Pi model request contract](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/src/main/ai/runtime/pi/README.md#model-requests).
 
 - **AI SDK `maxRetries`** is set to `0` when ai-retry owns retries or API-key
   failover. A route guard on its own preserves an explicit SDK retry budget.

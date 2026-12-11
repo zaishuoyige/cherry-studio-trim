@@ -2,15 +2,12 @@
 description: Unified Gateway purpose, start and stop controls, automatic startup, and HTTP protocol reference
 sources:
   - src/main/features/apiGateway
-  - src/main/ai/runtime/agentApiGateway.ts
-  - src/main/services/PdfTranslationService.ts
   - src/renderer/components/ApiGatewayPanel.tsx
   - src/renderer/pages/apiGateway
   - src/renderer/routes/app/api-gateway.tsx
   - src/renderer/pages/launchpad/LaunchpadPage.tsx
   - src/renderer/hooks/useApiGateway.ts
   - src/renderer/pages/settings/ToolSettings/ApiGatewaySettings
-  - src/renderer/pages/settings/DeviceConnectionsSettings
 ---
 
 # Unified Gateway Reference
@@ -726,9 +723,9 @@ Public gateway clients continue to receive the sanitized errors above.
 - **Caller-owned loop.** Gateway requests use single-step SDK `streamText` /
   `generateText`, without `ToolLoopAgent`, local tool execution, AI tool repair,
   or model fallback. HTTP gateway requests disable SDK request retries. Internal Pi object
-  requests use [ai-retry before content](../../../../src/main/ai/runtime/pi/README.md#model-requests).
+  requests use [ai-retry before content](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/src/main/ai/runtime/pi/README.md#model-requests).
   Pi Durable's trusted object calls forward typed failures from the AI execution layer to
-  [native generation recovery](../../../../src/main/ai/runtime/piDurable/README.md).
+  [native generation recovery](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/src/main/ai/runtime/piDurable/README.md).
   Application chat retains its loop.
 - **Assistant-agnostic.** No assistant/topic context. Sampling, client tools,
   and provider options ride as per-request `CallOverrides`.
@@ -745,13 +742,13 @@ Public gateway clients continue to receive the sanitized errors above.
 
 ## Related references
 
-- [Remote Connectivity Design](./remote-connectivity.md) — proposed identity-based
+- [Remote Connectivity Design](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/api-gateway/remote-connectivity.md) — proposed identity-based
   discovery, address-change recovery, VPN endpoints, and future relay ownership;
   includes the current implementation baseline and device acceptance plan.
-- [Remote Agent Access](./remote-agent-access.md) — **design proposal** extending
+- [Remote Agent Access](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/api-gateway/remote-agent-access.md) — **design proposal** extending
   this gateway to reach a running agent session from a mobile client (WS agent
   surface, explicit device authorization, incremental delivery, reverse-tunnel relay).
-  The [API design](../ai/remote-agent-access.md) specifies the target JSON-RPC contract;
+  The [API design](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/remote-agent-access.md) specifies the target JSON-RPC contract;
   the connectivity design records the current Noise/JSON-RPC baseline separately.
 - [AI Reference](../ai/README.md) — `AiStreamManager`, `streamPrompt`,
   `UIMessageChunk`, `buildAgentParams` / `CallOverrides`, the listener model

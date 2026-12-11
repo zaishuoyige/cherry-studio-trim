@@ -1,5 +1,5 @@
 # Bilingual-pair consistency record (docs/dev/i18n/README.md).
 # After editing either side, update its counterpart and re-record with:
 #   pnpm docs:check-pairing --write .agents/notes/implemented/bug-fix/2026-11-14-notes-backslash-math-delimiters.md
-2026-11-14-notes-backslash-math-delimiters.md: 9a762e7faf2db04ff4a155491f6a10fc1bceb457
-2026-11-14-notes-backslash-math-delimiters.zh.md: 15b42a457c45b7d77e447e3d7da92bc43c99d722
+2026-11-14-notes-backslash-math-delimiters.md: 2e101a3b2f07dcd9869522d6e9368b2e587983ef
+2026-11-14-notes-backslash-math-delimiters.zh.md: d6c194e4dc8b361c3ee47b7bfc833333d9471866

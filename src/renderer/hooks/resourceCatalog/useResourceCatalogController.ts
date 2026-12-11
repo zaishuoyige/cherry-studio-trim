@@ -11,7 +11,6 @@ import { serializeAssistantForExport, serializeAssistantsForExport } from '@rend
 import { buildCreateAssistantDto, type AssistantCreateValues } from '@shared/ai/assistantCreateDto'
 import type { ConcreteApiPaths } from '@shared/data/api/paths'
 import { ASSISTANTS_MAX_LIMIT } from '@shared/data/api/schemas/assistants'
-import type { InstalledSkill } from '@shared/data/types/agent'
 import type { Assistant } from '@shared/data/types/assistant'
 import type { Group } from '@shared/data/types/group'
 
@@ -22,12 +21,6 @@ type ResourceCreateWizardKind = 'assistant'
 type ResourceCatalogControllerType = Extract<ResourceType, 'assistant' | 'agent' | 'skill'>
 
 const CREATE_DIALOG_EXIT_ANIMATION_MS = 200
-
-interface ResourceCatalogControllerOptions {
-  onConfirmArchiveAgentSessions?: (agentName: string, action: () => Promise<void>) => Promise<boolean>
-  onOpenSkill?: (skill: InstalledSkill) => void
-  onLaunchSkill?: (skill: InstalledSkill) => Promise<void>
-}
 
 /**
  * Build the top-bar chip list.
@@ -50,10 +43,7 @@ function buildGroups(resources: ResourceItem[], groups: Group[], filterType?: Re
   })
 }
 
-export function useResourceCatalogController(
-  resourceType: ResourceCatalogControllerType,
-  _options: ResourceCatalogControllerOptions = {}
-) {
+export function useResourceCatalogController(resourceType: ResourceCatalogControllerType) {
   const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null)

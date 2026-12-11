@@ -7,10 +7,8 @@
 | Document | Description |
 |----------|-------------|
 | [Contributing](../../CONTRIBUTING.md) | How to contribute code |
-| [App Update Architecture](./contrib/app-upgrade.md) | How clients check for updates through the managed release service, with channels and the release history feed |
 | [🌿 Branching Strategy](./contrib/branching-strategy.md) | Branch model for contributions, pull request guidelines, and version tag management targeting main |
 | [🖥️ Develop](./contrib/development.md) | Developer environment setup covering IDE configuration, Windows symlink support, and project install steps |
-| [Feishu Notification Script](./contrib/feishu-notify.md) | CLI script that sends Feishu webhook card notifications from GitHub Actions workflows, with command reference |
 | [Linux Packaging](./contrib/linux-packaging.md) | Linux packaging flow using pinned better-sqlite3 prebuilds, with build commands and prebuild update steps |
 | [Release Workflow Operations](./contrib/release-workflow.md) | Maintainer runbook for preparing, validating, hotfixing, publishing, and synchronizing release branches |
 | [Test Plan](./contrib/test-plan.md) | The Test Plan process for beta and rc testing, covering user participation and maintainer PR workflow |
@@ -31,35 +29,20 @@
 |----------|-------------|
 | [AI Reference](./references/ai/README.md) | Entry point mapping the AI pipeline docs, src/main/ai code layout, chat-turn flow, runtimes, and key invariants |
 | [Adapter Family](./references/ai/adapter-family.md) | How each endpoint config's adapterFamily field selects the @ai-sdk package, and the two write paths that set it |
-| [Adding an Agent Runtime](./references/ai/adding-a-runtime.md) | Operational checklist for adding an agent runtime via a capability descriptor and a main-process driver package |
-| [Agent Lifecycle](./references/ai/agent-lifecycle.md) | Agent lifecycle command ownership, atomic archive and restore, schedule recovery, purge, and backup quiescing |
-| [Agent Loop](./references/ai/agent-loop.md) | The Agent class wrapping single-pass AI SDK streaming with composeHooks-merged hook contributions and error semantics |
-| [Agent Prompt Layers](./references/ai/agent-prompt-layers.md) | Precedence and lifecycle of agent prompt sources — System Prompt, workspace system.md, SOUL.md persona, and variables |
-| [Agent Session Fork](./references/ai/agent-session-fork.md) | Native Agent history operations — service ownership, opaque checkpoints, workspace handling, publication, and recovery |
-| [Agent Session Runtime](./references/ai/agent-session-runtime.md) | Host/driver split for agent sessions — turn lifecycle, follow-up queue, resume tokens, and shared prompt materializer |
 | [AI Usage Records](./references/ai/ai-usage-records.md) | Immutable ai_usage_record analytics — capture ownership, frozen attribution snapshots, and MessageStats projection |
-| [Browser Use — Gap Analysis & Design](./references/ai/browser-use-design.md) | Browser automation design, ownership boundaries, capability gaps, and delivery roadmap |
-| [Browser Use — Implementation Plan](./references/ai/browser-use-implementation.md) | Browser session engine implementation, MCP contracts, and stacked delivery plan |
 | [Chat Attachments](./references/ai/chat-attachments.md) | Per-attachment routing to native file parts or capped extracted text, with read_file paging for truncated overflow |
 | [Core Architecture](./references/ai/core-architecture.md) | End-to-end chat turn flow from renderer IPC transport through AiStreamManager and Agent loop to persistence |
 | [Execution Overlay](./references/ai/execution-overlay.md) | Shared root and child message projections, bounded attachment recovery, and root overlay handoff |
 | [Image-Generation Parameterized Architecture](./references/ai/image-generation-parameters.md) | Data-driven image-generation params — registry supports to form fields, canonical bag to vendor wire via WireProfile |
 | [IPC Transport](./references/ai/ipc-transport.md) | Desktop AI commands and shared root/child message projection subscriptions over IpcApi |
-| [Local Agent Runtime](./references/ai/local-agent-runtime.md) | Local CLI agent configuration, native model ownership, protocol drivers, installation reuse, and compatibility verification |
 | [Local Models](./references/ai/local-models.md) | Local model subsystem — the bundle catalog, on-disk installation state, verified acquisition, and the worker runtime that infers over installed models |
-| [MCP Skills Client](./references/ai/mcp-skills-client.md) | On-demand MCP Skills discovery, verified file reads, and ordinary tool approval in Agent sessions |
 | [Model Retry & Fallback](./references/ai/model-retry.md) | User-configurable same-model retry plus fallback models via ai-retry wrapModel, driven by chat.retry.* preferences |
 | [Observability](./references/ai/observability.md) | OTel tracing for AI calls and agent runtimes — Cherry roots, SDK adapters, runtime spans, local projection, and sinks |
 | [Params Pipeline](./references/ai/params-pipeline.md) | buildAgentParams and the RequestFeature model composing plugins, tools, hooks, and provider quirks per request |
 | [Provider Resolution](./references/ai/provider-resolution.md) | Endpoint resolution chain from provider.endpointConfigs and adapterFamily to the AI SDK provider id and variants |
 | [Provider State Ownership](./references/ai/provider-state-ownership.md) | Ownership rules for provider facts, endpoint dialects, user connection overrides, and per-request controls |
-| [Remote Agent API Design](./references/ai/remote-agent-access.md) | JSON-RPC 2.0 remote API with Agent contracts, incremental events, resumable subscriptions, command receipts, and portable package exports |
-| [Remote Protocol and Desktop Implementation Design](./references/ai/remote-agent-implementation.md) | Proposed remote-protocol files and Desktop function contracts for RPC dispatch, atomic admission, journals, checkpoints, and lifecycle ownership |
-| [Remote Agent Sequences and Modules](./references/ai/remote-agent-sequences.md) | Target remote Agent sequence diagrams, connection states, module ownership, and failure-recovery acceptance scenarios |
-| [Remote Agent Testing Specification](./references/ai/remote-agent-testing.md) | Local WebSocket client acceptance specification for remote protocol conformance, real Desktop execution, recovery, security, and weak-network budgets |
 | [AiStreamManager](./references/ai/stream-manager.md) | AiStreamManager active-stream registry — listener fan-out, reconnect replay, abort, steering, and persistence triggers |
 | [Tool Approval](./references/ai/tool-approval.md) | Main-as-writer tool approval through ai.tool.respond_approval, approval-requested parts, and persistent MCP decisions |
-| [Tool Registry](./references/ai/tool-registry.md) | Unified aiSdk ToolEntry registry — built-in web/kb tools, MCP sync, meta-tools, and deferred exposition |
 | [Text Translation](./references/ai/translation.md) | Text translation flow from renderer callers through translate.open to Main streaming, including Home message persistence ownership |
 
 ### API Gateway
@@ -67,8 +50,6 @@
 | Document | Description |
 |----------|-------------|
 | [Unified Gateway Reference](./references/api-gateway/README.md) | Unified Gateway purpose, start and stop controls, automatic startup, and HTTP protocol reference |
-| [Remote Agent Access (Design)](./references/api-gateway/remote-agent-access.md) | JSON-RPC remote access architecture, device-level authorization, shared protocol package, and staged desktop/mobile implementation plan |
-| [Remote Connectivity Design](./references/api-gateway/remote-connectivity.md) | Identity-based remote connectivity design and first implementation boundaries for DNS-SD discovery, configured endpoints and serial reconnect |
 
 ### Architecture
 
@@ -185,18 +166,7 @@
 | [Handler Authoring](./references/job-and-scheduler/handler-authoring.md) | Writing a JobHandler — onInit registration timing, minimal echo example, and JobRegistry type binding |
 | [Migration Checklist](./references/job-and-scheduler/migration-checklist.md) | Per-handler checklist for migrating existing background services to JobManager — recovery, queues, tests, data moves |
 | [Job & Scheduler — Architecture Overview](./references/job-and-scheduler/overview.md) | Job and scheduler architecture — two-service split, DB-driven dispatch, six-state machine, and startup recovery |
-| [Scheduled tasks page](./references/job-and-scheduler/scheduled-tasks-page.md) | Scheduled tasks page navigation, conversation selection, pagination, and upgrade behavior |
 | [Scheduler Usage — Decision Tree](./references/job-and-scheduler/scheduler-usage.md) | Decision tree for choosing JobManager, SchedulerService, BaseService.registerInterval, or a raw timer |
-
-### Knowledge
-
-| Document | Description |
-|----------|-------------|
-| [Knowledge Reference](./references/knowledge/README.md) | Entry point for the current Knowledge backend, ingestion workflow, retrieval, and operation guards |
-| [Knowledge Service](./references/knowledge/knowledge-service.md) | Current Knowledge backend - persistence, IPC, ingestion, retrieval, Concept IDs, and agent tools |
-| [Knowledge Operation Guards](./references/knowledge/operation-guards.md) | Guard and recovery semantics for Knowledge add, delete, reindex, and embedding-enable operations |
-| [Knowledge Workflow Architecture](./references/knowledge/workflow-architecture.md) | Knowledge workflow architecture: scheduling model, durable JobManager jobs, per-base mutation lock, crash semantics |
-| [Knowledge Storage and Retrieval Implementation](./references/knowledge/experiment/knowledge-technical-design.md) | Current Knowledge storage and retrieval implementation - raw files, per-base index schema, invariants, and migration validation |
 
 ### Lifecycle
 
@@ -214,27 +184,6 @@
 | Document | Description |
 |----------|-------------|
 | [How to use the LoggerService](./references/logging/README.md) | How to log through the unified LoggerService in main and renderer, with levels, contexts, and env filtering |
-
-### Memory
-
-| Document | Description |
-|----------|-------------|
-| [Memory Reference](./references/memory/README.md) | Entry point for the memory mechanisms — Agent File Memory, Knowledge Base, and MCP Memory — plus the status of the v1 Global Memory feature |
-| [Memory Feature Overview](./references/memory/overview.md) | Comparison of the three memory mechanisms in Cherry Studio — Agent File Memory, Knowledge Base, and MCP Memory — plus the status of the v1 Global Memory feature |
-
-### Mini App
-
-| Document | Description |
-|----------|-------------|
-| [Mini App Reference](./references/mini-app/README.md) | Entry point for building a Cherry Studio mini app — what a package is, the host API, and where each rule lives |
-| [Activity log](./references/mini-app/activity-log.md) | What the host records about a mini app's behaviour — every refusal, every call that leaves the sandbox, every permission decision — and what it never records |
-| [Capabilities](./references/mini-app/capabilities.md) | The window.cherry API method by method — signatures, return shapes, the seven error names, quotas and rate limits |
-| [Lifecycle](./references/mini-app/lifecycle.md) | How a mini app lives and dies — no shutdown notice, write-on-change persistence, visibility and locale events, quiesce during updates |
-| [Manifest](./references/mini-app/manifest.md) | Every manifest.json field, the appId rules, permission declarations and wildcard expansion, and the network host allowlist |
-| [Packaging](./references/mini-app/packaging.md) | Building a .miniapp archive, what the installer rejects, the install consent flow, distribution manifests, updates, rollback and uninstall |
-| [Runtime probes](./references/mini-app/probes.md) | The runtime measurements behind the sandbox — WebRTC escape, Web Storage ceiling, TransformStream terminal callbacks, host-cache reuse — recorded in enough detail to rebuild each probe when Electron moves |
-| [Sandbox](./references/mini-app/sandbox.md) | What a mini app cannot do — blocked Web Storage, default-deny network, CORS on own files, navigation and popups — and what to use instead |
-| [Theming](./references/mini-app/theming.md) | Matching Cherry's look from a mini app — the served /__cherry/theme.css, the stable CSS variable contract, dark mode, fonts and Tailwind mapping |
 
 ### Provider Model
 

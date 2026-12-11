@@ -4,7 +4,6 @@ sources:
   - src/shared/data/presets
   - src/renderer/hooks/useWebSearch.ts
   - src/main/services/webSearch/utils/config.ts
-  - src/main/data/services/MiniAppService.ts
   - src/main/data/services/ProviderRegistryService.ts
 ---
 

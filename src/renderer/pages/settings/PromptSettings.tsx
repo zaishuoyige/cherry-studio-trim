@@ -115,7 +115,7 @@ export function PromptSettings() {
   const { applyReorderedList, isPending: isReordering } = useReorder('/prompts')
   useDataChange('/prompts', () => void refetch())
   useDataChange('/prompt-bindings', () => void refetchAllBindings())
-  useDataChange('/assistants', () => void refetchAssistants())
+  useDataChange('/assistants', refetchAssistants)
   useDataChange('/prompts/:id/bindings', () => {
     if (deleteTarget) void refetchActiveBindings()
   })

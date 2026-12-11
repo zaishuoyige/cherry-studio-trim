@@ -1,4 +1,3 @@
-import type { SharedV3ProviderMetadata } from '@ai-sdk/provider'
 /**
  * Core interfaces for the API Server adapter system
  *
@@ -7,6 +6,7 @@ import type { SharedV3ProviderMetadata } from '@ai-sdk/provider'
  * - Message converters: Convert between API message formats
  * - SSE formatters: Format events for Server-Sent Events
  */
+import type { SharedV3ProviderMetadata } from '@ai-sdk/provider'
 import type { ProviderOptions } from '@ai-sdk/provider-utils'
 import type { ContentBlockParam } from '@anthropic-ai/sdk/resources/messages'
 import type { ProviderMetadata, ToolSet, UIMessageChunk } from 'ai'

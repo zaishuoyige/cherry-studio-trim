@@ -130,7 +130,7 @@ describe('OAuthRuntimeService', () => {
 
   it('returns provisioned API keys after loopback login without exposing OAuth tokens', async () => {
     h.clientMock.exchangeCode.mockResolvedValue({ access_token: 'private-token', refresh_token: 'private-refresh' })
-    h.afterPersistMock.mockImplementation(async (_tokens, _context) => {
+    h.afterPersistMock.mockImplementation(async () => {
       expect(h.providerStore.get('cherryin')?.authConfig).toMatchObject({ accessToken: 'private-token' })
       return { apiKeys: 'provisioned-key' }
     })

@@ -13,9 +13,6 @@ sources:
   - src/main/ipc/handlers/file.ts
   - src/main/services/remoteStorage/failureFacts.ts
   - src/renderer/services/LoggerService.ts
-  - src/main/services/errorReporting/sentry.ts
-  - src/main/services/errorReporting/ErrorReportingService.ts
-  - src/renderer/services/sentry.ts
   - src/shared/utils/sentry.ts
   - src/main/ai/errorReporting.ts
   - src/main/ai/runtime/aiSdk/failureFacts.ts

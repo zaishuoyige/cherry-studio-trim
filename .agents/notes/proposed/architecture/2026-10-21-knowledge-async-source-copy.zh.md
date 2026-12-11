@@ -6,7 +6,7 @@ Status: proposed
 
 ## 问题
 
-[知识库 README](../../../../src/main/features/knowledge/README.md) 要求处理器只在写操作片段内持有按库划分的写锁（`KeyedMutex.runExclusive`），绝不跨越慢速 I/O。有三条路径在持锁期间复制用户文件：
+[知识库 README](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/src/main/features/knowledge/README.md) 要求处理器只在写操作片段内持有按库划分的写锁（`KeyedMutex.runExclusive`），绝不跨越慢速 I/O。有三条路径在持锁期间复制用户文件：
 
 - `KnowledgeIngestionService.addItems` 在锁内把选中的每个文件复制进 `raw/`，直到最后一个字节落盘才返回。
 - `knowledge.prepare-root` 在同一段锁内扫描目录并复制整棵目录树（`scanRootItem`）。

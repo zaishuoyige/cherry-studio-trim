@@ -72,7 +72,7 @@ The low-level `ai.stream.attach/detach` and chunk events remain available for ex
 `ai.text.generate` accepts `disableTools: true` for text-only background work,
 including the fallback for runtimes without native next-prompt prediction.
 Claude Code, Pi, Pi Durable and Grok Build use `ai.agent.session.predict_prompt` and
-`ai.agent.session.abort_prediction`; see [Agent Session Runtime](./agent-session-runtime.md#next-prompt-suggestions).
+`ai.agent.session.abort_prediction`; see [Agent Session Runtime](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/agent-session-runtime.md#next-prompt-suggestions).
 The flag suppresses tool registration
 without creating or changing an Agent execution. An optional `requestId` pairs
 the request with `ai.text.abort`; callers must still ignore stale results.

@@ -10,7 +10,6 @@ sources:
   - src/shared/utils/providerBilling.ts
   - src/shared/utils/providerBillingDefaults.ts
   - src/shared/utils/usagePricing.ts
-  - src/renderer/pages/settings/UsageSettings
   - src/renderer/pages/settings/ProviderSettings/BillingSettings/BillingPreview.tsx
 ---
 
@@ -90,7 +89,7 @@ requests retain unknown attribution.
 
 - Provider invocation usage and cost come from `ai_usage_record`. ACP cumulative
   costs are local diagnostic snapshots. See
-  [Local Agent Runtime](./local-agent-runtime.md#protocol-behavior).
+  [Local Agent Runtime](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/local-agent-runtime.md#protocol-behavior).
 - Invocation amounts and request-time snapshots are insert-only. A duplicate
   `requestId` is ignored; a different payload logs an integrity warning.
 - Native response correlation can fill an initially unknown message link, including

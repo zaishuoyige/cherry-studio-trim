@@ -18,9 +18,9 @@ Hiding the navigation would retain active background code, callable endpoints an
 
 ## Acceptance criteria
 
-- AC1 — Tools lists Prompts and Web Search directly, and prompts can be assigned to chat assistants (verification: renderer).
-- AC2 — Removed features have no active request routes, runtime services or bundled model/runtime entries (verification: source and build).
-- AC3 — Ordinary chat, MCP, web search and local speech still build and use their existing entry points (verification: build and targeted tests).
+- AC1 — Tools lists Prompts and Web Search directly, and prompts can be assigned to chat assistants (verification: renderer)
+- AC2 — Removed features have no active request routes, runtime services or bundled model/runtime entries (verification: source and build)
+- AC3 — Ordinary chat, MCP, web search and local speech still build and use their existing entry points (verification: build and targeted tests)
 
 ## Risks
 

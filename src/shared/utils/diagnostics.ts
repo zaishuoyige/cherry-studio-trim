@@ -1,5 +1,3 @@
-export const DIAGNOSTIC_FEEDBACK_FORM_URL = 'https://mcnnox2fhjfq.feishu.cn/share/base/form/shrcnufZiSDrvRPIzSKeqcbBbub'
-
 export const DIAGNOSTIC_DESCRIPTION_MAX_BYTES = 4096
 export const DIAGNOSTIC_REPORT_BASE_URL = 'https://api.cherry-ai.com/diagnostics'
 

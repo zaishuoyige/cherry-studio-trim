@@ -6,7 +6,7 @@ English | [中文](2026-10-21-knowledge-async-source-copy.zh.md)
 
 ## Problem
 
-The [Knowledge README](../../../../src/main/features/knowledge/README.md) requires handlers to hold the per-base mutation lock (`KeyedMutex.runExclusive`) only around the mutation section, never across slow I/O. Three paths copy user files while holding it:
+The [Knowledge README](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/src/main/features/knowledge/README.md) requires handlers to hold the per-base mutation lock (`KeyedMutex.runExclusive`) only around the mutation section, never across slow I/O. Three paths copy user files while holding it:
 
 - `KnowledgeIngestionService.addItems` copies every picked file into `raw/` inside the lock and resolves only after the last byte lands.
 - `knowledge.prepare-root` scans a directory and copies the whole tree inside one lock section (`scanRootItem`).

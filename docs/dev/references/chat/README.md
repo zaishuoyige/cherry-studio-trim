@@ -6,7 +6,6 @@ sources:
   - src/renderer/components/chat
   - src/renderer/components/composer
   - src/renderer/pages/home/messages
-  - src/renderer/pages/agents/messages
   - src/main/data/services/MessageService.ts
   - scripts/data-classify/data/target-key-definitions.json
   - src/shared/data/preference/preferenceSchemas.ts
@@ -125,7 +124,7 @@ Claude Code uses its native suggestion option and events, preserving the runtime
 suppression rules. Pi and Pi Durable predict from their effective native context,
 including compaction, through a detached request that aborts tool calls using the active model
 and the Claude Code suggestion instruction. No prediction is written to history or
-submitted as an Agent turn. See [Agent Session Runtime](../ai/agent-session-runtime.md#next-prompt-suggestions)
+submitted as an Agent turn. See [Agent Session Runtime](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/agent-session-runtime.md#next-prompt-suggestions)
 for ownership and cancellation. Other runtimes retain the four-message text-only
 fallback. Failures or unusable predictions leave the input unchanged.
 

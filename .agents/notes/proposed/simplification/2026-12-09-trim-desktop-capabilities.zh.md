@@ -18,9 +18,9 @@ Status: proposed
 
 ## Acceptance criteria
 
-- AC1 — 「工具」直接列出「提示词」和「网络搜索」，提示词可分配给对话助手（verification: renderer）。
-- AC2 — 移除的功能没有活动请求路由、运行服务或打包的模型与运行时入口（verification: source and build）。
-- AC3 — 普通对话、MCP、网络搜索和本地语音仍可构建并使用原有入口（verification: build and targeted tests）。
+- AC1 — 「工具」直接列出「提示词」和「网络搜索」，提示词可分配给对话助手 (verification: renderer)
+- AC2 — 移除的功能没有活动请求路由、运行服务或打包的模型与运行时入口 (verification: source and build)
+- AC3 — 普通对话、MCP、网络搜索和本地语音仍可构建并使用原有入口 (verification: build and targeted tests)
 
 ## Risks
 

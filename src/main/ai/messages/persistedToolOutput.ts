@@ -23,8 +23,7 @@ export async function findPersistedToolOutput(
   topicId: string,
   messageId: string,
   toolCallId: string,
-  hydrate = true,
-  _partId?: string
+  hydrate = true
 ): Promise<{ found: true; output: unknown } | { found: false }> {
   try {
     const message = messageService.getById(messageId)

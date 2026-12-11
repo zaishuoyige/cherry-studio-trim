@@ -748,7 +748,7 @@ class BackupManager {
         await this.assertJobsDrained(jobManager)
         const aiStreamManager = application.get('AiStreamManager')
         writerHolds.push(aiStreamManager.pause('backup restore'))
-        this.assertWritersDrained(await Promise.all([aiStreamManager.drainInFlight({ timeoutMs: QUIESCE_TIMEOUT_MS })]))
+        this.assertWritersDrained([await aiStreamManager.drainInFlight({ timeoutMs: QUIESCE_TIMEOUT_MS })])
         this.assertNoActiveDataWriters()
         const dbService = application.get('DbService')
         dbService.checkpointTruncate()

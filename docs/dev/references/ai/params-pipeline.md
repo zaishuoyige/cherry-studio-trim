@@ -315,6 +315,6 @@ through request-body passthrough.
 - Tests: `src/main/ai/runtime/aiSdk/params/__tests__/` (`assembleSystemPrompt`,
   `collectFromFeatures`, `composeHooks`),
   `src/main/ai/runtime/aiSdk/params/features/__tests__/`
-- Tool defer: [Tool Registry](./tool-registry.md)
+- Tool defer: [Tool Registry](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/tool-registry.md)
 - Endpoint routing: [Adapter Family](./adapter-family.md)
-- Hooks: [Agent Loop](./agent-loop.md)
+- Hooks: [Agent Loop](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/agent-loop.md)

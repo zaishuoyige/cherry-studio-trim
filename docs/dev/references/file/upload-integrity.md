@@ -6,7 +6,6 @@ sources:
   - packages/remote-protocol/src/connection.ts
   - src/main/services/file/FileIntakeService.ts
   - src/main/services/file/internal/IntakeStore.ts
-  - src/main/services/remoteAccess/RemoteUploads.ts
 ---
 
 # Upload Integrity

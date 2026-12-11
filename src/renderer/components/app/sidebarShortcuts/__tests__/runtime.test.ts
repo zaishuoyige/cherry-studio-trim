@@ -350,7 +350,7 @@ describe('sidebar conversation navigation', () => {
     tabs.activeTab = { ...tabs.activeTab!, url: '/app/chat?topicId=topic-1' }
     rerender()
     expect(result.current.assistantId).toBe('assistant-1')
-    tabs.activeTab = { ...tabs.activeTab!, url: '/app/files' }
+    tabs.activeTab = { ...tabs.activeTab, url: '/app/files' }
     rerender()
     expect(result.current.assistantId).toBeUndefined()
     MockUseDataApiUtils.resetMocks()

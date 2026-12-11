@@ -2,15 +2,9 @@
 description: Main-as-writer tool approval through ai.tool.respond_approval, approval-requested parts, and persistent MCP decisions
 sources:
   - src/main/ai/AiService.ts
-  - src/main/ai/agentSession/AgentSessionRuntimeService.ts
-  - src/main/ai/agentSession/RootMessageProjection.ts
   - src/main/ipc/handlers/ai.ts
   - src/renderer/pages/home/hooks/useToolApprovalBridge.ts
   - src/renderer/components/chat/messages/tools/hooks/useToolApproval.ts
-  - src/main/ai/runtime/claudeCode/settingsBuilder.ts
-  - src/main/ai/runtime/claudeCode/ClaudeCodeRuntimeDriver.ts
-  - src/main/ai/runtime/claudeCode/ToolApprovalRegistry.ts
-  - src/main/ai/runtime/claudeCode/hooks.ts
   - src/main/ai/toolApproval/ToolApprovalRegistry.ts
   - src/main/ai/toolApproval/builtinToolPolicyRegistry.ts
   - src/main/ai/toolApproval/commandPolicy/index.ts
@@ -22,26 +16,19 @@ sources:
   - src/main/ai/toolApproval/commandPolicy/policySchema.ts
   - src/main/ai/toolApproval/commandPolicy/command-policy.json
   - src/main/ai/toolApproval/commandPolicy/builtinDestructiveDetector.ts
-  - src/main/ai/runtime/pi/piApprovalFacts.ts
-  - packages/agent-behavior/src/orchestration/gate.ts
   - src/main/ai/toolApproval/builtinToolPolicy.ts
   - src/main/ai/mcp/createMcpBridgeServer.ts
   - src/main/ai/mcp/McpRuntimeService.ts
   - src/main/ai/mcp/mcpRequestOptions.ts
   - src/main/ai/mcp/connections/ClientMcpConnection.ts
   - src/main/ai/mcp/connections/ExternalMcpConnection.ts
-  - src/main/ai/tools/adapters/claudeCode/agentTools.ts
   - src/shared/ai/tools/mcpSourcePolicy.ts
   - src/shared/ai/claudecode/toolRules.ts
   - src/renderer/components/composer/variants/PermissionRequestComposer.tsx
   - src/renderer/components/chat/messages/tools/toolResponse.ts
   - src/renderer/components/chat/messages/tools/shared/ArgsTable.tsx
   - src/shared/ipc/schemas/ai.ts
-  - src/main/services/ComputerUseApproval.ts
-  - src/main/services/ComputerUseService.ts
-  - src/main/ipc/handlers/computerUse.ts
   - src/shared/ipc/schemas/computerUse.ts
-  - src/renderer/components/composer/variants/ComputerUseApprovalComposer.tsx
 ---
 
 # Tool Approval
@@ -69,7 +56,7 @@ or `PowerShell` calls (including writes via redirections or pipelines) immediate
 MCP skill loading and file reads follow each Skill’s server-owned reading permission
 through ordinary tool approval. Unconfigured entries ask each time; Full Access skips
 prompts, and explicit disablement remains effective. Reading a skill adds no session
-activation or additional approval rules for later tools; see [MCP Skills Client](./mcp-skills-client.md).
+activation or additional approval rules for later tools; see [MCP Skills Client](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/mcp-skills-client.md).
 
 The composer identifies the requesting Agent or subagent. Child requests carry the
 spawning tool-call ID in provider metadata; the card uses that identity to show the

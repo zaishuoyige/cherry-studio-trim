@@ -14,7 +14,7 @@ Status: implemented
 
 在桌面对话顶栏选择由 Cherry 管理的模型时，也会更新智能体默认模型。两项修改一并提交，并要求会话仍归属于该智能体。个人资料面板保存会话覆盖值。已单独选择模型的其他会话保留原有选择。
 
-轮次准备阶段捕获有效模型。运行时连接创建、提示词变量以及依赖模型的工具使用该捕获值，避免后续编辑将已接纳的轮次改派到其他模型。持久运行时恢复优先保留历史已保存请求的模型，再考虑当前会话或智能体默认值。当前运行时行为记录在[智能体会话运行时](../../../../docs/dev/references/ai/agent-session-runtime.md)和[智能体提示词分层](../../../../docs/dev/references/ai/agent-prompt-layers.md)中。
+轮次准备阶段捕获有效模型。运行时连接创建、提示词变量以及依赖模型的工具使用该捕获值，避免后续编辑将已接纳的轮次改派到其他模型。持久运行时恢复优先保留历史已保存请求的模型，再考虑当前会话或智能体默认值。当前运行时行为记录在[智能体会话运行时](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/agent-session-runtime.md)和[智能体提示词分层](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/docs/dev/references/ai/agent-prompt-layers.md)中。
 
 ## Alternatives considered
 

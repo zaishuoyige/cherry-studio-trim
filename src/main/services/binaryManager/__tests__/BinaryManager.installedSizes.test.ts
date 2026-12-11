@@ -12,6 +12,7 @@ import { application } from '@application'
 import { BaseService } from '@main/core/lifecycle'
 import { binaryHandlers } from '@main/ipc/handlers/binary'
 import { IpcRouter } from '@main/ipc/IpcRouter'
+import { getBinaryName } from '@main/utils/binaryResolver'
 import { findCommandInShellEnv } from '@main/utils/commandResolver'
 import type { CustomToolDefinition } from '@shared/data/preference/preferenceTypes'
 import { binaryRequestSchemas } from '@shared/ipc/schemas/binary'
@@ -63,7 +64,7 @@ describe('BinaryManager installed sizes', () => {
       await fsp.writeFile(path.join(installation, 'one', 'a'), Buffer.alloc(5))
       await fsp.writeFile(path.join(installation, 'one', 'two', 'b'), Buffer.alloc(size - 8))
     }
-    await fsp.writeFile(path.join(root, 'shims', name), '', { mode: 0o755 })
+    await fsp.writeFile(path.join(root, 'shims', getBinaryName(name)), '', { mode: 0o755 })
     installed[tool] = [{ active: true, version, install_path: installation }]
     targets.set(name, binary)
     return installation
@@ -135,7 +136,7 @@ describe('BinaryManager installed sizes', () => {
         delete installed[tool]
         const name = [...recipes].find(([, recipe]) => recipe === tool)?.[0] ?? tool
         targets.delete(name)
-        await fsp.rm(path.join(root, 'shims', name), { force: true })
+        await fsp.rm(path.join(root, 'shims', getBinaryName(name)), { force: true })
       }
       return { stdout: '' }
     })
@@ -179,23 +180,24 @@ describe('BinaryManager installed sizes', () => {
   })
 
   it('M2 attributes aliases to only the unique active root, including entries without a version', async () => {
-    const current = await install('lark-cli', 'github:larksuite/cli')
+    definitions([{ name: 'alias-tool', tool: 'github:example/alias-tool' }])
+    const current = await install('alias-tool', 'github:example/alias-tool')
     const old = path.join(path.dirname(current), '0.1.0')
     await fsp.mkdir(old)
     await fsp.writeFile(path.join(old, 'large'), Buffer.alloc(100_000))
     await install('fd', 'core:fd', '1.0.0', 1000)
     const alias = path.join(path.dirname(current), 'latest')
     await fsp.symlink(current, alias, 'dir')
-    installed['github:larksuite/cli'] = [
+    installed['github:example/alias-tool'] = [
       { active: false, version: '0.1.0', install_path: old },
       { active: true, version: '1.0.0', install_path: alias }
     ]
-    targets.set('lark-cli', path.join(alias, 'bin', 'lark-cli'))
+    targets.set('alias-tool', path.join(alias, 'bin', 'alias-tool'))
     const before = runMise.mock.calls.length
-    expect(await manager.getToolInstalledSizes(['lark-cli'])).toEqual({ 'lark-cli': 15 })
+    expect(await manager.getToolInstalledSizes(['alias-tool'])).toEqual({ 'alias-tool': 15 })
     expect(runMise.mock.calls.slice(before).filter(([args]) => args.join(' ') === 'ls --json')).toHaveLength(2)
-    delete installed['github:larksuite/cli'][1].version
-    expect(await manager.getToolInstalledSizes(['lark-cli'])).toEqual({ 'lark-cli': 15 })
+    delete installed['github:example/alias-tool'][1].version
+    expect(await manager.getToolInstalledSizes(['alias-tool'])).toEqual({ 'alias-tool': 15 })
   })
 
   it('M2 rejects missing, relative, escaped, shallow, ambiguous and foreign-runnable roots', async () => {
