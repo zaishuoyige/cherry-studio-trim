@@ -71,7 +71,7 @@ jobs:
           SHELLCHECK_OPTS: --severity=error
         with:
           args: -color
-      - uses: pnpm/action-setup@v5
+      - uses: pnpm/action-setup@v6
         if: contains(fromJSON(steps.plan.outputs.plan).tasks, 'format')
       - name: Check formatting
         if: contains(fromJSON(steps.plan.outputs.plan).tasks, 'format')
@@ -311,7 +311,7 @@ jobs:
         with:
           node-version-file: .node-version
           architecture: arm64
-      - uses: pnpm/action-setup@v5
+      - uses: pnpm/action-setup@v6
         if: matrix.os == 'windows-11-arm'
       - name: Install sandbox dependencies
         if: matrix.os == 'windows-11-arm'

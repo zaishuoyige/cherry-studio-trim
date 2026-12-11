@@ -72,7 +72,7 @@ jobs:
 
       - &setup-pnpm
         name: Set up pnpm
-        uses: pnpm/action-setup@v5
+        uses: pnpm/action-setup@v6
 
       - &setup-node
         name: Set up Node.js
