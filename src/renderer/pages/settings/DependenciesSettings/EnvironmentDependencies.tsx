@@ -101,9 +101,6 @@ const ToolIcon: FC<{ name?: string; icon?: string; className?: string }> = ({ na
 
 type ToolSource = BinaryAvailability['source']
 
-// Code CLIs are installed through BinaryManager too, but have their own
-// management surface (the Code CLI page) — keep them out of this inventory.
-
 interface EnvironmentDependenciesProps {
   mini?: boolean
 }
@@ -323,8 +320,6 @@ const EnvironmentDependencies: FC<EnvironmentDependenciesProps> = ({ mini = fals
     void ipcApi.request('system.shell.open_path', separator > 0 ? binaryPath.slice(0, separator) : binaryPath)
   }
 
-  // One unified inventory: presets first, then the user's custom tools (Code CLIs
-  // stay on their dedicated page).
   const extraTools = useMemo(
     () => inventorySnapshots.filter((snapshot) => !PRESETS_BINARY_TOOLS.some((tool) => tool.name === snapshot.name)),
     [inventorySnapshots]

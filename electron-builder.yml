@@ -21,7 +21,6 @@ files:
   - "**/*"
   - "!dist/**"
   - "!.context/**"
-  - "!**/node_modules/@anthropic-ai/claude-agent-sdk-*/**" # ClaudeCodeBinaryService downloads the native runtime on demand
   - "!**/{.vscode,.yarn,.yarn-lock,.github,.cursorrules,.prettierrc}"
   - "!electron.vite.config.{js,ts,mjs,cjs}}"
   - "!electron-builder.*.config.cjs"
@@ -62,30 +61,17 @@ files:
   - "!**/amd/**"
   - "!**/{.DS_Store,Thumbs.db,thumbs.db,__pycache__}"
   - "!**/{LICENSE,license,LICENSE.*,*.LICENSE.txt,NOTICE.txt,README.md,readme.md,CHANGELOG.md}"
-  - "!node_modules/mammoth/{mammoth.browser.js,mammoth.browser.min.js}"
+  # Skip the host rebuild so node-gyp-build uses the target SQLite prebuild.
   - "!**/node_modules/better-sqlite3/{bin,build,deps,src}/**"
-  - "!**/node_modules/@earendil-works/pi-coding-agent/docs/**"
-  # node-gyp-build prefers build/Release over prebuilds/, so ship the prebuilds and drop the
-  # host-arch rebuild — a cross-built arm64 package would otherwise load the x86-64 binary (#20530).
-  - "!node_modules/tesseract.js-core/{tesseract-core.js,tesseract-core.wasm,tesseract-core.wasm.js}" # we don't need source files
-  - "!node_modules/tesseract.js-core/{tesseract-core-lstm.js,tesseract-core-lstm.wasm,tesseract-core-lstm.wasm.js}" # we don't need source files
-  - "!node_modules/tesseract.js-core/{tesseract-core-simd.js,tesseract-core-simd.wasm,tesseract-core-simd.wasm.js}" # tesseract.js loads tesseract-core-simd-lstm (default LSTM_ONLY OEM on SIMD)
-  - "!**/node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js"
-  - "!node_modules/onnxruntime-web/**" # transformers.js's browser/WASM backend; local inference always runs onnxruntime-node instead
-  - "!node_modules/@huggingface/transformers/node_modules/onnxruntime-web/**" # same package, nested copy
-  - "!node_modules/onnxruntime-node/bin/**" # native binary is downloaded on first use (Toolchain/onnxruntime), never bundled — see OnnxRuntimeBinaryService
   - "!node_modules/sherpa-onnx-{darwin,linux,win}-*/**" # binaries are downloaded on first use; only the JS wrapper ships
   - "!**/*.{h,iobj,ipdb,tlog,recipe,vcxproj,vcxproj.filters,Makefile,*.Makefile}" # filter .node build files
   - "resources/**/*" # include all files in resources, and unpack them from asar for runtime access
   - "!resources/builtin-mini-apps/**"
-  - "!resources/skills/cherry-browser/**"
-  - "!resources/skills/cherry-computer/**"
   - "!resources/devtools/**" # dev-only extensions are loaded from source in development
 asarUnpack:
   - resources/**
   - "!resources/devtools/**"
   - "**/*.{metal,exp,lib}"
-  - "node_modules/@cursor/sdk-*/**" # Cursor locates platform executables by package path.
   - "node_modules/@img/sharp-*/**"
   - "node_modules/sharp/**"
   - "node_modules/@img/colour/**"
@@ -144,8 +130,6 @@ mac:
   # Keep unchanged renderer assets reusable across macOS ZIP updates.
   asarUnpack:
     - "out/renderer/assets/*.{wasm,ttf,woff,woff2}"
-    - "node_modules/@techstark/opencv-js/dist/opencv.js"
-    - "node_modules/tesseract.js-core/*.wasm"
   extraFiles:
     - from: native/system-speech/dist/native/darwin-${arch}/cherry-system-speech
       to: Helpers/cherry-system-speech

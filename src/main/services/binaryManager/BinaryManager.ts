@@ -278,19 +278,12 @@ const hasExecutableCandidateShim = async (shimPath: string): Promise<boolean> =>
   }
 }
 
-const agentCommands = new Set<string>()
-
 async function findCommandShim(
   name: string,
   isRunnable: (file: string) => Promise<boolean>
 ): Promise<string | undefined> {
-  const filenames =
-    isWin && agentCommands.has(name) ? [getBinaryName(name), name + '.cmd', name + '.bat'] : [getBinaryName(name)]
-  for (const filename of filenames) {
-    const shim = path.join(getBinaryShimsDir(), filename)
-    if (await isRunnable(shim)) return shim
-  }
-  return undefined
+  const shim = path.join(getBinaryShimsDir(), getBinaryName(name))
+  return (await isRunnable(shim)) ? shim : undefined
 }
 
 const FIXED_CATALOG: ReadonlyMap<string, FixedToolDefinition> = new Map<string, FixedToolDefinition>([
@@ -483,19 +476,11 @@ export class BinaryManager extends BaseService {
 
     const entries = await Promise.all(
       names.map(async (name): Promise<[string, string] | null> => {
-        let env = shellEnv
-        const skipped = new Set<string>()
-        for (;;) {
-          const resolved = isWin
-            ? findExecutable(name, { extensions: ['.exe', '.cmd', '.bat'], env })
-            : await findCommandInShellEnv(name, env)
-          if (!resolved || skipped.has(resolved)) break
-          if (!agentCommands.has(name)) {
-            return cherryDirs.some((dir) => isSameOrInside(resolved, dir)) ? null : [name, resolved]
-          }
-          if (!(await isManagedBinaryPath(resolved, cherryDirs))) return [name, resolved]
-          skipped.add(resolved)
-          env = mergePathSuffixes(env, [], [path.dirname(resolved)])
+        const resolved = isWin
+          ? findExecutable(name, { extensions: ['.exe', '.cmd', '.bat'], env: shellEnv })
+          : await findCommandInShellEnv(name, shellEnv)
+        if (resolved) {
+          return cherryDirs.some((dir) => isSameOrInside(resolved, dir)) ? null : [name, resolved]
         }
         if (SYSTEM_TOOL_LOCATIONS[name]) {
           const installed = application.getPath(SYSTEM_TOOL_LOCATIONS[name])
@@ -673,31 +658,28 @@ export class BinaryManager extends BaseService {
 
     const derived = new Map(await Promise.all([...names].map(async (name) => [name, await derive(name)] as const)))
     const system = await this.probeSystem(
-      [...names].filter((name) => agentCommands.has(name) || (!derived.get(name)?.mise && !(name in bundled))),
+      [...names].filter((name) => !derived.get(name)?.mise && !(name in bundled)),
       new Set([...names].filter((name) => derived.get(name)?.mise || name in bundled))
     )
     const snapshots: Record<string, BinaryToolSnapshot> = {}
     for (const name of names) {
       const derivedTool = derived.get(name)!
       const mise = derivedTool.mise
-      const availability: BinaryAvailability =
-        agentCommands.has(name) && system[name]
-          ? { source: 'system', path: system[name] }
-          : mise
-            ? {
-                source: 'mise',
-                path: mise.path,
-                ...(mise.version ? { version: mise.version } : {})
-              }
-            : name in bundled
-              ? {
-                  source: 'bundled',
-                  path: application.getPath('cherry.bin', getBinaryName(name)),
-                  ...(bundled[name] ? { version: bundled[name] } : {})
-                }
-              : system[name]
-                ? { source: 'system', path: system[name] }
-                : { source: 'none' }
+      const availability: BinaryAvailability = mise
+        ? {
+            source: 'mise',
+            path: mise.path,
+            ...(mise.version ? { version: mise.version } : {})
+          }
+        : name in bundled
+          ? {
+              source: 'bundled',
+              path: application.getPath('cherry.bin', getBinaryName(name)),
+              ...(bundled[name] ? { version: bundled[name] } : {})
+            }
+          : system[name]
+            ? { source: 'system', path: system[name] }
+            : { source: 'none' }
       const operation = operations[name]
       // External availability satisfies only untargeted failures; targeted
       // failures must remain visible so Retry repeats the requested version.
@@ -940,7 +922,6 @@ export class BinaryManager extends BaseService {
       const tool = definitions.get(name)?.tool
       return (
         tool !== undefined &&
-        !agentCommands.has(name) &&
         !(name in bundled) &&
         !shimNames.has(toShimStem(name)) &&
         installedFor(tool)?.some((entry) => entry.active) === true
@@ -1357,8 +1338,6 @@ export class BinaryManager extends BaseService {
       const canonical = await this.resolveManagedBinaryPath(name)
       return canonical ? { path: shim, canonical } : null
     }
-    // Agents launch a specific command. Only generic tools may be represented by a sibling binary.
-    if (agentCommands.has(name)) return null
     const shims = new Map<string, string>()
     try {
       for (const entry of await fsp.readdir(shimsDir)) shims.set(toShimStem(entry), path.join(shimsDir, entry))

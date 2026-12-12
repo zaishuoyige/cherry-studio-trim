@@ -170,9 +170,7 @@ const getNativeModuleFilters = (platform, arch) => {
       ? [
           `!**/node_modules/@microsoft/mxc-sdk/bin/!(${arch})/**`,
           '!**/node_modules/@microsoft/mxc-sdk/bin/*/{libmxc_ffi.so,libmxc_ffi.dylib,lxc-exec,mxc-exec-mac,unix-test-proxy}',
-          `!**/node_modules/node-pty/prebuilds/!(${platform}-${arch})/**`,
-          '!**/node_modules/@earendil-works/pi-tui/native/{darwin,linux}/**',
-          `!**/node_modules/@earendil-works/pi-tui/native/win32/prebuilds/!(${platform}-${arch})/**`
+          `!**/node_modules/node-pty/prebuilds/!(${platform}-${arch})/**`
         ]
       : []
   return [

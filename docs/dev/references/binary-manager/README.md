@@ -18,28 +18,19 @@ sources:
 
 ## Scope
 
-Agent Services installation is a domain-owned exception: `LocalAgentInstallService`
-installs Code CLI presets into the user system using their supported recipes.
-Do not route those installs through `installByName()` or create a shadow mise copy.
-BinaryManager snapshots still discover their runnable `availability`; managed-only
-inventory is not proof of system installation. MCP CLI listing and post-install
-checks combine that inventory with live Code CLI availability.
-
 BinaryManager is for a single CLI executable that mise can install (`npm:`, `pipx:`, `github:`, mise registry, and so on). It is not for multi-file server packages, hardware detection, generated configuration, or data/model downloads. Those remain with their domain service.
 
-Managed mise examples in scope: `uv`, `bun`, `ripgrep`, `gh`, `claude-code`, and npm/pipx CLI tools. The bundled `mise` executable is internal infrastructure, not a user-facing managed tool.
-
-On Windows ARM64, the fixed `claude` recipe downloads the official `@anthropic-ai/claude-code-win32-arm64` npm archive. npm metadata supplies the version and SHA-512 digest; mise's HTTP backend verifies and extracts the native executable without an npm launcher or Node runtime. Installation and version checks honor the npm registry setting. The official registry and npmmirror fall back to each other; a custom registry remains exclusive. The recipe identity stays `claude`, so existing managed installations retain their launch, update, and removal paths. Agent SDK binaries remain independently managed.
+Environment Dependencies provides three built-in tools. MCP uses uv for Python packages and Bun for JavaScript packages. ripgrep supports the filesystem MCP server and the app's file search. The bundled `mise` executable manages installations. Use Add tool for additional CLIs supported by mise.
 
 ## Tool definitions and runtime facts
 
-Cherry manages two disjoint sets of tools. **Fixed tools** — every Dependencies preset (`PRESETS_BINARY_TOOLS`) and every Code CLI executable — are code-owned: their canonical mise recipe lives in the in-code `FIXED_CATALOG`, and they write **zero** Preference. **Custom tools** are user-added: each is a `CustomToolDefinition` (`{ name, tool, requestedVersion? }`) persisted in the `feature.binary.tools` custom registry. A persisted definition means the user added that tool; it does **not** prove that an executable exists right now.
+Cherry manages two disjoint sets of tools. **Fixed tools** — the Dependencies presets in `PRESETS_BINARY_TOOLS` — are code-owned: their canonical mise recipe lives in the in-code `FIXED_CATALOG`, and they write **zero** Preference. **Custom tools** are user-added: each is a `CustomToolDefinition` (`{ name, tool, requestedVersion? }`) persisted in the `feature.binary.tools` custom registry. A persisted definition means the user added that tool; it does **not** prove that an executable exists right now.
 
 Only the main process writes `feature.binary.tools`, through `BinaryManager.addCustomTool()` (persist-first Custom Add) and `BinaryManager.removeTool()`. `installByName()` never writes Preference — it resolves the fixed/custom recipe in main and applies it. The renderer sends commands and renders snapshots; it never writes definitions directly. There is no `state.json` or startup reconcile, so a restored custom registry does not automatically mutate the filesystem. A missing executable remains recoverable through the normal install path, while a custom definition remains removable. After `onAllReady` a lifecycle-owned, one-time `normalizeCustomDefinitions()` pass rewrites the registry to the canonical shape (dropping fixed-name entries, malformed entries, fixed-spec aliases, and duplicates, and mapping a legacy string `version` to `requestedVersion`) — schema hygiene only: it never installs, reconciles, or touches the filesystem. The hook schedules this work, and service stop cancels it before start or joins it once in flight. If a user mutation already holds the global mutex, hygiene yields to that operation and retries on the next launch rather than delaying shutdown behind an install.
 
 mise is an availability backend, not a definition store. An executable visible to mise can have no custom definition; conversely, a defined custom tool can be unavailable after external deletion. Custom Add writes the definition first: if that write fails, no backend work starts; if backend application fails afterward, the definition remains and the snapshot carries a retryable failed operation.
 
-Bundled copies are a separate availability source. The app extracts its shipped binaries to `cherry.bin`. For general tools the runtime lookup order is mise shim, bundled binary, then the user's login-shell PATH. Local Agent commands, aliases and native terminal commands prefer the system installation. A managed Agent must expose the requested command itself.
+Bundled copies are a separate availability source. The app extracts its shipped binaries to `cherry.bin`. The runtime lookup order is mise shim, bundled binary, then the user's login-shell PATH.
 
 On POSIX, system discovery first uses a non-interactive login shell. A missing tool triggers one shared interactive login-shell capture, bounded by a 15-second timeout, to load runtime managers configured in files such as `.zshrc`. Only new PATH directories are appended without replacing existing lookup precedence; other interactive variables are not imported into the shared environment. Discovery and execution share the supplemented PATH, and only missing tools are rechecked. Explicit shell-environment refresh invalidates both captures. Interactive startup failures preserve verified results and runnable managed/bundled alternatives. If any missing tool has no verified alternative, the snapshot query rejects rather than reporting it as absent; the original environment remains usable for queries that need no fallback.
 
@@ -85,8 +76,8 @@ Main's internal Cache key `feature.binary.installed_sizes` holds per-name source
 | Fixed | `applied` | Update, Uninstall; the fixed card remains after Uninstall |
 | Fixed | `broken` | Retry, Uninstall |
 | Fixed | `absent` + `none` | Install |
-| Fixed | `absent` + bundled/system | Read-only except Retry for a failed install; Code CLI may Launch |
-| Fixed | `conflict` | No backend mutation; Code CLI may Launch the verified executable |
+| Fixed | `absent` + bundled/system | Read-only except Retry for a failed install |
+| Fixed | `conflict` | No backend mutation |
 | Fixed | `unknown` | Retry/probe only; never Uninstall |
 | Custom | `applied` | Update, Remove |
 | Custom | `broken` | Retry, Remove |
@@ -175,8 +166,6 @@ Settings → Dependencies → Advanced install settings persists the GitHub mirr
 ## Adding a tool
 
 For a built-in Dependency settings preset, add an entry to `PRESETS_BINARY_TOOLS` in `src/shared/data/presets/binaryTools.ts`. Use the executable name for `name` and the canonical mise specification for `tool`; add the associated user-visible description through the normal i18n workflow.
-
-For a Code CLI, add its executable/specification to the Code CLI preset source. `getToolSnapshots()` already includes those candidates, so no BinaryManager adapter is needed.
 
 Fixed npm presets that require lifecycle scripts must list the exact packages in `npmAllowBuilds`. BinaryManager passes that list to mise's per-tool `allow_builds` option; packages not listed keep mise's default script blocking, and broad allow-all execution is not exposed.
 

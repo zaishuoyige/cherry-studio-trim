@@ -259,11 +259,11 @@ describe('EnvironmentDependencies', () => {
   // the very next availability check, at the cost of a second full download.
 
   it('keeps a system preset display-only, never shadowing it with a managed copy', async () => {
-    setSnapshots({ fd: { name: 'fd', availability: { source: 'system', path: '/usr/local/bin/fd' } } })
+    setSnapshots({ rg: { name: 'rg', availability: { source: 'system', path: '/usr/local/bin/rg' } } })
     render(<EnvironmentDependencies />)
-    const card = (await screen.findByText('fd')).closest('[role="listitem"]') as HTMLElement
+    const card = (await screen.findByText('ripgrep')).closest('[role="listitem"]') as HTMLElement
     expect(card).toHaveTextContent('settings.dependencies.source.system')
-    expect(card.querySelector('[title="/usr/local/bin/fd"]')).toBeInTheDocument()
+    expect(card.querySelector('[title="/usr/local/bin/rg"]')).toBeInTheDocument()
     // Cherry uses the system binary in place — no install action, no remove.
     expect(within(card).queryByText('settings.mcp.install')).not.toBeInTheDocument()
     expect(within(card).queryByLabelText('settings.dependencies.remove')).not.toBeInTheDocument()
@@ -272,51 +272,51 @@ describe('EnvironmentDependencies', () => {
 
   it('offers a probe retry for an unknown fixed application without granting uninstall authority', async () => {
     setSnapshots({
-      fd: {
-        name: 'fd',
+      rg: {
+        name: 'rg',
         application: { status: 'unknown', reason: 'query_failed' },
-        availability: { source: 'system', path: '/usr/local/bin/fd' }
+        availability: { source: 'system', path: '/usr/local/bin/rg' }
       }
     })
     render(<EnvironmentDependencies />)
-    const card = (await screen.findByText('fd')).closest('[role="listitem"]') as HTMLElement
+    const card = (await screen.findByText('ripgrep')).closest('[role="listitem"]') as HTMLElement
 
     expect(within(card).queryByLabelText('settings.dependencies.remove')).not.toBeInTheDocument()
     fireEvent.click(within(card).getByText('common.retry'))
-    await waitFor(() => expect(ipcMocks.installTool).toHaveBeenCalledWith({ name: 'fd' }))
+    await waitFor(() => expect(ipcMocks.installTool).toHaveBeenCalledWith({ name: 'rg' }))
   })
 
   it('keeps an unknown Retry failure visible on the card', async () => {
     const unknown: BinaryToolSnapshot = {
-      name: 'fd',
+      name: 'rg',
       application: { status: 'unknown', reason: 'query_failed' },
-      availability: { source: 'system', path: '/usr/local/bin/fd' }
+      availability: { source: 'system', path: '/usr/local/bin/rg' }
     }
-    setSnapshots({ fd: unknown })
+    setSnapshots({ rg: unknown })
     ipcMocks.installTool.mockImplementationOnce(async () => {
       setSnapshots({
-        fd: {
+        rg: {
           ...unknown,
-          operation: { status: 'failed', action: 'install', error: 'Cannot determine fd state: query_failed' }
+          operation: { status: 'failed', action: 'install', error: 'Cannot determine rg state: query_failed' }
         }
       })
-      throw new Error('Cannot determine fd state: query_failed')
+      throw new Error('Cannot determine rg state: query_failed')
     })
     render(<EnvironmentDependencies />)
-    const card = (await screen.findByText('fd')).closest('[role="listitem"]') as HTMLElement
+    const card = (await screen.findByText('ripgrep')).closest('[role="listitem"]') as HTMLElement
 
     fireEvent.click(within(card).getByText('common.retry'))
 
     expect(await within(card).findByText('settings.dependencies.viewErrorDetails')).toBeInTheDocument()
-    expect(within(card).getByText('Cannot determine fd state: query_failed')).toBeInTheDocument()
+    expect(within(card).getByText('Cannot determine rg state: query_failed')).toBeInTheDocument()
   })
 
   it('keeps a mise preset with no application fact display-only without an install retry', async () => {
     setSnapshots({
-      gh: { name: 'gh', availability: { source: 'mise', path: '/mise/gh', version: '2.0.0' } }
+      bun: { name: 'bun', availability: { source: 'mise', path: '/mise/bun', version: '2.0.0' } }
     })
     render(<EnvironmentDependencies />)
-    const card = (await screen.findByText('GitHub CLI')).closest('[role="listitem"]') as HTMLElement
+    const card = (await screen.findByText('Bun')).closest('[role="listitem"]') as HTMLElement
     // A mise-runnable tool with no exact-application fact is read-only — no install retry, no remove.
     expect(within(card).queryByText('settings.mcp.install')).not.toBeInTheDocument()
     expect(within(card).queryByLabelText('settings.dependencies.remove')).not.toBeInTheDocument()
@@ -330,9 +330,9 @@ describe('EnvironmentDependencies', () => {
   })
 
   it('shows an uninstall control for an applied fixed tool', async () => {
-    setSnapshots({ gh: miseSnapshot('gh', 'gh', '2.0.0', true) })
+    setSnapshots({ bun: miseSnapshot('bun', 'bun', '2.0.0', true) })
     render(<EnvironmentDependencies />)
-    const card = (await screen.findByText('GitHub CLI')).closest('[role="listitem"]') as HTMLElement
+    const card = (await screen.findByText('Bun')).closest('[role="listitem"]') as HTMLElement
     expect(within(card).getByLabelText('settings.dependencies.uninstall')).toBeInTheDocument()
     expect(within(card).queryByLabelText('settings.dependencies.remove')).not.toBeInTheDocument()
   })
@@ -487,21 +487,17 @@ describe('EnvironmentDependencies', () => {
     expect(ipcMocks.installTool).toHaveBeenCalledWith({ name: 'mytool' })
   })
 
-  it('excludes Code CLI snapshots from the dependency grid', async () => {
-    setSnapshots({
-      claude: miseSnapshot('claude', 'claude'),
-      pi: miseSnapshot('pi', 'npm:@earendil-works/pi-coding-agent'),
-      'some-agent': miseSnapshot('some-agent', 'npm:some-agent')
-    })
+  it('shows the three runtime tools when the user has added no custom tools', async () => {
     render(<EnvironmentDependencies />)
-    expect(await screen.findByText('some-agent')).toBeInTheDocument()
-    expect(screen.queryByText('claude')).not.toBeInTheDocument()
-    expect(screen.queryByText('pi')).not.toBeInTheDocument()
+    expect(await screen.findByText('uv')).toBeInTheDocument()
+    expect(screen.getByText('Bun')).toBeInTheDocument()
+    expect(screen.getByText('ripgrep')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
   })
 
   it('uses latest versions for exactly applied tools regardless of a custom definition', async () => {
-    setSnapshots({ uv: miseSnapshot('uv', 'uv', '1.0.0'), fd: miseSnapshot('fd', 'fd', '1.0.0', false) })
-    ipcMocks.latestVersions.mockResolvedValue({ uv: '2.0.0', fd: '2.0.0' })
+    setSnapshots({ uv: miseSnapshot('uv', 'uv', '1.0.0'), rg: miseSnapshot('rg', 'rg', '1.0.0', false) })
+    ipcMocks.latestVersions.mockResolvedValue({ uv: '2.0.0', rg: '2.0.0' })
     render(<EnvironmentDependencies />)
     await waitFor(() => expect(screen.getAllByText('v2.0.0')).toHaveLength(2))
   })
@@ -534,7 +530,7 @@ describe('EnvironmentDependencies', () => {
   it('uses the snapshot route instead of legacy inventory or resolution routes', async () => {
     render(<EnvironmentDependencies />)
     await waitFor(() => expect(ipcMocks.snapshots).toHaveBeenCalled())
-    expect(ipcMocks.snapshots).toHaveBeenCalledWith(expect.arrayContaining(['uv', 'bun', 'fd']))
+    expect(ipcMocks.snapshots).toHaveBeenCalledWith(expect.arrayContaining(['uv', 'bun', 'rg']))
   })
 
   it('updates an applied tool with a one-shot target', async () => {
@@ -852,15 +848,15 @@ describe('EnvironmentDependencies', () => {
     expect(ipcMocks.addCustomTool).not.toHaveBeenCalled()
   })
 
-  it('rejects a reserved Code CLI name even when no CLI snapshot is displayed', async () => {
-    ipcMocks.searchRegistry.mockResolvedValue([{ name: 'claude', tool: 'npm:other-claude' }])
+  it('rejects a built-in runtime name even when no installed snapshot is available', async () => {
+    ipcMocks.searchRegistry.mockResolvedValue([{ name: 'uv', tool: 'npm:other-uv' }])
     render(<EnvironmentDependencies />)
 
     fireEvent.click(screen.getByText('settings.dependencies.addTool'))
     fireEvent.change(screen.getByPlaceholderText('settings.dependencies.searchRegistry'), {
-      target: { value: 'claude' }
+      target: { value: 'uv' }
     })
-    fireEvent.click(await screen.findByRole('button', { name: /npm:other-claude/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /npm:other-uv/ }))
     fireEvent.click(screen.getByText('common.add'))
 
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith('settings.dependencies.duplicateName'))
@@ -1043,25 +1039,25 @@ describe('EnvironmentDependencies', () => {
   })
 
   it('shows a removal error with no definition fallback when a fixed tool cleanup is blocked', async () => {
-    setSnapshots({ gh: miseSnapshot('gh', 'gh', '2.0.0') })
+    setSnapshots({ bun: miseSnapshot('bun', 'bun', '2.0.0') })
     ipcMocks.removeTool.mockResolvedValueOnce({
       status: 'cleanup_blocked',
       reason: 'conflict',
-      message: 'gh resolves to a conflicting installation and cannot be safely removed'
+      message: 'bun resolves to a conflicting installation and cannot be safely removed'
     })
     render(<EnvironmentDependencies />)
-    const card = (await screen.findByText('GitHub CLI')).closest('[role="listitem"]') as HTMLElement
+    const card = (await screen.findByText('Bun')).closest('[role="listitem"]') as HTMLElement
 
     fireEvent.click(within(card).getByLabelText('settings.dependencies.uninstall'))
     fireEvent.click(screen.getByTestId('confirm-dialog-confirm'))
 
     const errorDialog = await screen.findByRole('dialog')
-    expect(errorDialog).toHaveTextContent('gh resolves to a conflicting installation and cannot be safely removed')
+    expect(errorDialog).toHaveTextContent('bun resolves to a conflicting installation and cannot be safely removed')
     expect(errorDialog).toHaveTextContent('settings.dependencies.removeError')
     expect(errorDialog).toHaveTextContent('settings.dependencies.removeErrorHint')
     // A fixed tool has no definition to drop — only the error, never a fallback.
     expect(ipcMocks.removeTool).toHaveBeenCalledTimes(1)
-    expect(ipcMocks.removeTool).not.toHaveBeenCalledWith({ name: 'gh', definitionOnly: true })
+    expect(ipcMocks.removeTool).not.toHaveBeenCalledWith({ name: 'bun', definitionOnly: true })
   })
 
   describe('installed sizes', () => {
@@ -1084,7 +1080,6 @@ describe('EnvironmentDependencies', () => {
       setSnapshots({
         uv: miseSnapshot('uv', 'uv', '1.0.0', false),
         custom: miseSnapshot('custom', 'github:example/custom'),
-        codex: miseSnapshot('codex', 'npm:codex'),
         node: miseSnapshot('node', 'core:node', '22.0.0', false)
       })
       render(<EnvironmentDependencies />)
@@ -1094,7 +1089,6 @@ describe('EnvironmentDependencies', () => {
       expect(screen.getAllByTitle('settings.dependencies.update')).toHaveLength(2)
       expect(screen.queryByText(sizeText)).not.toBeInTheDocument()
       expect(ipcMocks.installedSizes.mock.calls[0][0]).toContain('custom')
-      expect(ipcMocks.installedSizes.mock.calls[0][0]).not.toContain('codex')
       expect(ipcMocks.installedSizes.mock.calls[0][0]).not.toContain('node')
       await act(async () => sizes.resolve({ uv: 1_048_576, custom: 2_097_152 }))
       expect(screen.getByText('1.0 MB')).toBeInTheDocument()

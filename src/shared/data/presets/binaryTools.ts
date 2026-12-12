@@ -81,39 +81,9 @@ export const PRESETS_BINARY_TOOLS: BinaryToolPreset[] = [
     homepage: 'https://bun.sh'
   },
   {
-    name: 'fd',
-    displayName: 'fd',
-    tool: 'fd',
-    repoUrl: 'https://github.com/sharkdp/fd'
-  },
-  {
     name: 'rg',
     displayName: 'ripgrep',
     tool: 'rg',
     repoUrl: 'https://github.com/BurntSushi/ripgrep'
-  },
-  {
-    name: 'rtk',
-    displayName: 'RTK',
-    tool: 'rtk',
-    repoUrl: 'https://github.com/rtk-ai/rtk',
-    homepage: 'https://www.rtk-ai.app/'
-  },
-  {
-    name: 'gh',
-    displayName: 'GitHub CLI',
-    tool: 'gh',
-    icon: 'simple-icons:github',
-    repoUrl: 'https://github.com/cli/cli',
-    homepage: 'https://cli.github.com'
-  },
-  {
-    name: 'ntn',
-    displayName: 'Notion CLI',
-    tool: 'npm:ntn',
-    icon: 'simple-icons:notion',
-    repoUrl: 'https://github.com/makenotion/cli',
-    homepage: 'https://ntn.dev'
   }
-  // Managed Code CLIs are listed in codeCliTools.ts instead of here.
 ]

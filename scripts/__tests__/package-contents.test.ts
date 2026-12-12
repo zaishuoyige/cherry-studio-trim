@@ -23,50 +23,6 @@ function includesFile(filename: string, patterns = config.files): boolean {
 
 describe('packaged dependency contents', () => {
   it.each(['node_modules', 'node_modules/consumer/node_modules'])(
-    'excludes on-demand Claude binaries under %s while preserving the SDK',
-    (modules) => {
-      for (const target of [
-        'darwin-arm64',
-        'darwin-x64',
-        'linux-arm64',
-        'linux-x64',
-        'linux-arm64-musl',
-        'linux-x64-musl',
-        'win32-arm64',
-        'win32-x64'
-      ]) {
-        const root = `${modules}/@anthropic-ai/claude-agent-sdk-${target}`
-        for (const file of ['package.json', target.startsWith('win32') ? 'claude.exe' : 'claude']) {
-          expect(includesFile(`${root}/${file}`), `${root}/${file}`).toBe(false)
-        }
-      }
-      for (const file of ['package.json', 'sdk.mjs']) {
-        const sdkFile = `${modules}/@anthropic-ai/claude-agent-sdk/${file}`
-        expect(includesFile(sdkFile), sdkFile).toBe(true)
-      }
-    }
-  )
-
-  it.each([
-    ['darwin', 'arm64'],
-    ['darwin', 'x64'],
-    ['linux', 'arm64'],
-    ['linux', 'x64'],
-    ['win32', 'arm64'],
-    ['win32', 'x64']
-  ])('keeps only %s %s native payloads, including nested dependencies', (platform, arch) => {
-    const patterns = [...config.files, ...getNativeModuleFilters(platform, arch)]
-    for (const modules of ['node_modules', 'node_modules/consumer/node_modules']) {
-      for (const targetPlatform of ['darwin', 'linux', 'win32']) {
-        for (const targetArch of ['arm64', 'x64']) {
-          const file = `${modules}/selection-hook/prebuilds/${targetPlatform}-${targetArch}/selection.node`
-          expect(includesFile(file, patterns), file).toBe(targetPlatform === platform && targetArch === arch)
-        }
-      }
-    }
-  })
-
-  it.each(['node_modules', 'node_modules/consumer/node_modules'])(
     'excludes SQLite build inputs and cached binaries under %s while preserving its runtime',
     (modules) => {
       const root = `${modules}/better-sqlite3`
@@ -110,14 +66,12 @@ describe('packaged dependency contents', () => {
     const modules = 'node_modules/consumer/node_modules'
     const sandbox = `${modules}/@microsoft/mxc-sdk/bin`
     const pty = `${modules}/node-pty/prebuilds`
-    const tui = `${modules}/@earendil-works/pi-tui/native`
 
     for (const file of [
       `${sandbox}/${arch}/mxc_ffi.dll`,
       `${sandbox}/${arch}/wxc-exec.exe`,
       `${sandbox}/${arch}/mxc-wslc-gateway.tar`,
-      `${pty}/win32-${arch}/pty.node`,
-      `${tui}/win32/prebuilds/win32-${arch}/win32-platform.node`
+      `${pty}/win32-${arch}/pty.node`
     ]) {
       expect(includesFile(file, patterns), file).toBe(true)
     }
@@ -126,47 +80,13 @@ describe('packaged dependency contents', () => {
       `${sandbox}/${arch}/lxc-exec`,
       `${sandbox}/${otherArch}/mxc_ffi.dll`,
       `${pty}/darwin-${arch}/pty.node`,
-      `${pty}/win32-${otherArch}/pty.node`,
-      `${tui}/linux/prebuilds/linux-${arch}/linux-platform-x11.node`,
-      `${tui}/win32/prebuilds/win32-${otherArch}/win32-platform.node`
+      `${pty}/win32-${otherArch}/pty.node`
     ]) {
       expect(includesFile(file, patterns), file).toBe(false)
     }
   })
 
-  it('excludes the inline Tesseract WASM copy while preserving the Node core and external WASM', () => {
-    for (const modules of ['node_modules', 'node_modules/consumer/node_modules']) {
-      const root = `${modules}/tesseract.js-core/tesseract-core-simd-lstm`
-      expect(includesFile(`${root}.wasm.js`)).toBe(false)
-      expect(includesFile(`${root}.js`)).toBe(true)
-      expect(includesFile(`${root}.wasm`)).toBe(true)
-    }
-  })
-
-  it('excludes dependency documentation images without removing runtime assets or source JS', () => {
-    for (const file of [
-      'node_modules/selection-hook/docs/images/selection-hook.gif',
-      'node_modules/@earendil-works/pi-coding-agent/docs/images/exy.png'
-    ]) {
-      expect(includesFile(file), file).toBe(false)
-    }
-    for (const file of ['resources/builtin-agents/icon.png']) {
-      expect(includesFile(file), file).toBe(true)
-    }
-  })
-
-  it('keeps the files each trimmed package loads at runtime', () => {
-    for (const file of [
-      'node_modules/mammoth/lib/index.js',
-      'node_modules/selection-hook/index.js',
-      'node_modules/@earendil-works/pi-coding-agent/dist/index.js',
-      'node_modules/onnxruntime-node/dist/index.js',
-      'node_modules/sherpa-onnx-node/sherpa-onnx.js',
-      // tesseract.js defaults to the LSTM_ONLY OEM and picks the SIMD build wherever wasm SIMD exists.
-      'node_modules/tesseract.js-core/tesseract-core-simd-lstm.js',
-      'node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm'
-    ]) {
-      expect(includesFile(file), file).toBe(true)
-    }
+  it('ships the Sherpa ONNX wrapper for on-demand voice inference', () => {
+    expect(includesFile('node_modules/sherpa-onnx-node/sherpa-onnx.js')).toBe(true)
   })
 })

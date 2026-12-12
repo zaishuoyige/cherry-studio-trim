@@ -185,7 +185,7 @@ describe('BinaryManager installed sizes', () => {
     const old = path.join(path.dirname(current), '0.1.0')
     await fsp.mkdir(old)
     await fsp.writeFile(path.join(old, 'large'), Buffer.alloc(100_000))
-    await install('fd', 'core:fd', '1.0.0', 1000)
+    await install('bun', 'core:bun', '1.0.0', 1000)
     const alias = path.join(path.dirname(current), 'latest')
     await fsp.symlink(current, alias, 'dir')
     installed['github:example/alias-tool'] = [
@@ -201,7 +201,7 @@ describe('BinaryManager installed sizes', () => {
   })
 
   it('M2 rejects missing, relative, escaped, shallow, ambiguous and foreign-runnable roots', async () => {
-    const current = await install('fd')
+    const current = await install('rg')
     const outside = path.join(root, 'outside')
     await fsp.mkdir(outside)
     const alias = path.join(path.dirname(current), 'escape')
@@ -209,7 +209,7 @@ describe('BinaryManager installed sizes', () => {
     const cases: Install[][] = [
       [{ active: true, version: '1' }],
       [{ active: true, install_path: 'relative/path' }],
-      [{ active: true, install_path: `${root}-sibling/installs/fd/1` }],
+      [{ active: true, install_path: `${root}-sibling/installs/rg/1` }],
       [{ active: true, install_path: path.join(root, 'installs') }],
       [{ active: true, install_path: alias }],
       [
@@ -218,26 +218,26 @@ describe('BinaryManager installed sizes', () => {
       ]
     ]
     for (const entries of cases) {
-      installed.fd = entries
-      expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: null })
+      installed.rg = entries
+      expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: null })
     }
-    installed.fd = [{ active: true, install_path: current }]
-    await fsp.writeFile(path.join(outside, 'fd'), '', { mode: 0o755 })
-    targets.set('fd', path.join(outside, 'fd'))
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: null })
+    installed.rg = [{ active: true, install_path: current }]
+    await fsp.writeFile(path.join(outside, 'rg'), '', { mode: 0o755 })
+    targets.set('rg', path.join(outside, 'rg'))
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: null })
   })
 
   it('M3 expires positive and negative entries without confusing miss, null and zero', async () => {
     let now = Date.now()
     vi.spyOn(Date, 'now').mockImplementation(() => now)
-    const current = await install('fd')
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: 15 })
+    const current = await install('rg')
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: 15 })
     await fsp.writeFile(path.join(current, 'new'), '1234')
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: 15 })
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: 15 })
     now += 300_000
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: 19 })
-    await install('fd', 'fd', '2.0.0', 21)
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: 21 })
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: 19 })
+    await install('rg', 'rg', '2.0.0', 21)
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: 21 })
     await bundled('uv', 0)
     expect(await manager.getToolInstalledSizes(['uv'])).toEqual({ uv: 0 })
     await bundled('uv', 7)
@@ -246,42 +246,42 @@ describe('BinaryManager installed sizes', () => {
     const opendir = fsp.opendir.bind(fsp)
     const fail = vi.spyOn(fsp, 'opendir').mockRejectedValueOnce(Object.assign(new Error('blocked'), { code: 'EACCES' }))
     now += 300_000
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: null })
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: null })
     fail.mockImplementation(opendir)
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: null })
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: null })
     now += 30_000
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: 21 })
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: 21 })
     expect(await manager.getToolInstalledSizes(['uv'])).toEqual({ uv: 7 })
   })
 
   it('M3 merges concurrent batches and preserves earlier entry expiry', async () => {
     let now = Date.now()
     vi.spyOn(Date, 'now').mockImplementation(() => now)
-    const fd = await install('fd')
+    const rg = await install('rg')
     await bundled('uv', 7)
-    const gate = gateDirectories(new Set([fd]))
-    const first = manager.getToolInstalledSizes(['fd'])
+    const gate = gateDirectories(new Set([rg]))
+    const first = manager.getToolInstalledSizes(['rg'])
     await gate.reached
     expect(await manager.getToolInstalledSizes(['uv'])).toEqual({ uv: 7 })
     now += 100
     gate.release()
-    expect(await first).toEqual({ fd: 15 })
+    expect(await first).toEqual({ rg: 15 })
     await bundled('uv', 11)
     expect(await manager.getToolInstalledSizes(['uv'])).toEqual({ uv: 7 })
     now += 299_900
     expect(await manager.getToolInstalledSizes(['uv'])).toEqual({ uv: 11 })
-    await fsp.writeFile(path.join(fd, 'new'), '1234')
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: 15 })
+    await fsp.writeFile(path.join(rg, 'new'), '1234')
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: 15 })
   })
 
   it('M4 invalidates through fixed install, target update, remove fallback, custom add and definition-only removal', async () => {
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: null })
-    await manager.installByName({ name: 'fd' })
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: 21 })
-    const current = installed.fd[0].install_path!
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: null })
+    await manager.installByName({ name: 'rg' })
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: 21 })
+    const current = installed.rg[0].install_path!
     await fsp.writeFile(path.join(current, 'new'), '1234')
-    await manager.installByName({ name: 'fd', targetVersion: '2.0.0' })
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: 25 })
+    await manager.installByName({ name: 'rg', targetVersion: '2.0.0' })
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: 25 })
     await install('uv')
     await bundled('uv', 7)
     expect(await manager.getToolInstalledSizes(['uv'])).toEqual({ uv: 15 })
@@ -298,8 +298,8 @@ describe('BinaryManager installed sizes', () => {
   })
 
   it('M4 invalidates partial backend failure even when either cache deletion throws', async () => {
-    await install('fd')
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: 15 })
+    await install('rg')
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: 15 })
     const cache = application.get('CacheService')
     vi.mocked(cache.delete).mockImplementationOnce(() => {
       throw new Error('cache unavailable')
@@ -308,44 +308,44 @@ describe('BinaryManager installed sizes', () => {
       throw new Error('shared unavailable')
     })
     failUse = true
-    await expect(manager.installByName({ name: 'fd', targetVersion: '1.0.0' })).rejects.toThrow(
+    await expect(manager.installByName({ name: 'rg', targetVersion: '1.0.0' })).rejects.toThrow(
       'partial backend failure'
     )
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: 21 })
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: 21 })
   })
 
   it('M5 returns immediately while busy and drops old scans without poisoning later reads', async () => {
-    const fd = await install('fd')
-    const gate = gateDirectories(new Set([fd]))
-    const old = manager.getToolInstalledSizes(['fd'])
+    const rg = await install('rg')
+    const gate = gateDirectories(new Set([rg]))
+    const old = manager.getToolInstalledSizes(['rg'])
     await gate.reached
-    const mutation = manager.installByName({ name: 'fd', targetVersion: '2.0.0' })
-    expect(await manager.getToolInstalledSizes(['fd', 'uv'])).toEqual({ fd: null, uv: null })
+    const mutation = manager.installByName({ name: 'rg', targetVersion: '2.0.0' })
+    expect(await manager.getToolInstalledSizes(['rg', 'uv'])).toEqual({ rg: null, uv: null })
     await mutation
     gate.release()
-    expect(await old).toEqual({ fd: null })
+    expect(await old).toEqual({ rg: null })
     expect(MockMainCacheServiceUtils.getCacheValue(CACHE_KEY)).toBeUndefined()
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: 21 })
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: 21 })
   })
 
   it('M5 invalidates the entire batch when an earlier sibling finished before mutation', async () => {
-    const fd = await install('fd')
+    const rg = await install('rg')
     await bundled('uv', 7)
-    const gate = gateDirectories(new Set([fd]))
-    const batch = manager.getToolInstalledSizes(['uv', 'fd'])
+    const gate = gateDirectories(new Set([rg]))
+    const batch = manager.getToolInstalledSizes(['uv', 'rg'])
     await gate.reached
     await vi.waitFor(() =>
       expect(MockMainCacheServiceUtils.getCacheValue<any>(CACHE_KEY)?.entries.uv.sizeBytes).toBe(7)
     )
-    await manager.installByName({ name: 'fd', targetVersion: '2.0.0' })
+    await manager.installByName({ name: 'rg', targetVersion: '2.0.0' })
     gate.release()
-    expect(await batch).toEqual({ uv: null, fd: null })
+    expect(await batch).toEqual({ uv: null, rg: null })
   })
 
   it('M6 caps scans across batches at two, dedupes flights and leaves snapshots and install unblocked', async () => {
-    const fd = await install('fd')
-    const gh = await install('gh')
-    const rtk = await install('rtk')
+    const rg = await install('rg')
+    const bun = await install('bun')
+    const uv = await install('uv')
     const release = deferred()
     const twoReached = deferred()
     const opendir = fsp.opendir.bind(fsp)
@@ -366,50 +366,50 @@ describe('BinaryManager installed sizes', () => {
       })
       return handle
     })
-    const first = manager.getToolInstalledSizes(['fd', 'gh'])
+    const first = manager.getToolInstalledSizes(['rg', 'bun'])
     await twoReached.promise
-    const duplicate = manager.getToolInstalledSizes(['fd'])
-    const queued = manager.getToolInstalledSizes(['rtk'])
+    const duplicate = manager.getToolInstalledSizes(['rg'])
+    const queued = manager.getToolInstalledSizes(['uv'])
     await vi.waitFor(() => expect((manager as any).installedSizeFlights.size).toBe(3))
-    expect((await manager.getToolSnapshots(['fd'])).fd.availability.source).toBe('mise')
-    await manager.installByName({ name: 'fd', targetVersion: '2.0.0' })
+    expect((await manager.getToolSnapshots(['rg'])).rg.availability.source).toBe('mise')
+    await manager.installByName({ name: 'rg', targetVersion: '2.0.0' })
     release.resolve()
-    expect(await first).toEqual({ fd: null, gh: null })
-    expect(await duplicate).toEqual({ fd: null })
-    expect(await queued).toEqual({ rtk: null })
+    expect(await first).toEqual({ rg: null, bun: null })
+    expect(await duplicate).toEqual({ rg: null })
+    expect(await queued).toEqual({ uv: null })
     expect(maximum).toBe(2)
-    expect(opened.filter((candidate) => candidate === fd)).toHaveLength(1)
-    expect(opened).toContain(gh)
-    expect(opened).not.toContain(rtk)
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: 21 })
+    expect(opened.filter((candidate) => candidate === rg)).toHaveLength(1)
+    expect(opened).toContain(bun)
+    expect(opened).not.toContain(uv)
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: 21 })
   })
 
   it('M6 shares one stable scan across overlapping requests for the same identity', async () => {
-    const fd = await install('fd')
-    const gate = gateDirectories(new Set([fd]))
+    const rg = await install('rg')
+    const gate = gateDirectories(new Set([rg]))
     const cache = application.get('CacheService')
-    const first = manager.getToolInstalledSizes(['fd'])
+    const first = manager.getToolInstalledSizes(['rg'])
     await gate.reached
-    const duplicate = manager.getToolInstalledSizes(['fd'])
+    const duplicate = manager.getToolInstalledSizes(['rg'])
     await vi.waitFor(() =>
       expect(vi.mocked(cache.get).mock.calls.filter(([key]) => key === CACHE_KEY).length).toBeGreaterThanOrEqual(2)
     )
     gate.release()
-    expect(await first).toEqual({ fd: 15 })
-    expect(await duplicate).toEqual({ fd: 15 })
-    expect(gate.opened.filter((candidate) => candidate === fd)).toHaveLength(1)
+    expect(await first).toEqual({ rg: 15 })
+    expect(await duplicate).toEqual({ rg: 15 })
+    expect(gate.opened.filter((candidate) => candidate === rg)).toHaveLength(1)
   })
 
   it('M6 permanently invalidates an old flight across stop and restart', async () => {
-    const fd = await install('fd')
-    const gate = gateDirectories(new Set([fd]))
-    const old = manager.getToolInstalledSizes(['fd'])
+    const rg = await install('rg')
+    const gate = gateDirectories(new Set([rg]))
+    const old = manager.getToolInstalledSizes(['rg'])
     await gate.reached
     await manager._doStop()
     await manager._doInit()
     ;(manager as any).miseBin = '/fixture/mise'
     gate.release()
-    expect(await old).toEqual({ fd: null })
-    expect(await manager.getToolInstalledSizes(['fd'])).toEqual({ fd: 15 })
+    expect(await old).toEqual({ rg: null })
+    expect(await manager.getToolInstalledSizes(['rg'])).toEqual({ rg: 15 })
   })
 })
