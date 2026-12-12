@@ -35,6 +35,7 @@ const bash =
   process.platform === 'win32'
     ? path.resolve(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim(), '../../../bin/bash.exe')
     : 'bash'
+const hasJq = spawnSync('jq', ['--version']).status === 0
 
 let roots: string[] = []
 let isolatedGitConfigDir: string | undefined
@@ -748,7 +749,7 @@ describe('incremental release draft', () => {
   const sha = 'a'.repeat(40)
   const release = { draft: true, tag_name: 'v2.2.2', target_commitish: sha, assets: [] }
 
-  it.each(['missing', 'draft', 'published'])('initializes only an unpublished %s release', (state) => {
+  it.skipIf(!hasJq).each(['missing', 'draft', 'published'])('initializes only an unpublished %s release', (state) => {
     const workflow = parse(
       fs.readFileSync(path.resolve(import.meta.dirname, '../../.github/workflows/release.yml'), 'utf8')
     )
@@ -1278,7 +1279,7 @@ describe('release publication state', () => {
 describe('release workflow gates', () => {
   const workflowRoot = path.resolve(import.meta.dirname, '../..', '.github/workflows')
 
-  it.skipIf(spawnSync('jq', ['--version']).status !== 0).each([
+  it.skipIf(!hasJq).each([
     ['release/v2.2.2', 0],
     ['main', 1]
   ])('checks the release branch even when %s has a successful run at the same SHA', (branch, status) => {

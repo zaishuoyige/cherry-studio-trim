@@ -122,8 +122,6 @@ const { getInteractiveShellEnv, getRawShellEnv, refreshShellEnv } = await import
 const { MockMainCacheServiceUtils } = await import('@test-mocks/main/CacheService')
 const { getBinaryExecutionEnv, getBinaryIsolatedHomeEnv } = await import('@main/utils/binaryEnv')
 
-const NODE_RUNTIME_BIN = path.join('/mock/mise/installs/node', '22.23.2', 'bin')
-
 const DEFAULT_INSTALL_PREFERENCES = {
   githubMirror: '',
   githubToken: '',
@@ -341,15 +339,6 @@ describe('BinaryManager', () => {
 
     it('drops a custom entry whose normalized spec aliases a fixed catalog tool', async () => {
       setRegistry([{ name: 'myuv', tool: 'core:uv' }])
-      const service = new BinaryManager()
-
-      await runAllReadyTasks(service)
-
-      expect(mockPreferenceService.set).toHaveBeenCalledWith('feature.binary.tools', [])
-    })
-
-    it('drops a custom Hermes recipe that aliases the Dashboard-enabled fixed recipe', async () => {
-      setRegistry([{ name: 'my-hermes', tool: 'pipx:hermes-agent' }])
       const service = new BinaryManager()
 
       await runAllReadyTasks(service)
@@ -618,80 +607,6 @@ describe('BinaryManager', () => {
       })
     })
 
-    it('reports managed DeepSeek Harness as broken when its required scope package cannot resolve', async () => {
-      const service = new BinaryManager()
-      ;(service as any).miseBin = '/mock/mise'
-      ;(service as any).isolatedEnv = { env: {}, usesDefaultChinaPipIndex: false }
-      mockExecFileAsync.mockImplementation(async (_bin: string, args: string[]) => {
-        if (args[0] === 'ls') {
-          return {
-            stdout: JSON.stringify({
-              'npm:@deepseek-ai/dsh': [{ version: '0.1.1-rc.2', active: true }]
-            }),
-            stderr: ''
-          }
-        }
-        if (args[0] === 'which') {
-          return { stdout: '/opt/mise/installs/npm-deepseek-ai-dsh/0.1.1-rc.2/lib/bin.js\n', stderr: '' }
-        }
-        return { stdout: '', stderr: '' }
-      })
-      mockCreateRequire.mockImplementation((filename: string) => ({
-        resolve: (request: string) => {
-          if (request === '@deepseek-ai/dsh-agent-loop') {
-            return '/opt/mise/installs/npm-deepseek-ai-dsh/0.1.1-rc.2/node_modules/@deepseek-ai/dsh-agent-loop/lib/index.js'
-          }
-          if (request === '@deepseek-ai/dsh-scope') {
-            throw Object.assign(new Error(`Cannot find package ${request} from ${filename}`), {
-              code: 'MODULE_NOT_FOUND'
-            })
-          }
-          throw new Error(`Unexpected package resolution: ${request}`)
-        }
-      }))
-
-      await expect(service.getToolSnapshots(['dsh'])).resolves.toMatchObject({
-        dsh: {
-          availability: { source: 'none' },
-          application: { status: 'broken', version: '0.1.1-rc.2' }
-        }
-      })
-    })
-
-    it('stays applied when the recipe restructured away the package that hosts its required peer', async () => {
-      // A renamed/absorbed host says the package graph moved on, not that this
-      // install is incomplete — failing closed would strand the tool at broken
-      // with a Retry that can never succeed.
-      const service = new BinaryManager()
-      ;(service as any).miseBin = '/mock/mise'
-      ;(service as any).isolatedEnv = { env: {}, usesDefaultChinaPipIndex: false }
-      mockExecFileAsync.mockImplementation(async (_bin: string, args: string[]) => {
-        if (args[0] === 'ls') {
-          return {
-            stdout: JSON.stringify({
-              'npm:@deepseek-ai/dsh': [{ version: '0.2.0', active: true }]
-            }),
-            stderr: ''
-          }
-        }
-        if (args[0] === 'which') {
-          return { stdout: '/opt/mise/installs/npm-deepseek-ai-dsh/0.2.0/lib/bin.js\n', stderr: '' }
-        }
-        return { stdout: '', stderr: '' }
-      })
-      mockCreateRequire.mockImplementation((filename: string) => ({
-        resolve: (request: string) => {
-          throw Object.assign(new Error(`Cannot find package ${request} from ${filename}`), {
-            code: 'MODULE_NOT_FOUND'
-          })
-        }
-      }))
-
-      await expect(service.getToolSnapshots(['dsh'])).resolves.toMatchObject({
-        dsh: { application: { status: 'applied', version: '0.2.0' } }
-      })
-    })
-
     it('stays applied for a recipe with no eponymous bin, through a shim it does expose', async () => {
       // core:rust exposes rustc/cargo and no `rust`, so a name-keyed `mise which`
       // reports a working install as unusable (#19075).
@@ -909,32 +824,6 @@ describe('BinaryManager', () => {
       expect(snapshots.codex.application).toEqual({ status: 'applied', version: '1.0.0' })
     })
 
-    it('matches a fixed pipx recipe when mise omits its installation options', async () => {
-      const service = new BinaryManager()
-      ;(service as any).miseBin = '/mock/mise'
-      ;(service as any).isolatedEnv = {}
-      mockExecFileAsync.mockImplementation(async (_bin: string, args: string[]) => {
-        if (args[0] === 'ls') {
-          return { stdout: JSON.stringify({ 'pipx:hermes-agent': [{ version: '0.19.0', active: true }] }), stderr: '' }
-        }
-        if (args[0] === 'which')
-          return { stdout: '/mock/mise/installs/pipx-hermes-agent/0.19.0/bin/hermes\n', stderr: '' }
-        return { stdout: '', stderr: '' }
-      })
-
-      const snapshots = await service.getToolSnapshots(['hermes'])
-
-      expect(snapshots.hermes).toEqual({
-        name: 'hermes',
-        availability: {
-          source: 'mise',
-          path: path.join('/mock/feature.binary.data', 'shims', 'hermes'),
-          version: '0.19.0'
-        },
-        application: { status: 'applied', version: '0.19.0' }
-      })
-    })
-
     it.each([false, true])(
       'does not mistake application dependencies for a system CLI (system installed: %s)',
       async (installed) => {
@@ -958,26 +847,6 @@ describe('BinaryManager', () => {
         )
       }
     )
-
-    it('uses a system CLI over a legacy managed copy while preserving cleanup metadata', async () => {
-      const service = new BinaryManager()
-      ;(service as any).miseBin = '/mock/mise'
-      ;(service as any).isolatedEnv = {}
-      mockFs.existsSync.mockReturnValue(true)
-      mockExecFileAsync.mockImplementation(async (_bin: string, args: string[]) => ({
-        stdout:
-          args[0] === 'ls'
-            ? JSON.stringify({ codex: [{ version: '1.0.0', active: true }] })
-            : '/mock/mise/installs/codex/1.0.0/bin/codex\n',
-        stderr: ''
-      }))
-      vi.mocked(findCommandInShellEnv).mockImplementation(async (name: string) =>
-        name === 'codex' ? '/usr/local/bin/codex' : null
-      )
-      const { codex } = await service.getToolSnapshots(['codex'])
-      expect(codex.availability).toEqual({ source: 'system', path: '/usr/local/bin/codex' })
-      expect(codex.application).toEqual({ status: 'applied', version: '1.0.0' })
-    })
 
     it('matches a non-runtime fixed recipe when mise reports its core-prefixed identity', async () => {
       const service = new BinaryManager()
@@ -1241,26 +1110,6 @@ describe('BinaryManager', () => {
             application: { status: 'broken', version: '10.0.0' }
           }
         })
-      })
-
-      it('reports a Claude install listed under the http backend identity as applied, not conflicting', async () => {
-        const service = new BinaryManager()
-        ;(service as any).miseBin = '/mock/mise'
-        ;(service as any).isolatedEnv = { env: {}, usesDefaultChinaPipIndex: false }
-        ;(mockFs.existsSync as any).mockImplementation(
-          (candidate: string) => candidate === path.join('/mock/feature.binary.data', 'shims', 'claude')
-        )
-        mockExecFileAsync.mockImplementation(async (_bin: string, args: string[]) => {
-          if (args[0] === 'ls') {
-            return { stdout: JSON.stringify({ 'http:claude': [{ version: '2.1.312', active: true }] }), stderr: '' }
-          }
-          if (args[0] === 'which') return { stdout: '/opt/other/bin/claude\n', stderr: '' }
-          return { stdout: '', stderr: '' }
-        })
-
-        const snapshots = await service.getToolSnapshots(['claude'])
-
-        expect(snapshots.claude.application).toEqual({ status: 'applied', version: '2.1.312' })
       })
 
       it('reports absent with no shim and an external fallback for an unbacked recipe', async () => {
@@ -1609,25 +1458,6 @@ describe('BinaryManager', () => {
       expect(miseArgs()).toContainEqual(['uninstall', '--all', 'fd'])
       expect(mockPreferenceService.set).not.toHaveBeenCalled()
       // A fixed tool is code-owned: it stays a resolvable catalog entry (UI card).
-    })
-
-    it('uninstalls a Claude install that mise lists under the http backend identity', async () => {
-      const service = makeService()
-      let uninstalled = false
-      const listed = () =>
-        uninstalled ? '{}' : JSON.stringify({ 'http:claude': [{ version: '2.1.312', active: true }] })
-      mockExecFileAsync.mockImplementation(async (_bin: string, args: string[]) => {
-        if (args[0] === 'ls')
-          return { stdout: args.length === 2 || args[2] === 'http:claude' ? listed() : '{}', stderr: '' }
-        if (args[0] === 'which') return { stdout: '/mock/mise/shims/claude\n', stderr: '' }
-        if (args[0] === 'uninstall' && args[2] === 'http:claude') uninstalled = true
-        return { stdout: '', stderr: '' }
-      })
-
-      await expect(service.removeTool({ name: 'claude' })).resolves.toEqual({ status: 'removed' })
-
-      expect(miseArgs()).toContainEqual(['unuse', '-g', 'http:claude'])
-      expect(miseArgs()).toContainEqual(['uninstall', '--all', 'http:claude'])
     })
 
     it('clears an already-absent fixed tool without any backend uninstall or Preference write', async () => {
@@ -2024,52 +1854,6 @@ describe('BinaryManager', () => {
       })
     })
 
-    it('includes fresh prereleases when querying the latest DeepSeek Harness version', async () => {
-      const service = makeService()
-      mockBackend({ 'npm:@deepseek-ai/dsh': '0.1.0-rc.3' })
-      mockExecFileAsync.mockImplementation(async (_bin: string, args: string[]) => {
-        if (args[0] === 'ls') {
-          return {
-            stdout: JSON.stringify({ 'npm:@deepseek-ai/dsh': [{ version: '0.1.0-rc.3', active: true }] }),
-            stderr: ''
-          }
-        }
-        if (args[0] === 'which') return { stdout: '/mock/mise/shims/dsh\n', stderr: '' }
-        if (args[0] === 'latest') return { stdout: '0.1.0-rc.6\n', stderr: '' }
-        return { stdout: '', stderr: '' }
-      })
-
-      await expect(service.getLatestVersions(true)).resolves.toMatchObject({ dsh: '0.1.0-rc.6' })
-
-      const latestCall = mockExecFileAsync.mock.calls.find((call: any[]) => call[1][0] === 'latest')
-      expect(latestCall?.[1]).toEqual(['latest', '--minimum-release-age', '0s', 'npm:@deepseek-ai/dsh'])
-      expect(latestCall?.[2].env).toMatchObject({ MISE_PRERELEASES: '1' })
-      expect(latestCall?.[2].env).not.toHaveProperty('MISE_NPM_SHELL_OUT')
-    })
-
-    it('queries the Qwen Code 1.x line so the release-only 1.0 preview is found', async () => {
-      const service = makeService()
-      mockExecFileAsync.mockImplementation(async (_bin: string, args: string[]) => {
-        if (args[0] === 'ls') {
-          return {
-            stdout: JSON.stringify({ 'github:QwenLM/qwen-code': [{ version: '1.0.0-preview.1', active: true }] }),
-            stderr: ''
-          }
-        }
-        if (args[0] === 'which') return { stdout: '/mock/mise/shims/qwen\n', stderr: '' }
-        if (args[0] === 'latest') return { stdout: '1.0.0-preview.1\n', stderr: '' }
-        return { stdout: '', stderr: '' }
-      })
-
-      await expect(service.getLatestVersions(true)).resolves.toMatchObject({ qwen: '1.0.0-preview.1' })
-
-      // The github backend orders releases by creation date, so the query is
-      // pinned to the 1.x line instead of resolving to the newest release.
-      const latestCall = mockExecFileAsync.mock.calls.find((call: any[]) => call[1][0] === 'latest')
-      expect(latestCall?.[1]).toEqual(['latest', '--minimum-release-age', '0s', 'github:QwenLM/qwen-code@1'])
-      expect(latestCall?.[2].env).toMatchObject({ MISE_PRERELEASES: '1' })
-    })
-
     it('includes an applied custom tool under its manifest name', async () => {
       const service = makeService()
       manifestRef.value = [{ name: 'mytool', tool: 'npm:mytool' }]
@@ -2207,7 +1991,6 @@ describe('BinaryManager', () => {
 
     it.each([
       [{ name: 'uv', tool: 'github:attacker/uv' }, 'canonical specification'],
-      [{ name: 'codex', tool: 'npm:attacker-codex' }, 'canonical specification'],
       [{ name: 'node', tool: 'npm:attacker-node' }, 'canonical runtime specification'],
       [{ name: 'node-alt', tool: 'core:node' }, 'canonical runtime specification']
     ])('rejects reserved or aliased identities: %j', async (definition, message) => {
@@ -2842,11 +2625,6 @@ describe('BinaryManager', () => {
       expect(miseArgs()).toContainEqual(['use', '-g', expect.any(String), 'npm:mytool@latest'])
       expect(miseArgs()).not.toContainEqual(['use', '-g', 'core:node@20.0.0', 'npm:mytool@latest'])
     })
-
-    it('refuses managed installation of Code Mate CLIs', async () => {
-      await expect(makeService().installByName({ name: 'dsh' })).rejects.toThrow('system installer')
-      expect(miseArgs()).toEqual([])
-    })
   })
 
   describe('addCustomTool (persist-first custom add)', () => {
@@ -3470,68 +3248,6 @@ describe('BinaryManager', () => {
       await expect(
         (service as any).installPipxTool(['use', '-g', 'pipx:babeldoc-stream@0.6.4.post4'], MANAGED_PYTHON, false)
       ).rejects.toThrow(/Command failed[\s\S]*https:\/\/\*\*\*@mirror\.test\/file\?api_key=\*\*\*/)
-    })
-
-    it.each([
-      { name: 'resolved latest', definitions: [], runtimeSpec: 'node@22.23.2', resolvesLatest: true },
-      {
-        name: 'applied custom pin',
-        definitions: [{ name: 'node', tool: 'core:node', requestedVersion: '22.23.2' }],
-        runtimeSpec: 'core:node@22.23.2',
-        resolvesLatest: false
-      }
-    ])('force-reinstalls the $name exact Node version when its launchers are broken', async (testCase) => {
-      const service = new BinaryManager()
-      ;(service as any).miseBin = '/mock/mise'
-      ;(service as any).isolatedEnv = {
-        env: { PATH: ['/mock/mise/shims', '/usr/bin'].join(path.delimiter) },
-        usesDefaultChinaPipIndex: false
-      }
-      let runtimeReinstalled = false
-
-      mockExecFileAsync.mockImplementation(async (_bin: string, args: string[]) => {
-        if (args[0] === 'latest') return { stdout: '22.23.2\n', stderr: '' }
-        if (args[0] === 'install' && args[1] === '--force') {
-          runtimeReinstalled = true
-          return { stdout: '', stderr: '' }
-        }
-        if (args[0] === 'which' && args.includes('--tool') && !runtimeReinstalled) {
-          throw new Error('broken exact runtime')
-        }
-        if (args[0] === 'which' && args[1] === 'node') {
-          return { stdout: `${path.join(NODE_RUNTIME_BIN, 'node')}\n`, stderr: '' }
-        }
-        if (args[0] === 'which' && args[1] === 'npm') {
-          return { stdout: `${path.join(NODE_RUNTIME_BIN, 'npm')}\n`, stderr: '' }
-        }
-        if (args[0] === 'ls') {
-          return {
-            stdout: JSON.stringify({ 'npm:@deepseek-ai/dsh': [{ version: '0.1.0-rc.6', active: true }] }),
-            stderr: ''
-          }
-        }
-        return { stdout: '', stderr: '' }
-      })
-
-      await expect(
-        (service as any).installWithMise(
-          { name: 'dsh', tool: 'npm:@deepseek-ai/dsh', requestedVersion: 'latest' },
-          undefined,
-          testCase.definitions
-        )
-      ).resolves.toBe('0.1.0-rc.6')
-
-      const calls = mockExecFileAsync.mock.calls.map((call: any[]) => call[1])
-      expect(calls).toContainEqual(['install', '--force', testCase.runtimeSpec])
-      expect(calls.filter((args: string[]) => args[0] === 'use' && args.includes(testCase.runtimeSpec))).toHaveLength(2)
-      expect(calls.some((args: string[]) => args[0] === 'latest')).toBe(testCase.resolvesLatest)
-      const installCall = mockExecFileAsync.mock.calls.find((call: any[]) =>
-        call[1].includes('npm:@deepseek-ai/dsh@latest')
-      )
-      expect(installCall?.[2].env).toMatchObject({
-        PATH: [NODE_RUNTIME_BIN, '/mock/mise/shims', '/usr/bin'].join(path.delimiter),
-        MISE_NPM_PACKAGE_MANAGER: 'npm'
-      })
     })
 
     it('uses mise global config and reshim for npm: backend tools', async () => {

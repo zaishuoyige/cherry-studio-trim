@@ -70,7 +70,7 @@ describe('BinaryManager installed sizes', () => {
     return installation
   }
   const bundled = async (name: string, size: number) => {
-    await fsp.writeFile(path.join(root, 'bundled', name), Buffer.alloc(size), { mode: 0o755 })
+    await fsp.writeFile(path.join(root, 'bundled', getBinaryName(name)), Buffer.alloc(size), { mode: 0o755 })
   }
   const gateDirectories = (blocked: Set<string>) => {
     const reached = deferred()
@@ -172,7 +172,7 @@ describe('BinaryManager installed sizes', () => {
     )
     expect(actual).toEqual({ uv: 7, syscli: null, absent: null, unknown: null, rust: null })
     expect(binaryRequestSchemas['binary.get_tool_installed_sizes'].output.safeParse(actual).success).toBe(true)
-    expect(lstat.mock.calls.map(([file]) => String(file))).toEqual([path.join(root, 'bundled', 'uv')])
+    expect(lstat.mock.calls.map(([file]) => String(file))).toEqual([path.join(root, 'bundled', getBinaryName('uv'))])
     expect(opendir).not.toHaveBeenCalled()
     expect(await manager.getToolInstalledSizes(['uvx'])).toEqual({ uvx: 13 })
     expect(await manager.getToolInstalledSizes([])).toEqual({})
