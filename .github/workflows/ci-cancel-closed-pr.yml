@@ -15,7 +15,7 @@ jobs:
       actions: write
       pull-requests: read
     steps:
-      - uses: actions/github-script@v8
+      - uses: actions/github-script@v9
         with:
           script: |
             const pull = { ...context.repo, pull_number: context.payload.pull_request.number };
