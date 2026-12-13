@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import { PersistedLangCodeSchema, TranslateLangCodeSchema } from '../../../preference/preferenceTypes'
-import { TranslateHistorySchema, TranslateLanguageSchema } from '../../../types/translate'
-import { CreateTranslateHistorySchema, CreateTranslateLanguageSchema, UpdateTranslateHistorySchema } from '../translate'
+import { TranslateLanguageSchema } from '../../../types/translate'
+import { CreateTranslateLanguageSchema } from '../translate'
 
 describe('PersistedLangCodeSchema', () => {
   it.each(['en-us', 'zh-cn', 'ja', 'ja-jp', 'zh-tw', 'fr-fr'])('accepts %s', (code) => {
@@ -33,62 +33,6 @@ describe('TranslateLangCodeSchema (permissive, UI/detection)', () => {
 })
 
 describe('Translate API DTOs reject the "unknown" sentinel at the persistence boundary', () => {
-  const baseHistory = { sourceText: 'Hello', targetText: '你好' }
-
-  it('CreateTranslateHistorySchema rejects unknown sourceLanguage', () => {
-    expect(
-      CreateTranslateHistorySchema.safeParse({
-        ...baseHistory,
-        sourceLanguage: 'unknown',
-        targetLanguage: 'zh-cn'
-      }).success
-    ).toBe(false)
-  })
-
-  it('CreateTranslateHistorySchema rejects unknown targetLanguage', () => {
-    expect(
-      CreateTranslateHistorySchema.safeParse({
-        ...baseHistory,
-        sourceLanguage: 'en-us',
-        targetLanguage: 'unknown'
-      }).success
-    ).toBe(false)
-  })
-
-  it('CreateTranslateHistorySchema accepts a pair of real codes', () => {
-    expect(
-      CreateTranslateHistorySchema.safeParse({
-        ...baseHistory,
-        sourceLanguage: 'en-us',
-        targetLanguage: 'zh-cn'
-      }).success
-    ).toBe(true)
-  })
-
-  it('UpdateTranslateHistorySchema rejects unknown sourceLanguage even when optional', () => {
-    expect(UpdateTranslateHistorySchema.safeParse({ sourceLanguage: 'unknown' }).success).toBe(false)
-  })
-
-  it('UpdateTranslateHistorySchema rejects unknown fields like id/createdAt (strict)', () => {
-    expect(UpdateTranslateHistorySchema.safeParse({ id: 'hist_1', star: true }).success).toBe(false)
-    expect(UpdateTranslateHistorySchema.safeParse({ createdAt: '2026-01-01', star: true }).success).toBe(false)
-  })
-
-  it('CreateTranslateHistorySchema rejects server-managed fields from picked entity schema', () => {
-    expect(
-      CreateTranslateHistorySchema.safeParse({
-        ...baseHistory,
-        sourceLanguage: 'en-us',
-        targetLanguage: 'zh-cn',
-        star: true
-      }).success
-    ).toBe(false)
-  })
-
-  it('UpdateTranslateHistorySchema accepts an empty patch', () => {
-    expect(UpdateTranslateHistorySchema.safeParse({}).success).toBe(true)
-  })
-
   it('CreateTranslateLanguageSchema rejects unknown langCode', () => {
     expect(
       CreateTranslateLanguageSchema.safeParse({ langCode: 'unknown', value: 'Unknown', emoji: '🏳️' }).success
@@ -114,22 +58,6 @@ describe('Translate API DTOs reject the "unknown" sentinel at the persistence bo
 })
 
 describe('Translate entity schemas are strict', () => {
-  it('TranslateHistorySchema rejects unknown fields', () => {
-    expect(
-      TranslateHistorySchema.safeParse({
-        id: '019b0830-2e52-7000-8000-000000000001',
-        sourceText: 'Hello',
-        targetText: '你好',
-        sourceLanguage: 'en-us',
-        targetLanguage: 'zh-cn',
-        star: false,
-        createdAt: '2026-01-01T00:00:00.000Z',
-        updatedAt: '2026-01-01T00:00:00.000Z',
-        extra: true
-      }).success
-    ).toBe(false)
-  })
-
   it('TranslateLanguageSchema rejects unknown fields', () => {
     expect(
       TranslateLanguageSchema.safeParse({

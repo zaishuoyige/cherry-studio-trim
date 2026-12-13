@@ -5,8 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { tagTable } from '@main/data/db/schemas/tagging'
 import { defaultHandlersFor, withSqliteErrors } from '@main/data/db/sqliteErrors'
 import { DataApiError, DataApiErrorFactory, ErrorCode } from '@shared/data/api/errors'
-import { hasReportingOwner } from '@shared/utils/errorReporting'
-import { getSentryLogContext } from '@shared/utils/sentry'
+import { hasReportingOwner, shouldReportFailure } from '@shared/utils/errorReporting'
 
 import { ApiServer } from '../ApiServer'
 
@@ -32,11 +31,9 @@ describe('DataApi failure reporting boundary', () => {
       const reconstructed = DataApiError.fromJSON(response.error!)
       expect(hasReportingOwner(reconstructed)).toBe(true)
       const entry = mockMainLoggerService.error.mock.calls.at(-1)![1]
-      const report = getSentryLogContext({ ...entry, level: 'error' })
-      if (translated) expect(report).toBeUndefined()
+      if (translated) expect(shouldReportFailure(entry.failure)).toBe(false)
       else {
-        expect(report?.tags['failure.reason']).toBe('sqlite_constraint_unique')
-        expect(report?.tags['failure.kind']).toBe('defect')
+        expect(entry.failure).toMatchObject({ reason: 'sqlite_constraint_unique', kind: 'defect' })
         expect(entry.errorMessage).not.toContain('private tag')
         expect(entry.stack).not.toMatch(/insert into|params:|private tag/)
       }
@@ -51,7 +48,7 @@ describe('DataApi failure reporting boundary', () => {
     const response = await server.handleRequest(request)
     expect(response.status).toBe(409)
     const entry = mockMainLoggerService.error.mock.calls.at(-1)![1]
-    expect(getSentryLogContext(entry)?.tags['failure.kind']).toBe('reliability')
+    expect(entry.failure.kind).toBe('reliability')
     expect(response.error?.reportingHandled).toBe(true)
   })
 
@@ -70,13 +67,13 @@ describe('DataApi failure reporting boundary', () => {
     expect(response.status).toBe(422)
     expect(response.error?.reportingHandled).toBe(true)
     const entry = mockMainLoggerService.error.mock.calls.at(-1)![1]
-    expect(getSentryLogContext(entry)).toBeUndefined()
+    expect(shouldReportFailure(entry.failure)).toBe(false)
   })
 
   it('reports missing handlers instead of treating them as a missing user resource', async () => {
     const response = await createServer(() => undefined).handleRequest({ ...request, path: '/missing' })
     expect(response.status).toBe(404)
     const entry = mockMainLoggerService.error.mock.calls.at(-1)![1]
-    expect(getSentryLogContext(entry)?.tags['failure.reason']).toBe('data_handler_missing')
+    expect(entry.failure.reason).toBe('data_handler_missing')
   })
 })

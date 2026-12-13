@@ -9,7 +9,6 @@ import { asSchema, generateText, jsonSchema, streamText, tool, wrapLanguageModel
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 
-import { createCherryIn } from '@cherrystudio/ai-sdk-provider'
 import { createAihubmix } from '@main/ai/provider/custom/aihubmix/aihubmixProvider'
 import { createNewApi } from '@main/ai/provider/custom/newapiProvider'
 import { createMcpInputSchema } from '@main/ai/tools/adapters/aiSdk/mcpSchema'
@@ -100,18 +99,6 @@ function captureRequest() {
 }
 
 const ANTHROPIC_PROVIDER_CASES = [
-  {
-    provider: 'cherryin',
-    modelId: 'anthropic/claude-haiku-5.5',
-    createModel: (fetch: typeof globalThis.fetch) =>
-      createCherryIn({
-        apiKey: 'test-key',
-        endpointType: 'anthropic',
-        anthropicBaseURL: 'http://127.0.0.1:1',
-        fetch
-      })('anthropic/claude-haiku-5.5'),
-    omitExamples: true
-  },
   {
     provider: 'aihubmix',
     modelId: 'claude-haiku-5-5',
@@ -1160,13 +1147,13 @@ describe('toolSchemaCompatibilityFeature', () => {
         ]
       })
     }
-    const modelId = 'google/gemini-4-argon'
+    const modelId = 'gemini-4-argon'
     const model = wrapLanguageModel({
-      model: createCherryIn({ apiKey: 'test-key', endpointType: 'gemini', fetch })(modelId),
+      model: createGoogleGenerativeAI({ apiKey: 'test-key', fetch })(modelId),
       middleware: await getMiddleware({
         endpointType: ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT,
-        runtimeProviderId: 'cherryin',
-        model: { ...GEMINI_MODEL, id: `cherryin::${modelId}`, providerId: 'cherryin', apiModelId: modelId }
+        runtimeProviderId: 'google',
+        model: { ...GEMINI_MODEL, id: `google::${modelId}`, providerId: 'google', apiModelId: modelId }
       })
     })
 

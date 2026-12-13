@@ -15,7 +15,7 @@
  * // Domain DTOs directly from schema files
  * import type { Topic, CreateTopicDto } from '@shared/data/api/schemas/topics'
  * import type { Message, CreateMessageDto } from '@shared/data/api/schemas/messages'
- * import type { TranslateHistory, CreateTranslateHistoryDto } from '@shared/data/api/schemas/translate'
+ * import type { CreateTranslateLanguageDto } from '@shared/data/api/schemas/translate'
  * ```
  */
 import type { AssertValidSchemas } from '../types'

@@ -113,17 +113,6 @@ export function buildPathRegistry() {
       'external-app.node'
     ),
 
-    'feature.selection.native_panel_file': path.join(
-      appRootResources,
-      'binaries',
-      `darwin-${process.arch}`,
-      'selection-panel.node'
-    ),
-
-    'feature.remote_access.identity_file': path.join(appUserDataRuntime, 'remote-identity.enc'),
-    // Plaintext fallback (0600) used only when no OS key store is available
-    'feature.remote_access.plain_identity_file': path.join(appUserDataRuntime, 'remote-identity.key'),
-
     // Provider registry data (models.json, providers.json, etc.)
     'feature.provider_registry.data': app.isPackaged
       ? path.join(appExtraResources, 'provider-registry')
@@ -137,13 +126,6 @@ export function buildPathRegistry() {
     'feature.webview.preload_file': path.join(app.getAppPath(), 'out/preload/webview.js'),
     'feature.mcp.app_preload_file': path.join(app.getAppPath(), 'out/preload/mcpAppGuest.js'),
 
-    // Local embedding model cache (transformers.js HF cache root, downloaded on first use)
-    'feature.embedding.models': path.join(appUserDataRuntime, 'models', 'qwen3-embedding'),
-
-    'feature.claude_code.binary': path.join(appUserDataToolchain, 'claude-agent-sdk'),
-
-    // use of local embedding or local OCR — see ai/localModel's shared artifacts.
-
     // sherpa-onnx native binding and its private onnxruntime, downloaded on demand.
     'feature.sherpa_onnx.binary': path.join(appUserDataToolchain, 'sherpa-onnx'),
 
@@ -153,9 +135,6 @@ export function buildPathRegistry() {
     'feature.mlx.binary': path.join(appUserDataToolchain, 'mlx-node'),
     'feature.tts.qwen3': path.join(appUserDataRuntime, 'models', 'qwen3-tts-0.6b-customvoice-8bit'),
     'feature.tts.kokoro': path.join(appUserDataRuntime, 'models', 'kokoro-multi-lang-v1.1'),
-
-    // BabelDOC runtime cache (layout model, fonts, CMap/tiktoken assets)
-    'feature.pdf_translation.babeldoc': path.join(appUserDataRuntime, 'models', 'babeldoc'),
 
     'feature.pdfjs.cmaps': app.isPackaged
       ? path.join(appExtraResources, 'pdfjs', 'cmaps')
@@ -199,20 +178,6 @@ export function buildPathRegistry() {
     'feature.binary.data.isolated.rustup': path.join(appUserDataToolchainMise, 'rustup'),
     'feature.binary.data.isolated.cargo': path.join(appUserDataToolchainMise, 'cargo'),
 
-    // DeepSeek Harness
-    'feature.deepseek_harness.workspace': path.join(appUserDataData, 'DeepSeekHarness', 'Workspace'),
-
-    // Code CLI session data. `root` is handed to the binary as `--gemini_dir`; the
-    // CLI itself resolves its settings under the fixed `antigravity-cli/` subdir.
-    'feature.cli.antigravity.root': path.join(appUserDataData, 'CodeCli', 'Antigravity'),
-    'feature.cli.antigravity.settings.file': path.join(
-      appUserDataData,
-      'CodeCli',
-      'Antigravity',
-      'antigravity-cli',
-      'settings.json'
-    ),
-
     // MCP
     'feature.mcp': path.join(CHERRY_HOME, 'mcp'),
     'feature.mcp.oauth': path.join(CHERRY_HOME, 'config', 'mcp', 'oauth'),
@@ -237,63 +202,18 @@ export function buildPathRegistry() {
     'feature.ovms': path.join(CHERRY_HOME, 'ovms'),
     'feature.ovms.ovms': path.join(CHERRY_HOME, 'ovms', 'ovms'),
     'feature.ovms.patch': path.join(CHERRY_HOME, 'ovms', 'patch'),
-    'feature.ovms.ovocr': path.join(CHERRY_HOME, 'ovms', 'ovocr'),
 
-    // Agents
-    'feature.agents.command_parser_assets': path.join(app.getAppPath(), 'out', 'main', 'assets', 'command-parsers'),
-    'feature.code_cli.skills.builtin': path.join(appRootResources, 'code-cli-skills'), // conditional Code Mate skill templates (read-only)
-    'feature.agents.skills.builtin': path.join(appRootResources, 'skills'), // bundled skill templates (read-only)
-    'feature.agents.skills': path.join(appUserDataData, 'Skills'), // installed skills storage
-    'feature.agents.skills.install.temp': path.join(appTemp, 'skill-install'),
-    'feature.agents.claude.root': path.join(appUserDataData, 'Agents', '.claude'), // v1 userData/.claude is copied here during v2 migration
-    'feature.agents.claude.skills': path.join(appUserDataData, 'Agents', '.claude', 'skills'), // symlinks → feature.agents.skills
-    // Claude Code's own session transcripts under Cherry's config dir. A registry key
-    // (not a joined path) so the orphan sweep can never be pointed at the user's ~/.claude.
-    'feature.agents.claude.projects': path.join(appUserDataData, 'Agents', '.claude', 'projects'),
-    'feature.agents.channels': path.join(appUserDataData, 'Channels'),
-    'feature.agents.launch_overlays': path.join(appUserDataData, 'Agents', 'LaunchOverlays'), // per-launch CLI homes; reconciled and removed by LocalAgentOverlayService
-    // NOTE(app-managed-dirs): pi dirs are new in this PR and freely relocatable —
-    // pi resume tokens persist the pi session id, never a filesystem path.
-    'feature.agents.pi.root': path.join(appUserDataData, 'Agents', '.pi'), // Cherry-owned pi coding-agent home; passed explicitly as agentDir
-    'feature.agents.pi.sessions': path.join(appUserDataData, 'Agents', '.pi', 'sessions'), // Passed explicitly as sessionDir
-    'feature.agents.outputs': path.join(appUserDataData, 'Agents', '.outputs'),
-    'feature.agents.durable.stores': path.join(appUserDataData, 'Agents', '.durable'),
-    'feature.agents.data': path.join(appUserDataData, 'Agents'), // per-agent identity + memory data
-    'feature.agents.forks': path.join(appUserDataData, 'Agents', '.forks'), // owned fork snapshots; retained for Pi lineage
-    'feature.agents.system_workspaces': path.join(appUserDataData, 'Agents', 'system'), // app-owned session workspaces
-    'feature.agents.builtin': path.join(appRootResources, 'builtin-agents'), // bundled agent templates (read-only)
-    'feature.agents.assistant.manifest.file': path.join(
-      appRootResources,
-      'builtin-agents',
-      'cherry-assistant',
-      'product-manifest.json'
-    ),
+    // Legacy Claude data used by backup and relocation.
+    'feature.agents.claude.root': path.join(appUserDataData, 'Agents', '.claude'),
+    'feature.agents.claude.skills': path.join(appUserDataData, 'Agents', '.claude', 'skills'),
 
     // Files / Notes / Knowledgebase
     'feature.files.data': path.join(appUserDataData, 'Files'),
     'feature.notes.data': path.join(appUserDataData, 'Notes'),
     'feature.knowledgebase.data': path.join(appUserDataData, 'KnowledgeBase'),
 
-    // Mini apps
-    // Installed mini app packages, one directory per appId
-    'feature.mini_app.packages': path.join(appUserDataData, 'MiniApps', 'packages'),
-    // Rollback snapshots, PARALLEL to packages/ — `.` is a legal appId character, so a
-    // snapshot held beside the install trees is also a legal appId's own directory
-    'feature.mini_app.snapshots': path.join(appUserDataData, 'MiniApps', 'snapshots'),
-    // Per-app data (saves), OUTSIDE the package tree — updates rename packages/<id> wholesale
-    'feature.mini_app.data': path.join(appUserDataData, 'MiniApps', 'data'),
-    // Publish journals, one `<appId>.json` per app
-    'feature.mini_app.publish_journal': path.join(appUserDataData, 'MiniApps', '.publish-journal'),
-    // Builtin packages ship INSIDE the app bundle, so this one is not under userData
-    'feature.mini_app.builtin': path.join(appRootResources, 'builtin-mini-apps'),
-    // Per-app activity logs, one `<appId>/activity.<day>.log` tree each — under the logs
-    // directory, NOT the app's data: "clear data" must not erase what the app did
+    // Legacy Mini App logs remain eligible for log cleanup.
     'feature.mini_app.logs': path.join(LOGS_DIR, 'mini-apps'),
-
-    // OCR
-    'feature.ocr.tesseract': path.join(appUserData, 'tesseract'),
-    // Local OCR model files (PaddleOCR / ppu-paddle-ocr, downloaded on demand)
-    'feature.ocr.paddleocr': path.join(appUserDataRuntime, 'models', 'pp-ocrv6'),
 
     // Version log
     'feature.legacy_upgrade.cache': path.join(CHERRY_HOME, 'cache', 'legacy-upgrade'),
@@ -317,9 +237,7 @@ export function buildPathRegistry() {
     'feature.protocol.desktop_entries': path.join(os.homedir(), '.local', 'share', 'applications'),
 
     // Feature-owned temp dirs (all under app.temp)
-    'feature.browser.import.temp': path.join(appTemp, 'browser-import'),
     'feature.backup.temp': path.join(appTemp, 'backup'),
-    'feature.cli.temp': path.join(appTemp, 'cli'),
     'feature.sandbox.temp': path.join(appTemp, 'sandbox'),
     'feature.sandbox.native.builtin': path.join(
       app.getAppPath().replace(/\.asar$/, '.asar.unpacked'),
@@ -330,10 +248,7 @@ export function buildPathRegistry() {
       process.arch
     ),
     'feature.dxt.uploads.temp': path.join(appTemp, 'dxt_uploads'),
-    'feature.file_processing.temp': path.join(appTemp, 'file-processing'),
     'feature.mcp.resource_results.temp': path.join(appTemp, 'mcp-resource-results'),
-    'feature.preprocess.temp': path.join(appTemp, 'preprocess'),
-    'feature.pdf_translation.temp': path.join(appTemp, 'pdf-translation'),
     'feature.files.intakes': path.join(appUserDataData, 'FileIntakes'),
     'feature.voice.temp': path.join(
       appTemp,
@@ -375,10 +290,6 @@ export function buildPathRegistry() {
       'uv',
       'uv.toml'
     ),
-    'feature.acp.agents': isWin
-      ? path.join(process.env.LOCALAPPDATA || path.join(sysHome, 'AppData', 'Local'), 'Programs', 'ACP', 'agents')
-      : path.join(sysHome, '.local', 'share', 'acp', 'agents'),
-    'external.acp.bin': path.join(sysHome, '.local', 'bin'),
     'external.codebuddy.web_ui_ports.file': path.join(sysHome, '.codebuddy', 'web-ui-port.json'),
     'external.cursor.sdk_auth.file': path.join(sysHome, '.cursor', 'sdk', 'auth.json'),
     'external.kiro.state.file': path.join(
@@ -501,10 +412,6 @@ type NoEnsureEntry = PathKey | `${TopNamespace}.`
  */
 const NO_ENSURE = [
   'app.session.partitions',
-  'feature.acp.agents',
-  'feature.agents.command_parser_assets',
-  'feature.agents.pi.sessions',
-  'feature.agents.durable.stores',
   // Namespace prefixes
   'sys.',
   'external.',
@@ -519,7 +426,6 @@ const NO_ENSURE = [
   'app.root.resources',
   'app.root.resources.scripts',
   'app.root.resources.binaries',
-  'feature.selection.native_panel_file',
   'app.utility_process',
   'app.session.webview',
   'feature.backup.restore.session',
@@ -529,21 +435,11 @@ const NO_ENSURE = [
   'feature.pdfjs.standard_fonts',
   'feature.webview.preload_file',
   'feature.mcp.app_preload_file',
-  'feature.code_cli.skills.builtin',
-  'feature.agents.builtin',
-  'feature.agents.assistant.manifest.file',
-  'feature.agents.skills.builtin',
-  'feature.mini_app.builtin',
   'feature.sandbox.native.builtin',
   'feature.binary.data.cache',
   'feature.binary.data.npm_cache',
   'feature.binary.data.aube_metadata_cache',
-  'feature.binary.data.uv_cache',
-  // AgentSessionService stores this path through DataApi. The runtime creates
-  // the concrete session directory later, keeping database writes filesystem-free.
-  'feature.agents.system_workspaces',
-  // Claude Code owns materialization of its transcript store.
-  'feature.agents.claude.projects'
+  'feature.binary.data.uv_cache'
 ] as const satisfies readonly NoEnsureEntry[]
 
 /** Whether Application.getPath() should auto-create the directory for this key. */

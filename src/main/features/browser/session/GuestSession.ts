@@ -27,7 +27,6 @@ import { sanitizeSnapshotUrl, serializeSnapshot, type SnapshotRevision } from '.
 import { BrowserInspection, type ConsoleLevel } from './BrowserInspection'
 import { BrowserSessionError } from './BrowserSessionError'
 import { cdpAllowList, type CdpCommandArgs, type CdpEvent, cdpEventMethods, type CdpMethod } from './cdpAllowList'
-import { WebMcpTools } from './WebMcpTools'
 
 const logger = loggerService.withContext('GuestSession')
 
@@ -55,8 +54,6 @@ export class GuestSession implements Disposable {
   private runtimeRecording = false
   private runtimeEnableInFlight?: Promise<void>
   private readonly inspection = new BrowserInspection()
-  readonly webTools = new WebMcpTools(this)
-  private readonly webToolCleanup = new Set<Promise<void>>()
   private readonly pending = new Set<(error: Error) => void>()
   private dialogTimer?: ReturnType<typeof setTimeout>
   private revision?: SnapshotRevision
@@ -144,7 +141,6 @@ export class GuestSession implements Disposable {
 
   private invalidateDocument() {
     this.epoch++
-    this.webTools.reset()
     this.invalidateAnnotationContext()
     this.clearBrowserRefs()
   }
@@ -205,7 +201,6 @@ export class GuestSession implements Disposable {
       }
     } else if (method === 'Page.javascriptDialogClosed') this.clearDialog()
     if (this.observing) this.inspection.record(event)
-    this.webTools.record(event)
     this.events.fire(event)
   }
 
@@ -644,64 +639,6 @@ export class GuestSession implements Disposable {
     }
   }
 
-  async invokeWebTool(
-    params: ProtocolMapping.Commands['WebMCP.invokeTool']['paramsType'][0],
-    onAcknowledged: (invocationId: string) => void | Promise<void>
-  ) {
-    if (!this.isAvailable()) throw new BrowserSessionError('debugger_unavailable')
-    if (this.pendingDialog) throw new BrowserSessionError('dialog_open', this.pendingDialog)
-    let timer: ReturnType<typeof setTimeout>
-    const acknowledgement = Promise.race([
-      this.dispatch('WebMCP.invokeTool', params).then(({ invocationId }) => onAcknowledged(invocationId)),
-      new Promise<void>((_, reject) => {
-        timer = setTimeout(() => reject(new BrowserSessionError('timeout')), 5000)
-      })
-    ])
-    const cleanup = acknowledgement
-      .catch(() => undefined)
-      .finally(() => {
-        clearTimeout(timer)
-        this.webToolCleanup.delete(cleanup)
-      })
-    this.webToolCleanup.add(cleanup)
-    return acknowledgement
-  }
-
-  cancelWebTool(invocationId: string): Promise<void> {
-    if (
-      !this.attached ||
-      this.guest.isDestroyed() ||
-      this.guest.isDevToolsOpened() ||
-      !this.electronDebugger.isAttached()
-    )
-      return Promise.resolve()
-    let timer: ReturnType<typeof setTimeout>
-    const cancellation = Promise.race([
-      this.dispatch('WebMCP.cancelInvocation', { invocationId }),
-      new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, 1000)
-      })
-    ])
-      .then(
-        () => undefined,
-        (error) => logger.debug('WebMCP cancellation failed', { error })
-      )
-      .finally(() => {
-        clearTimeout(timer)
-        this.webToolCleanup.delete(cancellation)
-      })
-    this.webToolCleanup.add(cancellation)
-    return cancellation
-  }
-
-  async settleWebTools(): Promise<void> {
-    while (this.webToolCleanup.size) await Promise.all(this.webToolCleanup)
-    if (this.disposed) {
-      this.detach()
-      this.electronDebugger.removeListener('detach', this.onDetach)
-    }
-  }
-
   private detach() {
     if (this.attached && !this.guest.isDestroyed() && this.electronDebugger.isAttached()) {
       try {
@@ -717,7 +654,6 @@ export class GuestSession implements Disposable {
 
   dispose(): void {
     if (this.disposed) return
-    this.webTools.reset()
     this.disposed = true
     this.actionMutex.cancel()
     this.snapshotMutex.cancel()
@@ -728,6 +664,7 @@ export class GuestSession implements Disposable {
     this.invalidateDocument()
     this.electronDebugger.removeListener('message', this.onMessage)
     this.guest.removeListener('destroyed', this.onDestroyed)
-    void this.settleWebTools()
+    this.detach()
+    this.electronDebugger.removeListener('detach', this.onDetach)
   }
 }

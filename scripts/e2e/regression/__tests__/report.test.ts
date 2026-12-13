@@ -11,19 +11,19 @@ describe('regression report gate', () => {
       platform,
       ref: 'vtest',
       runner: platform,
-      task: 'translation-settings'
+      task: 'message-token-details'
     })
     return finalizeRun(
       updatePhase(
         completeE2eCase(
           run,
-          'MP-86',
+          'MP-39',
           'passed',
-          'Translation verified',
+          'Token details verified',
           [],
           ['aiMock: fixed model responses; real clipboard']
         ),
-        'translation',
+        'chatCore',
         'passed'
       )
     )
@@ -37,7 +37,7 @@ describe('regression report gate', () => {
     const platform = renderMarkdown(runs[0])
     expect(platform).toContain('| Configured provider backend | mock |')
     expect(platform).toContain('| aiMock version | 1.46.0 |')
-    expect(platform).toContain('MP-86 data source:')
+    expect(platform).toContain('MP-39 data source:')
     expect(renderJUnit(runs[0])).toContain('name="provider_mode" value="mock"')
     expect(renderJUnit(runs[0])).toContain('name="aimock_version" value="1.46.0"')
     expect(renderJUnit(runs[0])).toContain('name="data-source" value="aiMock: fixed model responses; real clipboard"')

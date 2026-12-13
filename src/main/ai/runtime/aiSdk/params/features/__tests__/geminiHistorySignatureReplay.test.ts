@@ -1,3 +1,4 @@
+import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import {
   convertToModelMessages,
   generateText,
@@ -9,7 +10,6 @@ import {
 import { describe, expect, it } from 'vitest'
 
 import type { AiRequestContext } from '@cherrystudio/ai-core'
-import { createCherryIn } from '@cherrystudio/ai-sdk-provider'
 import type { CherryUIMessage } from '@shared/data/types/message'
 import { ENDPOINT_TYPE, type UniqueModelId } from '@shared/data/types/model'
 
@@ -20,17 +20,17 @@ import { collectFromFeatures } from '../../collectFromFeatures'
 import type { RequestScope } from '../../scope'
 import { INTERNAL_FEATURES } from '../internalFeatures'
 
-const FLASH = 'cherryin::google/gemini-3.8-flash'
-const ARGON = 'cherryin::google/gemini-4-argon'
+const FLASH = 'google::gemini-3.8-flash'
+const ARGON = 'google::gemini-4-argon'
 
 async function geminiMiddleware(target: UniqueModelId, baseURL: string, history: CherryUIMessage[] = []) {
-  const modelId = target.slice('cherryin::'.length)
+  const modelId = target.slice('google::'.length)
   const scope = {
     replayRouteId: `${target}:${baseURL}`,
     request: { conversation: { id: 'test', topicId: 'test' }, messages: history },
-    model: makeModel({ id: target, apiModelId: modelId, providerId: 'cherryin' }),
+    model: makeModel({ id: target, apiModelId: modelId, providerId: 'google' }),
     endpointType: ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT,
-    sdkConfig: { providerId: 'cherryin', modelId, providerSettings: { geminiBaseURL: baseURL } }
+    sdkConfig: { providerId: 'google', modelId, providerSettings: { baseURL } }
   } as RequestScope
   const features = INTERNAL_FEATURES.filter((feature) => feature.name === 'conversation-state-replay')
   const { modelAdapters } = collectFromFeatures(scope, features)
@@ -82,12 +82,12 @@ async function captureGeminiReplay(
     history.push({ id: 'follow-up', role: 'user', parts: [{ type: 'text', text: 'Look up cedar' }] })
   }
 
-  const modelId = target.slice('cherryin::'.length)
+  const modelId = target.slice('google::'.length)
   const middlewares = await geminiMiddleware(target, 'https://first.invalid/v1beta', history)
 
   const prompt = await convertToModelMessages(history)
   return captureWithFetch((fetch) => {
-    const model = createCherryIn({ apiKey: 'test', endpointType: 'gemini', fetch })(modelId)
+    const model = createGoogleGenerativeAI({ apiKey: 'test', fetch })(modelId)
     return generateText({
       model: wrapLanguageModel({ model, middleware: middlewares }),
       messages: prompt,
@@ -100,10 +100,10 @@ describe('Gemini history signature replay', () => {
   it.each(['generate', 'stream'])('replays Gemini state from a %s reply only on its serving route', async (mode) => {
     const source = 'https://first.invalid/v1beta'
     const other = 'https://second.invalid/v1beta'
-    const modelId = FLASH.slice('cherryin::'.length)
+    const modelId = FLASH.slice('google::'.length)
     const modelAt = async (baseURL: string, fetch: typeof globalThis.fetch, history?: CherryUIMessage[]) =>
       wrapLanguageModel({
-        model: createCherryIn({ apiKey: 'fixture', geminiBaseURL: baseURL, endpointType: 'gemini', fetch })(modelId),
+        model: createGoogleGenerativeAI({ apiKey: 'fixture', baseURL, fetch })(modelId),
         middleware: await geminiMiddleware(FLASH, baseURL, history)
       })
     const parts = [

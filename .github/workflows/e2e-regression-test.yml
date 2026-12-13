@@ -401,15 +401,6 @@ jobs:
           --run-dir "$RUN_DIR"
           --phase modelsAndAssistants
 
-      - name: Phase - Translation Smoke
-        if: "!cancelled() && steps.launch.outcome == 'success'"
-        timeout-minutes: 25
-        shell: bash
-        run: >-
-          pnpm exec tsx scripts/e2e/regression/cli.ts run-phase
-          --run-dir "$RUN_DIR"
-          --phase translationSmoke
-
       - name: Phase - Desktop Assistants
         if: "!cancelled() && steps.launch.outcome == 'success'"
         timeout-minutes: 25
@@ -472,15 +463,6 @@ jobs:
           pnpm exec tsx scripts/e2e/regression/cli.ts run-phase
           --run-dir "$RUN_DIR"
           --phase notes
-
-      - name: Phase - Translation
-        if: "!cancelled() && steps.launch.outcome == 'success'"
-        timeout-minutes: 25
-        shell: bash
-        run: >-
-          pnpm exec tsx scripts/e2e/regression/cli.ts run-phase
-          --run-dir "$RUN_DIR"
-          --phase translation
 
       - name: Phase - Settings
         if: "!cancelled() && steps.launch.outcome == 'success'"

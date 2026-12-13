@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events'
 import { app } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { BaseService, Signal } from '@main/core/lifecycle'
+import { BaseService } from '@main/core/lifecycle'
 
 import { BrowserSessionService } from '../BrowserSessionService'
 import { createGuest } from './guestFixture'
@@ -48,79 +48,6 @@ describe('Browser session ownership', () => {
     expect(service.get(guest.id)).toBeUndefined()
     expect(mock.debugger.isAttached()).toBe(false)
     expect(mock.isDestroyed()).toBe(false)
-  })
-
-  it('waits for WebMCP cancellation before reconnecting to the same borrowed guest', async () => {
-    const { guest, mock } = createGuest()
-    const previous = await service.acquire(guest, 'old-agent', { ownership: 'borrowed' })
-    await previous.send('Runtime.enable')
-    const cancellation = new Signal<void>()
-    mock.debugger.sendCommand.mockImplementation(async (method) => {
-      if (method === 'WebMCP.cancelInvocation') await cancellation
-      if (method === 'Page.getFrameTree') return { frameTree: { frame: { id: 'main', loaderId: 'document-1' } } }
-      return {}
-    })
-    void previous.cancelWebTool('pending-invocation')
-    service.release(guest, 'old-agent')
-
-    const reconnect = service.acquire(guest, 'new-agent', { ownership: 'borrowed' }).then(async (session) => {
-      await session.send('Runtime.enable')
-      return session
-    })
-    const annotation = service.acquire(guest, 'annotation', { ownership: 'borrowed' })
-    const connected = expect(reconnect).resolves.toMatchObject({ guest })
-    cancellation.resolve()
-    await connected
-    const current = await reconnect
-    expect(current.isAvailable()).toBe(true)
-    expect(current).not.toBe(previous)
-    expect(await annotation).toBe(current)
-    service.release(guest, 'new-agent')
-    expect(current.isAvailable()).toBe(true)
-    service.release(guest, 'annotation')
-    expect(mock.debugger.isAttached()).toBe(false)
-    expect(mock.isDestroyed()).toBe(false)
-  })
-
-  it('reconnects after the bounded cancellation timeout when Chromium does not acknowledge', async () => {
-    const { guest, mock } = createGuest()
-    const previous = await service.acquire(guest, 'old-agent', { ownership: 'borrowed' })
-    await previous.send('Runtime.enable')
-    const send = mock.debugger.sendCommand.getMockImplementation()!
-    mock.debugger.sendCommand.mockImplementation((method, params) =>
-      method === 'WebMCP.cancelInvocation' ? new Promise(() => undefined) : send(method, params)
-    )
-    void previous.cancelWebTool('pending-invocation')
-    service.release(guest, 'old-agent')
-    const reconnect = service.acquire(guest, 'new-agent', { ownership: 'borrowed' })
-    await vi.advanceTimersByTimeAsync(999)
-    expect(service.get(guest.id)).toBeUndefined()
-    await vi.advanceTimersByTimeAsync(1)
-    const current = await reconnect
-    await current.send('Runtime.enable')
-    expect(current.isAvailable()).toBe(true)
-  })
-
-  it.each(['destroy', 'stop'])('rejects a waiting acquisition after %s', async (reason) => {
-    const { guest, mock } = createGuest()
-    const previous = await service.acquire(guest, 'old-agent', { ownership: 'borrowed' })
-    await previous.send('Runtime.enable')
-    const cancellation = new Signal<void>()
-    mock.debugger.sendCommand.mockImplementation(async (method) => {
-      if (method === 'WebMCP.cancelInvocation') await cancellation
-      return {}
-    })
-    void previous.cancelWebTool('pending-invocation')
-    service.release(guest, 'old-agent')
-    const reconnect = service.acquire(guest, 'new-agent', { ownership: 'borrowed' })
-    const rejected = expect(reconnect).rejects.toMatchObject({ code: 'debugger_unavailable' })
-    const stopping = reason === 'stop' ? service._doStop() : undefined
-    if (reason === 'destroy') mock.close()
-    cancellation.resolve()
-    await rejected
-    await stopping
-    expect(service.get(guest.id)).toBeUndefined()
-    expect(mock.listenerCount('destroyed')).toBe(0)
   })
 
   it('evicts the oldest temporary managed tab without counting borrowed pages', async () => {

@@ -242,53 +242,7 @@ export type JobErrorCode = (typeof JOB_ERROR_CODES)[keyof typeof JOB_ERROR_CODES
 // API endpoint schemas
 // ============================================================================
 
-/**
- * Comma-separated status filter, e.g. `?status=pending,running`. Empty string
- * decays to undefined (no filter). Validation rejects unknown status values
- * up-front so the handler does not silently drop them.
- */
-const StatusListQuerySchema = z
-  .string()
-  .optional()
-  .transform((value, ctx) => {
-    if (!value) return undefined
-    const parts = value
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-    if (parts.length === 0) return undefined
-    const out: JobStatus[] = []
-    for (const part of parts) {
-      const parsed = JobStatusAtomSchema.safeParse(part)
-      if (!parsed.success) {
-        ctx.addIssue({ code: 'custom', message: `invalid status value: ${part}` })
-        return z.NEVER
-      }
-      out.push(parsed.data)
-    }
-    return out
-  })
-
-export const ListJobsQuerySchema = z.strictObject({
-  status: StatusListQuerySchema,
-  queue: z.string().optional(),
-  type: z.string().optional(),
-  scheduleId: z.string().optional(),
-  parentId: z.string().optional(),
-  limit: z.coerce.number().int().min(1).max(500).optional(),
-  offset: z.coerce.number().int().min(0).optional()
-})
-/** Input shape (URL query strings). Use {@link ListJobsQuerySchema} to parse. */
-export type ListJobsQueryParams = z.input<typeof ListJobsQuerySchema>
-
 export type JobSchemas = {
-  '/jobs': {
-    /** List jobs, ordered by createdAt DESC. Supports status/queue/type/scheduleId/parentId filters and pagination. */
-    GET: {
-      query?: ListJobsQueryParams
-      response: JobSnapshot[]
-    }
-  }
   '/jobs/:id': {
     /** Fetch a single job snapshot. 404 if id does not exist. */
     GET: {

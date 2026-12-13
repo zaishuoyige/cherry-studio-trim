@@ -20,7 +20,6 @@ interface SessionEntry {
 @Injectable('BrowserSessionService')
 @ServicePhase(Phase.WhenReady)
 export class BrowserSessionService extends BaseService {
-  private readonly guestCleanup = new Map<number, Promise<void>>()
   private readonly sessions = new Map<number, SessionEntry>()
 
   closeGuest(guest: Electron.WebContents): void {
@@ -28,13 +27,8 @@ export class BrowserSessionService extends BaseService {
   }
 
   async acquire(guest: Electron.WebContents, owner: string, ownership: SessionOwnership): Promise<GuestSession> {
-    while (true) {
-      if (this.state === LifecycleState.Stopping || this.isStopped || this.isDestroyed || guest.isDestroyed())
-        throw new BrowserSessionError('debugger_unavailable')
-      const cleanup = this.guestCleanup.get(guest.id)
-      if (!cleanup) break
-      await cleanup
-    }
+    if (this.state === LifecycleState.Stopping || this.isStopped || this.isDestroyed || guest.isDestroyed())
+      throw new BrowserSessionError('debugger_unavailable')
     const existing = this.sessions.get(guest.id)
     if (existing) {
       if (existing.ownership.ownership !== ownership.ownership) throw new BrowserSessionError('not_allowed')
@@ -100,8 +94,6 @@ export class BrowserSessionService extends BaseService {
     this.sessions.delete(id)
     entry.session.guest.removeListener('destroyed', entry.onDestroyed)
     entry.session.dispose()
-    const cleanup = entry.session.settleWebTools().finally(() => this.guestCleanup.delete(id))
-    this.guestCleanup.set(id, cleanup)
     if (close && entry.ownership.ownership === 'managed' && !entry.session.guest.isDestroyed()) {
       try {
         entry.ownership.close()
@@ -111,8 +103,7 @@ export class BrowserSessionService extends BaseService {
     }
   }
 
-  protected async onStop(): Promise<void> {
+  protected onStop(): void {
     for (const id of this.sessions.keys()) this.remove(id, true)
-    await Promise.all(this.guestCleanup.values())
   }
 }

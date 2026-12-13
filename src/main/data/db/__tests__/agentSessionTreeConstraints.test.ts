@@ -1,12 +1,41 @@
 import { seedSessionRoot, setupTestDatabase } from '@test-helpers/db'
 import { resolveMigrationsPath } from '@test-helpers/db/internal/migrationsPath'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 
 import { applyMigrations } from '@data/db/applyMigrations'
 import { agentSessionTable as sessions } from '@data/db/schemas/agentSession'
 import { agentSessionMessageTable as messages } from '@data/db/schemas/agentSessionMessage'
-import { readAgentSessionPath } from '@data/services/agentSessionMessageTree'
+import type { DbType } from '@data/db/types'
+
+function readAgentSessionPath(db: DbType, sessionId: string, head?: string) {
+  const rows = db.all<{
+    id: string
+    parentId: string | null
+    pos: number | null
+    createdAt: number
+    updatedAt: number
+    parts: string
+  }>(sql`
+    WITH RECURSIVE ancestry(id, parent_id, role, depth) AS (
+      SELECT id, parent_id, role, 0 FROM agent_session_message
+      WHERE session_id = ${sessionId}
+        AND id = coalesce(${head ?? null}, (SELECT active_node_id FROM agent_session WHERE id = ${sessionId}))
+      UNION ALL
+      SELECT message.id, message.parent_id, message.role, ancestry.depth + 1
+      FROM agent_session_message message JOIN ancestry ON message.id = ancestry.parent_id
+      WHERE message.session_id = ${sessionId}
+    )
+    SELECT path.id, path.parent_id AS parentId, message.pos, message.created_at AS createdAt,
+      message.updated_at AS updatedAt,
+      (SELECT json_group_array(json(payload)) FROM (
+        SELECT payload FROM agent_session_message_part WHERE message_id = path.id ORDER BY seq
+      )) AS parts
+    FROM ancestry path JOIN agent_session_message message ON message.id = path.id
+    WHERE path.role != 'root' ORDER BY path.depth DESC
+  `)
+  return rows.map(({ parts, ...row }) => ({ ...row, data: { parts: JSON.parse(parts) } }))
+}
 
 function seedSessions(dbh: ReturnType<typeof setupTestDatabase>) {
   dbh.sqlite.exec(`

@@ -356,9 +356,7 @@ describe('extractInfinitePath', () => {
   it('extracts path from infinite keys with or without query', () => {
     expect(extractInfinitePath(infKey('/foo'))).toBe('/foo')
     expect(extractInfinitePath(infKey('/foo', { x: 1 }))).toBe('/foo')
-    expect(extractInfinitePath(infKey('/translate/histories', { cursor: 'abc', limit: 50 }))).toBe(
-      '/translate/histories'
-    )
+    expect(extractInfinitePath(infKey('/topics', { cursor: 'abc', limit: 50 }))).toBe('/topics')
   })
 
   it('preserves paths containing escaped double quotes', () => {
@@ -388,15 +386,12 @@ describe('findMatchingInfiniteKeys', () => {
 
   it('returns exact-pattern matches among infinite keys only', () => {
     const cache = seed([
-      [infKey('/translate/histories'), undefined],
-      [infKey('/translate/histories', { limit: 50 }), undefined],
+      [infKey('/topics'), undefined],
+      [infKey('/topics', { limit: 50 }), undefined],
       [infKey('/translate/lang'), undefined],
-      [unstable_serialize(['/translate/histories']), undefined] // non-infinite array key serialized
+      [unstable_serialize(['/topics']), undefined] // non-infinite array key serialized
     ])
-    expect(findMatchingInfiniteKeys(cache, ['/translate/histories'])).toEqual([
-      infKey('/translate/histories'),
-      infKey('/translate/histories', { limit: 50 })
-    ])
+    expect(findMatchingInfiniteKeys(cache, ['/topics'])).toEqual([infKey('/topics'), infKey('/topics', { limit: 50 })])
   })
 
   it('returns prefix-pattern matches with path-segment boundary', () => {

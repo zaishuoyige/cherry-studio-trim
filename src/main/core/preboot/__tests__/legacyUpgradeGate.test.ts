@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { application } from '@application'
 import type * as LegacyUpgradeModule from '@data/migration/legacyUpgrade'
 import { findLegacyUpgradeProfile } from '@data/migration/legacyUpgrade'
-import { showLegacyUpgradeWindow } from '@data/migration/legacyUpgradeWindow'
 import type * as PlatformModule from '@main/core/platform'
 import { bootConfigService } from '@main/data/bootConfig'
 
@@ -24,14 +23,12 @@ vi.mock('@main/core/platform', async (importOriginal) => ({
   }
 }))
 
-vi.mock('@data/migration/legacyUpgradeWindow', () => ({ showLegacyUpgradeWindow: vi.fn() }))
 vi.mock('@main/data/bootConfig', () => ({ bootConfigService: { get: vi.fn(), set: vi.fn(), persist: vi.fn() } }))
 
 describe('legacy upgrade gate', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(findLegacyUpgradeProfile).mockReturnValue({ kind: 'legacy', path: '/legacy/profile' })
-    vi.mocked(showLegacyUpgradeWindow).mockResolvedValue(undefined)
     vi.mocked(bootConfigService.get).mockReturnValue(null)
     vi.mocked(bootConfigService.persist).mockImplementation(() => {})
   })
@@ -39,43 +36,14 @@ describe('legacy upgrade gate', () => {
   it('permits normal startup without a prompt', async () => {
     vi.mocked(findLegacyUpgradeProfile).mockReturnValue(undefined)
     expect(await runLegacyUpgradeGate()).toBe('skipped')
-    expect(showLegacyUpgradeWindow).not.toHaveBeenCalled()
+    expect(dialog.showErrorBox).not.toHaveBeenCalled()
     expect(application.quit).not.toHaveBeenCalled()
   })
 
-  it('offers fixed installers and prerequisites before quitting without bootstrap', async () => {
+  it('prompts for the required intermediate version before quitting', async () => {
     expect(await runLegacyUpgradeGate()).toBe('handled')
-    const [screen, downloads] = vi.mocked(showLegacyUpgradeWindow).mock.calls[0]
-    expect(screen.detail).toContain('2.2.2')
-    expect(screen.detail).not.toContain('/legacy/profile')
-    expect(screen.prerequisite).toContain('v1.9.13')
-    expect(screen.downloadPrerequisite).toContain('v1.9.13')
-    expect(screen.installation?.detail).toContain('2.2.2')
-    expect(downloads.bridge).toContain('/releases/download/v2.2.2/Cherry-Studio-2.2.2-')
-    expect(downloads.prerequisite).toContain('/releases/download/v1.9.13/Cherry-Studio-1.9.13-')
+    expect(dialog.showErrorBox).toHaveBeenCalledWith(expect.any(String), expect.stringContaining('2.2.2'))
     expect(application.quit).toHaveBeenCalledOnce()
-  })
-
-  it('offers both portable EXEs when a legacy portable profile has no version log', async () => {
-    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
-    const arch = vi.spyOn(process, 'arch', 'get').mockReturnValue('x64')
-    vi.stubEnv('PORTABLE_EXECUTABLE_DIR', 'C:\\Cherry Studio')
-    try {
-      await runLegacyUpgradeGate()
-
-      const [screen, downloads] = vi.mocked(showLegacyUpgradeWindow).mock.calls[0]
-      expect(screen.prerequisite).toContain('same folder')
-      expect(screen.prerequisite).not.toContain('Check for Updates')
-      expect(screen.downloadPrerequisite).toBe('Download v1.9.13 Portable')
-      expect(screen.download).toBe('Download v2.2.2 Portable')
-      expect(screen.showBridgeDownload).toBe(true)
-      expect(downloads.prerequisite).toContain('/v1.9.13/Cherry-Studio-1.9.13-x64-portable.exe')
-      expect(downloads.bridge).toContain('/v2.2.2/Cherry-Studio-2.2.2-win-x64-portable.exe')
-    } finally {
-      vi.unstubAllEnvs()
-      platform.mockRestore()
-      arch.mockRestore()
-    }
   })
 
   it('persists a recovered v2 location and restarts without showing migration UI', async () => {
@@ -90,7 +58,6 @@ describe('legacy upgrade gate', () => {
     expect(Object.values(mapping!)).toContain('/custom/profile')
     expect(bootConfigService.persist).toHaveBeenCalledOnce()
     expect(application.relaunch).toHaveBeenCalledOnce()
-    expect(showLegacyUpgradeWindow).not.toHaveBeenCalled()
   })
 
   it('does not restart or bootstrap when recovering the path cannot be persisted', async () => {
@@ -102,7 +69,6 @@ describe('legacy upgrade gate', () => {
     expect(bootConfigService.set).toHaveBeenLastCalledWith('app.user_data_path', null)
     expect(application.relaunch).not.toHaveBeenCalled()
     expect(application.quit).toHaveBeenCalledOnce()
-    expect(showLegacyUpgradeWindow).not.toHaveBeenCalled()
   })
 
   it('fails closed on inspection errors', async () => {
@@ -114,14 +80,6 @@ describe('legacy upgrade gate', () => {
       expect.any(String),
       expect.stringContaining('Data directory unavailable')
     )
-    expect(showLegacyUpgradeWindow).not.toHaveBeenCalled()
-    expect(application.quit).toHaveBeenCalledOnce()
-  })
-
-  it('reports download launch failure and still prevents bootstrap', async () => {
-    vi.mocked(showLegacyUpgradeWindow).mockRejectedValueOnce(new Error('Browser unavailable'))
-    expect(await runLegacyUpgradeGate()).toBe('handled')
-    expect(dialog.showErrorBox).toHaveBeenCalledWith(expect.any(String), expect.stringContaining('Browser unavailable'))
     expect(application.quit).toHaveBeenCalledOnce()
   })
 })

@@ -79,20 +79,6 @@ export const REGRESSION_CASES = [
     capabilities: []
   },
   {
-    id: 'T-01',
-    capabilities: [],
-    phase: 'translationSmoke',
-    title: 'Translate text',
-    tasks: ['translation', 'translation-smoke']
-  },
-  {
-    id: 'T-02',
-    capabilities: ['desktopAutomation'],
-    phase: 'translationSmoke',
-    title: 'Translate a PDF file',
-    tasks: ['translation', 'translation-smoke']
-  },
-  {
     id: 'C-02',
     capabilities: ['desktopAutomation'],
     phase: 'desktopAssistants',
@@ -390,41 +376,6 @@ export const REGRESSION_CASES = [
     title: 'Star and sort notes',
     tasks: ['notes'],
     phase: 'notes',
-    capabilities: []
-  },
-  {
-    id: 'MP-81',
-    title: 'Translation history (favorite, reuse, delete, clear)',
-    tasks: ['translation'],
-    phase: 'translation',
-    capabilities: []
-  },
-  {
-    id: 'MP-82',
-    title: 'Translate files by dragging documents',
-    tasks: ['translation'],
-    phase: 'translation',
-    capabilities: ['desktopAutomation']
-  },
-  {
-    id: 'MP-83',
-    title: 'Translate images with OCR',
-    tasks: ['translation'],
-    phase: 'translation',
-    capabilities: []
-  },
-  {
-    id: 'MP-85',
-    title: 'Custom languages',
-    tasks: ['translation'],
-    phase: 'translation',
-    capabilities: []
-  },
-  {
-    id: 'MP-86',
-    title: 'Translation settings (model, auto-copy, detection method)',
-    tasks: ['translation', 'translation-settings'],
-    phase: 'translation',
     capabilities: []
   },
   {

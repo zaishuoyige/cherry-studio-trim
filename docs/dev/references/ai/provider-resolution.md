@@ -80,7 +80,6 @@ Variants registered today (declared in each provider extension's
 | `openai` | `openai-chat` (the base `openai` is itself the Responses API) |
 | `azure` | `azure-responses`, `azure-anthropic` |
 | `xai` | `xai-responses` |
-| `cherryin` | `cherryin-chat` |
 
 `ollama` has no registered variant, so an `ollama-chat` endpoint resolves
 to the base `ollama`. Likewise there is **no `openai-responses` variant**
@@ -132,7 +131,6 @@ The builder table (`config.ts`, first match wins):
 | `isAzureOpenAIProvider` | `buildAzureConfig` | returns `azure` / `azure-responses` / `azure-anthropic` (Claude on Azure) |
 | `id === 'bedrock'` | `buildBedrockConfig` | |
 | `id === 'google-vertex'` | `buildVertexConfig` | returns `google-vertex` or `google-vertex-anthropic` for Claude; leaves `baseURL` undefined when no host is configured so the SDK derives the aiplatform host |
-| `provider.id === 'cherryin'` | `buildCherryinConfig` | matches the **provider id**, not the resolved variant — the default chat endpoint resolves to `cherryin-chat`, so an `id === 'cherryin'` check never fires; async — resolves relay base URLs |
 | `id === 'newapi'` | `buildNewApiConfig` | |
 | `id === 'aihubmix'` | `buildAiHubMixConfig` | passes the Chat, Responses, Anthropic, and Gemini URLs independently |
 | `id === 'dmxapi'` | `buildDmxapiConfig` | passes the Chat, Anthropic, and Gemini URLs independently |

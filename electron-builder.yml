@@ -22,7 +22,7 @@ files:
   - "!dist/**"
   - "!.context/**"
   - "!**/{.vscode,.yarn,.yarn-lock,.github,.cursorrules,.prettierrc}"
-  - "!electron.vite.config.{js,ts,mjs,cjs}}"
+  - "!electron.vite.config.{js,ts,mjs,cjs}"
   - "!electron-builder.*.config.cjs"
   - "!release-bundle.json"
   - "!electron.vite.entries.config.ts"
@@ -30,7 +30,7 @@ files:
   - "!components.json"
   - "!**/{.eslintignore,.eslintrc.js,.eslintrc.json,.eslintcache,root.eslint.config.js,eslint.config.js,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,eslint.config.mjs,dev-app-update.yml,CHANGELOG.md,README.md,.oxfmtrc.json}"
   - "!**/{.env,.env.*,.npmrc,pnpm-lock.yaml}"
-  - "!**/{tsconfig.json,tsconfig.tsbuildinfo,tsconfig.node.json,tsconfig.web.json}"
+  - "!**/{tsconfig.json,tsconfig.tsbuildinfo,tsconfig.*.json}"
   - "!**/{.editorconfig,.jekyll-metadata}"
   - "!src"
   - "!native"
@@ -39,10 +39,14 @@ files:
   - "!**/node_modules/**/*.cpp"
   - "!**/node_modules/node-addon-api/**"
   - "!**/node_modules/prebuild-install/**"
+  - "!**/node_modules/ts-ebml/{dist,doc}/**"
+  - "!**/node_modules/ebml/lib/ebml.iife*"
+  - "!**/node_modules/{@koromix,node-pty}/**/*.{exp,lib}"
   - "!scripts"
   - "!local"
   - "!docs"
   - "!packages"
+  - "!migrations/**"
   - "!.swc"
   - "!.bin"
   - "!._*"
@@ -67,6 +71,7 @@ files:
   - "!**/*.{h,iobj,ipdb,tlog,recipe,vcxproj,vcxproj.filters,Makefile,*.Makefile}" # filter .node build files
   - "resources/**/*" # include all files in resources, and unpack them from asar for runtime access
   - "!resources/builtin-mini-apps/**"
+  - "!resources/cherry-studio/release-history.json"
   - "!resources/devtools/**" # dev-only extensions are loaded from source in development
 asarUnpack:
   - resources/**
@@ -91,6 +96,9 @@ extraResources:
     to: "voice-audio/NOTICE.txt"
   - from: "migrations/sqlite-drizzle"
     to: "migrations/sqlite-drizzle"
+    filter:
+      - "*.sql"
+      - "meta/_journal.json"
   - from: "packages/provider-registry/data"
     to: "provider-registry"
   - from: "node_modules/pdfjs-dist/cmaps"

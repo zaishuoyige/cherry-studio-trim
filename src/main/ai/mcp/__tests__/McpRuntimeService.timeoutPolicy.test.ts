@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BaseService } from '@main/core/lifecycle'
 import type { McpServer as McpServerEntity } from '@shared/data/types/mcpServer'
-import { getSentryLogContext } from '@shared/utils/sentry'
 
 import { ClientMcpConnection } from '../connections/ClientMcpConnection'
 
@@ -128,7 +127,6 @@ describe('McpRuntimeService.callTool timeout policy', () => {
     expect(entries).toContainEqual(
       expect.objectContaining({ operation: 'mcp.tools.call', failure: expect.objectContaining({ kind: 'expected' }) })
     )
-    expect(entries.map((entry) => getSentryLogContext({ ...entry, level: 'error' })).filter(Boolean)).toEqual([])
     await client.close()
   })
 

@@ -73,10 +73,8 @@ describe('dataReset ↔ pathRegistry conformance', () => {
   })
 
   it('USER_DATA_KEPT shields the model/toolchain trees the registry places under userData', () => {
-    expect(USER_DATA_KEPT).toContain(firstSegment(registry['feature.embedding.models'], userData))
-    expect(USER_DATA_KEPT).toContain(firstSegment(registry['feature.ocr.paddleocr'], userData))
-    expect(USER_DATA_KEPT).toContain(firstSegment(registry['feature.onnxruntime.binary'], userData))
-    expect(USER_DATA_KEPT).toContain(firstSegment(registry['feature.ocr.tesseract'], userData))
+    expect(USER_DATA_KEPT).toContain(firstSegment(registry['feature.tts.kokoro'], userData))
+    expect(USER_DATA_KEPT).toContain(firstSegment(registry['feature.sherpa_onnx.binary'], userData))
   })
 
   it('the data-reset marker survives its own wipe (a deliberate third category)', () => {

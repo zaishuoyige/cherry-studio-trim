@@ -7,9 +7,9 @@ import { MockMainDbServiceUtils } from '@test-mocks/main/DbService'
 import { mockMainLoggerService } from '@test-mocks/MainLoggerService'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { paintingFileRefTable } from '@data/db/schemas/fileRelations'
+import { paintingFileRefTable, translateHistoryFileRefTable } from '@data/db/schemas/fileRelations'
 import { paintingTable } from '@data/db/schemas/painting'
-import { translateHistoryService } from '@data/services/TranslateHistoryService'
+import { translateHistoryTable } from '@data/db/schemas/translateHistory'
 import { ErrorCode } from '@shared/data/api/errors'
 import { type FileEntryId, translateHistorySourceType } from '@shared/data/types/file'
 import type { AbsoluteFilePath } from '@shared/types/file'
@@ -335,16 +335,18 @@ describe('internal/entry/lifecycle', () => {
         const source = fileEntryService.getById(sourceId)
         if (source.origin !== 'external') throw new Error('expected external entry')
 
-        const history = fileEntryService.withWriteTx((tx) =>
-          translateHistoryService.createFileTx(tx, {
-            sourceText: 'original.pdf',
-            targetText: 'translated.pdf',
-            sourceLanguage: null,
-            targetLanguage: null,
-            sourceFileEntryId: sourceId,
-            targetFileEntryId: targetId
-          })
-        )
+        const [history] = dbh.db
+          .insert(translateHistoryTable)
+          .values({ kind: 'file', sourceText: 'original.pdf', targetText: 'translated.pdf' })
+          .returning()
+          .all()
+        dbh.db
+          .insert(translateHistoryFileRefTable)
+          .values([
+            { sourceId: history.id, fileEntryId: sourceId, role: 'source' },
+            { sourceId: history.id, fileEntryId: targetId, role: 'target' }
+          ])
+          .run()
         if (sourceState !== 'present') await rm(source.externalPath)
         if (sourceState === 'missing with another reference') await seedPersistentRef(sourceId)
 
@@ -387,7 +389,7 @@ describe('internal/entry/lifecycle', () => {
         }
 
         expect(await exists(source.externalPath)).toBe(sourceState === 'present')
-        expect(translateHistoryService.getById(history.id)).toEqual(history)
+        expect(dbh.db.select().from(translateHistoryTable).all()).toContainEqual(history)
         const refs = fileRefService.findBySource({ sourceType: translateHistorySourceType, sourceId: history.id })
         expect(
           refs

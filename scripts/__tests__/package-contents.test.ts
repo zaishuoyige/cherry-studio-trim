@@ -11,7 +11,10 @@ const projectRoot = path.resolve(import.meta.dirname, '../..')
 const require = createRequire(import.meta.url)
 const builderRequire = createRequire(require.resolve('electron-builder'))
 const { FileMatcher } = builderRequire('app-builder-lib/out/fileMatcher')
-const config = parse(readFileSync(path.join(projectRoot, 'electron-builder.yml'), 'utf8')) as { files: string[] }
+const config = parse(readFileSync(path.join(projectRoot, 'electron-builder.yml'), 'utf8')) as {
+  files: string[]
+  extraResources: { from: string; filter?: string[] }[]
+}
 const fileStat = statSync(path.join(projectRoot, 'package.json'))
 
 function includesFile(filename: string, patterns = config.files): boolean {
@@ -22,6 +25,27 @@ function includesFile(filename: string, patterns = config.files): boolean {
 }
 
 describe('packaged dependency contents', () => {
+  it('ships the runtime migration chain once, without Drizzle development snapshots', () => {
+    const from = 'migrations/sqlite-drizzle'
+    const filter = config.extraResources.find((entry) => entry.from === from)?.filter
+    expect(filter).toBeDefined()
+    const migrationsDir = path.join(projectRoot, from)
+    const includesMigration = new FileMatcher(
+      migrationsDir,
+      migrationsDir,
+      (value: string) => value,
+      filter
+    ).createFilter()
+    const journal = JSON.parse(readFileSync(path.join(migrationsDir, 'meta/_journal.json'), 'utf8')) as {
+      entries: { tag: string }[]
+    }
+    for (const file of ['meta/_journal.json', ...journal.entries.map(({ tag }) => `${tag}.sql`)]) {
+      expect(includesFile(`${from}/${file}`), file).toBe(false)
+      expect(includesMigration(path.join(migrationsDir, file), fileStat), file).toBe(true)
+    }
+    expect(includesMigration(path.join(migrationsDir, 'meta/0000_snapshot.json'), fileStat)).toBe(false)
+  })
+
   it.each(['node_modules', 'node_modules/consumer/node_modules'])(
     'excludes SQLite build inputs and cached binaries under %s while preserving its runtime',
     (modules) => {
@@ -66,12 +90,18 @@ describe('packaged dependency contents', () => {
     const modules = 'node_modules/consumer/node_modules'
     const sandbox = `${modules}/@microsoft/mxc-sdk/bin`
     const pty = `${modules}/node-pty/prebuilds`
+    const conpty = `${modules}/node-pty/third_party/conpty/1.23.251008001`
+    const ffi = `${modules}/@koromix`
+    const shutdown = `${modules}/@paymoapp/electron-shutdown-handler/prebuilds`
 
     for (const file of [
       `${sandbox}/${arch}/mxc_ffi.dll`,
       `${sandbox}/${arch}/wxc-exec.exe`,
       `${sandbox}/${arch}/mxc-wslc-gateway.tar`,
-      `${pty}/win32-${arch}/pty.node`
+      `${pty}/win32-${arch}/pty.node`,
+      `${conpty}/win10-${arch}/conpty.dll`,
+      `${ffi}/koffi-win32-${arch}/win32_${arch}/koffi.node`,
+      `${shutdown}/win32-${arch}/@paymoapp+electron-shutdown-handler.node`
     ]) {
       expect(includesFile(file, patterns), file).toBe(true)
     }
@@ -80,7 +110,10 @@ describe('packaged dependency contents', () => {
       `${sandbox}/${arch}/lxc-exec`,
       `${sandbox}/${otherArch}/mxc_ffi.dll`,
       `${pty}/darwin-${arch}/pty.node`,
-      `${pty}/win32-${otherArch}/pty.node`
+      `${pty}/win32-${otherArch}/pty.node`,
+      `${conpty}/win10-${otherArch}/conpty.dll`,
+      `${ffi}/koffi-win32-${otherArch}/win32_${otherArch}/koffi.node`,
+      `${shutdown}/win32-${otherArch}/@paymoapp+electron-shutdown-handler.node`
     ]) {
       expect(includesFile(file, patterns), file).toBe(false)
     }

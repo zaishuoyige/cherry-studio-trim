@@ -15,14 +15,15 @@ import {
   agentSessionMessageFileRefTable,
   chatMessageFileRefTable,
   jobFileRefTable,
-  paintingFileRefTable
+  paintingFileRefTable,
+  translateHistoryFileRefTable
 } from '@data/db/schemas/fileRelations'
 import { jobTable } from '@data/db/schemas/job'
 import { messageTable } from '@data/db/schemas/message'
 import { paintingTable } from '@data/db/schemas/painting'
 import { topicTable } from '@data/db/schemas/topic'
+import { translateHistoryTable } from '@data/db/schemas/translateHistory'
 import { fileEntryService } from '@data/services/FileEntryService'
-import { translateHistoryService } from '@data/services/TranslateHistoryService'
 import { DEFAULT_ASSISTANT_SETTINGS } from '@shared/data/types/assistant'
 import type { FileEntryId } from '@shared/data/types/file'
 
@@ -211,14 +212,18 @@ describe('FileRefService', () => {
       const targetEntryId = '019606a0-0000-7000-8000-00000000aa05' as FileEntryId
       await seedEntry(sourceEntryId)
       await seedEntry(targetEntryId)
-      const history = translateHistoryService.createFileTx(dbh.db, {
-        sourceText: 'paper.pdf',
-        targetText: 'paper.zh-CN.pdf',
-        sourceLanguage: null,
-        targetLanguage: null,
-        targetFileEntryId: targetEntryId,
-        sourceFileEntryId: sourceEntryId
-      })
+      const [history] = dbh.db
+        .insert(translateHistoryTable)
+        .values({ kind: 'file', sourceText: 'paper.pdf', targetText: 'paper.zh-CN.pdf' })
+        .returning()
+        .all()
+      dbh.db
+        .insert(translateHistoryFileRefTable)
+        .values([
+          { sourceId: history.id, fileEntryId: sourceEntryId, role: 'source' },
+          { sourceId: history.id, fileEntryId: targetEntryId, role: 'target' }
+        ])
+        .run()
 
       const translateRefs = fileRefService
         .findBySource({ sourceType: 'translate_history', sourceId: history.id })

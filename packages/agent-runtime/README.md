@@ -7,11 +7,6 @@ Claude SDK, Electron, or application dependency and does not schedule agent exec
 The `/cli` entry describes executable components, resolved installations, install plans and
 native account probes. A resolved installation can be shared by discovery, post-install
 verification and launch.
-The `/stdio` entry describes the host capability to spawn a resolved command and join its shutdown.
-A runtime adapter owns any process it requests through this capability. Thread access remains a
-separate lifetime.
-Native CLI login uses the same stdio capability, forwards parsed login prompts and joins the
-child on cancellation.
 
 `RuntimeAccountAccess` binds optional sign-in, account identity and subscription reads to an account
 target. `readAccount` returns one status with any identity and workspace fields reported by the

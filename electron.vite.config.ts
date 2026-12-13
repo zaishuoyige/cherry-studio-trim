@@ -8,7 +8,6 @@ import react from '@vitejs/plugin-react'
 import { CodeInspectorPlugin } from 'code-inspector-plugin'
 import { defineConfig } from 'electron-vite'
 import { visualizer } from 'rollup-plugin-visualizer'
-import type { Plugin } from 'vite'
 import { parse } from 'yaml'
 
 // Import attributes are not supported by the current Electron config loader.
@@ -63,18 +62,6 @@ export const mainExternalModules = ['bufferutil', 'utf-8-validate', 'electron', 
 export const isMainExternalModule = (id: string) => {
   return mainExternalModules.some((moduleId) => id === moduleId || id.startsWith(`${moduleId}/`))
 }
-
-const commandParserAssetsPlugin = (): Plugin => ({
-  name: 'cherry-command-parser-assets',
-  apply: 'build',
-  buildStart() {
-    const require = createRequire(import.meta.url)
-    for (const filename of ['tree-sitter.wasm', 'tree-sitter-bash.wasm', 'tree-sitter-powershell.wasm']) {
-      const source = readFileSync(require.resolve(`@vscode/tree-sitter-wasm/wasm/${filename}`))
-      this.emitFile({ type: 'asset', fileName: `assets/command-parsers/${filename}`, source })
-    }
-  }
-})
 
 /** Shared with the utility-process entries build, which must resolve identically. */
 export const mainResolveAlias = {
@@ -132,7 +119,6 @@ export default defineConfig({
         }
       },
       chunkExportGuardPlugin(),
-      commandParserAssetsPlugin(),
       ...visualizerPlugin('main')
     ],
     resolve: {
@@ -143,12 +129,14 @@ export default defineConfig({
       ]
     },
     build: {
+      minify: isProd,
       externalizeDeps: {
         include: mainExternalModules
       },
       lib: { entry: resolve(__dirname, 'src/main/main.ts') },
       rolldownOptions: {
         output: {
+          keepNames: true,
           manualChunks: (id) => {
             // conf removes its containing file from require.cache; isolate it so the app entry stays cached.
             if (id.includes('/node_modules/conf/')) return 'electron-store-conf'
@@ -278,6 +266,7 @@ export default defineConfig({
     build: {
       sourcemap: isDev,
       target: 'esnext', // for build
+      minify: isProd,
       rolldownOptions: {
         input: {
           index: resolve(__dirname, 'src/renderer/windows/main/index.html'),
@@ -290,6 +279,7 @@ export default defineConfig({
           warn(warning)
         },
         output: {
+          keepNames: true,
           comments: isProd ? { legal: false } : undefined,
           advancedChunks: {
             // Without this, groups recursively capture dependencies — React
