@@ -176,6 +176,8 @@ vi.mock('@cherrystudio/ui', async () => {
   const { BUTTON_HANDLE_DRAG_SENSORS, DragDropRoot } =
     await import('@cherrystudio/ui/components/composites/sortable/drag-drop-root')
   const { withManagerProbe } = await import('./__mocks__/dndDriver')
+  const { useImagePreviewTransform } =
+    await import('@cherrystudio/ui/components/composites/image-preview/use-image-preview-transform')
   const SelectContext = React.createContext({ value: undefined, onValueChange: undefined })
   const PopoverContext = React.createContext({ open: false, onOpenChange: undefined })
   const ContextMenuContext = React.createContext({ open: false, onOpenChange: undefined })
@@ -579,6 +581,7 @@ vi.mock('@cherrystudio/ui', async () => {
       }),
     ImagePreviewTrigger: ({ alt, dialogProps: _dialogProps, item, items: _items, ...props }) =>
       React.createElement('img', { ...props, alt: alt ?? item?.alt, src: item?.src }),
+    useImagePreviewTransform,
     Dialog: ({ children, onOpenChange, open, ...props }) =>
       open
         ? React.createElement(
@@ -591,7 +594,9 @@ vi.mock('@cherrystudio/ui', async () => {
       children,
       closeOnOverlayClick: _closeOnOverlayClick,
       guardDismiss: _guardDismiss,
+      motion: _motion,
       onEscapeKeyDown: _onEscapeKeyDown,
+      overlayClassName: _overlayClassName,
       showCloseButton = true,
       size,
       ...props

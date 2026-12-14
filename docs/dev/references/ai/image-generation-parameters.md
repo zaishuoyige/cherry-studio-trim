@@ -13,9 +13,9 @@ sources:
 # Image-Generation Parameterized Architecture
 
 How the paintings page renders a per-model parameter form, collects the user's
-values, and turns them into a vendor-correct image-generation request — **all
-driven by registry + catalog data, with zero per-vendor UI code and the
-canonical→wire rename declared exactly once**.
+values, and turns them into a vendor-correct image-generation request. Registry
+and catalog data define the parameter controls and their canonical-to-wire
+mappings.
 
 The goal: adding a new image model (or a whole new vendor) should be a **data**
 change. A new param that several models share is a one-row catalog addition that
@@ -75,6 +75,13 @@ Two halves, one canonical vocabulary in the middle:
 The contract between them is the **catalog** (the canonical key set + each key's
 value type and wire name). The form, the validation, the partition, and
 the static types all project from it.
+
+### Nano Banana 3 editing
+
+The Paintings composer supplies the reference image and mask to the same image
+request. The main process validates these inputs before provider dispatch. Masked
+edits use Auto output at 1K or 2K, and an 8K upscale requires an input of at
+least 2K. The renderer checks the selected image when its dimensions are known.
 
 ---
 

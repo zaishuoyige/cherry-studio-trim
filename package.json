@@ -1,6 +1,6 @@
 {
   "name": "CherryStudio",
-  "version": "2.2.6",
+  "version": "2.2.8",
   "private": true,
   "description": "A powerful AI assistant for producer.",
   "homepage": "https://github.com/CherryHQ/cherry-studio",
@@ -158,7 +158,7 @@
     "@ai-sdk/open-responses": "1.0.34",
     "@ai-sdk/openai": "^3.0.137",
     "@ai-sdk/openai-compatible": "2.0.72",
-    "@ai-sdk/perplexity": "^3.0.29",
+    "@ai-sdk/perplexity": "^3.1.15",
     "@ai-sdk/provider": "^3.0.15",
     "@ai-sdk/provider-utils": "^4.0.48",
     "@ai-sdk/test-server": "^1.0.3",

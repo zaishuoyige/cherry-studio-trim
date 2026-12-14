@@ -138,7 +138,7 @@ export function McpCapabilityList({
       <QuickCreateMcpServerDialog
         open={manualOpen}
         onOpenChange={setManualOpen}
-        existingServers={catalog.mcpServers}
+
         onCreate={async (dto) => {
           // Settings adds it inactive for testing first; here it is bound right away, so it must be on.
           const server = await addMcpServer({ ...dto, isActive: true })
@@ -150,7 +150,7 @@ export function McpCapabilityList({
         visible={importOpen}
         onClose={() => setImportOpen(false)}
         onSuccess={createServers}
-        existingServers={catalog.mcpServers}
+
         initialImportMethod="json"
       />
     </CapabilityList>
