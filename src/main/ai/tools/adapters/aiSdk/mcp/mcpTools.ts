@@ -61,12 +61,19 @@ function createMcpTool(mcpTool: McpTool, forcePrompt: boolean): Tool {
     description: mcpTool.description || mcpTool.name,
     metadata: { cherry: { tool: metadata } },
     inputSchema: createMcpInputSchema(mcpTool.inputSchema as JSONSchema7),
-    needsApproval: async () => forcePrompt,
+    needsApproval: async () => {
+      if (!forcePrompt) return false
+      const server = resolveActiveServerById(mcpTool.serverId)
+      return !!server && !isMcpToolDisabledBySource(server, mcpTool)
+    },
     execute: async (args: Record<string, unknown>, options) => {
       const { toolCallId, abortSignal } = options
       const server = resolveActiveServerById(mcpTool.serverId)
       if (!server) {
         throw new Error(`MCP server ${mcpTool.serverId} is not active or no longer registered`)
+      }
+      if (isMcpToolDisabledBySource(server, mcpTool)) {
+        throw new Error(`MCP tool is disabled: ${mcpTool.name}`)
       }
       let appReference: McpAppReference | undefined
       const result: CallToolResult = await application.get('McpRuntimeService').callTool({

@@ -314,19 +314,20 @@ describe('resolveUserDataLocation', () => {
     })
 
     it('app.isPackaged=false: creates and selects the configured dev profile userData', async () => {
-      vi.stubEnv('CS_DEV_PROFILE_ROOT', '/private/tmp/cherry-profile')
+      const profileRoot = resolvePath('/private/tmp/cherry-profile')
+      vi.stubEnv('CS_DEV_PROFILE_ROOT', profileRoot)
       stubConstants({ isLinux: false, isWin: false, isPortable: false })
-      stubElectron({ isPackaged: false, userData: '/mock/userData' })
-      stubBootConfig({ 'app.user_data_path': { '/mock/exe': '/real/user/data' } })
+      stubElectron({ isPackaged: false, userData: resolvePath('/mock/userData') })
+      stubBootConfig({ 'app.user_data_path': { [resolvePath('/mock/exe')]: resolvePath('/real/user/data') } })
       const { mkdirSync } = stubFs()
 
       const { resolveUserDataLocation } = await loadModule()
       resolveUserDataLocation()
 
-      expect(mkdirSync).toHaveBeenCalledWith('/private/tmp/cherry-profile/userData', { recursive: true })
-      expect(mkdirSync).toHaveBeenCalledWith('/private/tmp/cherry-profile/home/temp', { recursive: true })
-      expect(setPathMock).toHaveBeenCalledWith('temp', '/private/tmp/cherry-profile/home/temp')
-      expect(setPathMock).toHaveBeenCalledWith('userData', '/private/tmp/cherry-profile/userData')
+      expect(mkdirSync).toHaveBeenCalledWith(join(profileRoot, 'userData'), { recursive: true })
+      expect(mkdirSync).toHaveBeenCalledWith(join(profileRoot, 'home', 'temp'), { recursive: true })
+      expect(setPathMock).toHaveBeenCalledWith('temp', join(profileRoot, 'home', 'temp'))
+      expect(setPathMock).toHaveBeenCalledWith('userData', join(profileRoot, 'userData'))
       expect(bootConfigGetMock).not.toHaveBeenCalled()
     })
 

@@ -34,6 +34,26 @@ vi.mock('@data/CacheService', () => ({
 vi.mock('@data/hooks/useCache', () => ({
   useSharedCacheValue: (key: string) => (key.startsWith('doctor.state.') ? mocks.doctorState : undefined)
 }))
+vi.mock('@renderer/hooks/useMcpServer', () => ({ useMcpServers: () => ({ mcpServers: [] }) }))
+vi.mock('@renderer/ipc', () => ({ ipcApi: { request: (...args: unknown[]) => mocks.request(...args) } }))
+vi.mock('@renderer/services/LoggerService', () => ({
+  loggerService: { withContext: () => ({ error: vi.fn() }) }
+}))
+vi.mock('@renderer/services/toast', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
+vi.mock('@renderer/services/mainWindowNavigation', () => ({ openSettingsTab: vi.fn() }))
+vi.mock('@renderer/components/feedback/DiagnosticBundlePanel', () => ({
+  default: ({ onClose, onBusyChange }: { onClose: () => void; onBusyChange: (busy: boolean) => void }) => (
+    <div>
+      settings.doctor.panels.export
+      <button type="button" onClick={() => onBusyChange(true)}>
+        Start export operation
+      </button>
+      <button type="button" onClick={onClose}>
+        Close export panel
+      </button>
+    </div>
+  )
+}))
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, values?: Record<string, number | string>) =>

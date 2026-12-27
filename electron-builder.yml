@@ -208,16 +208,14 @@ artifactBuildCompleted: scripts/packaging/artifact-build-completed.js
 releaseInfo:
   releaseNotes: |
     <!--LANG:en-->
-    Cherry Studio Trim 2.2.8
+    Cherry Studio Trim 2.2.12
 
-    - Added Nano Banana 3 image generation and editing.
-    - Updated the Perplexity endpoint and AMD GPU Cloud model catalog.
-    - Backported fixes for MCP installation, the gateway, link cards, file previews, and the Windows portable path.
+    - Added Gemini Helium and Hunyuan 4.1 Flash on OpenRouter.
+    - Improved chat clearing, MCP search, model routing, file previews and Windows tray recovery.
 
     <!--LANG:zh-CN-->
-    Cherry Studio 精简版 2.2.8
+    Cherry Studio 精简版 2.2.12
 
-    - 新增 Nano Banana 3 图像生成和编辑。
-    - 更新 Perplexity 请求端点和 AMD GPU Cloud 模型目录。
-    - 回移植 MCP 安装、统一网关、链接卡片、文件预览和 Windows 便携版路径修复。
+    - 新增 Gemini Helium 和 OpenRouter 的 Hunyuan 4.1 Flash。
+    - 改进对话清空、MCP 搜索、模型路由、文件预览和 Windows 托盘恢复。
     <!--LANG:END-->

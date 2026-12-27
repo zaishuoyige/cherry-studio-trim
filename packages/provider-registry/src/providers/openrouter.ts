@@ -1,7 +1,14 @@
 import { CURRENCY } from '../schemas/enums'
+import type { ReasoningControl } from '../schemas/model'
+import { deriveLegacyReasoningFields } from '../utils/reasoningControls'
 import { fixedSamplingParameterSupport } from './parameterSupports'
 import { defineProvider } from './types'
 import { EFFORT, modeWire } from './wires'
+
+const hy41FlashReasoning: ReasoningControl[] = [
+  { kind: 'effort', values: ['high', 'none'], default: 'high' },
+  { kind: 'toggle', default: true }
+]
 
 export default defineProvider({
   id: 'openrouter',
@@ -70,6 +77,23 @@ export default defineProvider({
   },
   modelsDevProvider: 'openrouter',
   standaloneModelIds: ['gpt-5-4-image-2'],
+  overrides: [
+    {
+      // https://openrouter.ai/api/v1/models/tencent/hy4.1-flash/endpoints
+      apiModelId: 'tencent/hy4.1-flash',
+      limits: { maxOutputTokens: 65_536 },
+      pricing: {
+        input: { currency: CURRENCY.USD, perMillionTokens: 0.035 },
+        output: { currency: CURRENCY.USD, perMillionTokens: 0.1405 },
+        cacheRead: { currency: CURRENCY.USD, perMillionTokens: 0.0015 }
+      },
+      reasoningContracts: {
+        'openai-chat-completions': {
+          support: { controls: hy41FlashReasoning, ...deriveLegacyReasoningFields(hy41FlashReasoning) }
+        }
+      }
+    }
+  ],
   modelTemplates: [
     // OpenRouter owns this moving router alias; DeepSeek does not publish it as
     // a model. Actual usage cost is authoritative, so omit a static alias price.

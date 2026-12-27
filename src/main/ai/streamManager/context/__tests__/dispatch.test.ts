@@ -182,31 +182,11 @@ describe('dispatchStreamRequest — steer', () => {
     expect(preparedWithCtx).toEqual({ hasLiveStream: true })
   })
 
-  // stream-context-1: the workspace-blocked branch was uncovered (the only test stubbed
-  // isAgentSessionWorkspaceError to always-false).
-  it('returns mode:blocked without sending when prepareDispatch throws a workspace error', async () => {
-    mocks.agentCanHandle.mockReturnValue(true)
-    mocks.isWorkspaceErr.mockReturnValue(true)
-    mocks.agentPrepare.mockRejectedValue(new Error('workspace missing'))
+  it('rethrows a prepareDispatch error and does not send', async () => {
+    mocks.persistentPrepare.mockRejectedValue(new Error('boom'))
     const manager = makeManager(true)
 
-    const result = await dispatchStreamRequest(manager, makeSubscriber(), chatReq('agent-session:s1'))
-
-    expect(result).toMatchObject({
-      mode: 'blocked',
-      reason: 'agent-session-workspace',
-      message: 'workspace missing'
-    })
-    expect(manager.send).not.toHaveBeenCalled()
-  })
-
-  it('rethrows a non-workspace prepareDispatch error and does not send', async () => {
-    mocks.agentCanHandle.mockReturnValue(true)
-    mocks.isWorkspaceErr.mockReturnValue(false)
-    mocks.agentPrepare.mockRejectedValue(new Error('boom'))
-    const manager = makeManager(true)
-
-    await expect(dispatchStreamRequest(manager, makeSubscriber(), chatReq('agent-session:s1'))).rejects.toThrow('boom')
+    await expect(dispatchStreamRequest(manager, makeSubscriber(), chatReq('topic-1'))).rejects.toThrow('boom')
     expect(manager.send).not.toHaveBeenCalled()
   })
 

@@ -217,30 +217,27 @@ describe('ResourceCatalogView', () => {
     expect(screen.queryByTestId('resource-create-wizard')).not.toBeInTheDocument()
   })
 
-  it.each(['assistant', 'agent'] as const)(
-    'opens a conversation with the new %s through the matching chat callback',
-    async (kind) => {
-      const controller = createController()
-      resourceCatalogControllerMock.mockReturnValue({
-        ...controller,
-        dialogs: { ...controller.dialogs, createDialogKind: kind, createDialogOpen: true }
-      })
-      const onOpenAssistantChat = vi.fn()
-      const onOpenAgentChat = vi.fn()
-      render(
-        <ResourceCatalogView
-          resourceType={kind}
-          onOpenAssistantChat={onOpenAssistantChat}
-          onOpenAgentChat={onOpenAgentChat}
-        />
-      )
+  it('opens a conversation with the new assistant through the matching chat callback', async () => {
+    const controller = createController()
+    resourceCatalogControllerMock.mockReturnValue({
+      ...controller,
+      dialogs: { ...controller.dialogs, createDialogKind: 'assistant', createDialogOpen: true }
+    })
+    const onOpenAssistantChat = vi.fn()
+    const onOpenAgentChat = vi.fn()
+    render(
+      <ResourceCatalogView
+        resourceType="assistant"
+        onOpenAssistantChat={onOpenAssistantChat}
+        onOpenAgentChat={onOpenAgentChat}
+      />
+    )
 
-      fireEvent.click(await screen.findByRole('button', { name: 'start conversation' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'start conversation' }))
 
-      expect(kind === 'agent' ? onOpenAgentChat : onOpenAssistantChat).toHaveBeenCalledExactlyOnceWith('created-id')
-      expect(kind === 'agent' ? onOpenAssistantChat : onOpenAgentChat).not.toHaveBeenCalled()
-    }
-  )
+    expect(onOpenAssistantChat).toHaveBeenCalledExactlyOnceWith('created-id')
+    expect(onOpenAgentChat).not.toHaveBeenCalled()
+  })
 
   it('filters controller resources before rendering the grid', () => {
     const enabledSkill = { id: 'enabled', type: 'skill', raw: { isGlobalEnabled: true } } as ResourceItem

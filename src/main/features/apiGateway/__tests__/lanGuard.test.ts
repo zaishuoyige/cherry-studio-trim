@@ -29,49 +29,44 @@ describe('screenLanRequest', () => {
   beforeEach(() => {
     MockMainPreferenceServiceUtils.resetMocks()
     MockMainPreferenceServiceUtils.setPreferenceValue('feature.api_gateway.enabled', true)
-    MockMainPreferenceServiceUtils.setPreferenceValue('feature.api_gateway.host', '0.0.0.0')
+    MockMainPreferenceServiceUtils.setPreferenceValue('feature.api_gateway.lan_http_enabled', false)
   })
 
   it('lets a loopback caller through', () => {
     expect(screenLanRequest(requestFrom('POST', '127.0.0.1'), '/v1/chat/completions')).toBeUndefined()
   })
 
-  it.each(['192.168.1.8', 'fd00::2', '2001:db8::2'])('blocks non-loopback HTTP callers from %s', (address) => {
-    expect(screenLanRequest(requestFrom('POST', address), '/v1/chat/completions')).toEqual({
-      error: expect.stringContaining('not reachable over the LAN')
-    })
-  })
-
   it.each(['192.168.1.8', 'fd00::2', '2001:db8::2'])(
-    'lets %s reach only the remote-access WebSocket upgrade',
+    'blocks non-loopback HTTP callers from %s when LAN HTTP is disabled',
     (address) => {
-      expect(
-        screenLanRequest(requestFrom('GET', address, { upgrade: 'websocket' }), '/v1/remote/connect')
-      ).toBeUndefined()
-      expect(screenLanRequest(requestFrom('GET', address), '/v1/remote/connect')).toEqual({
+      expect(screenLanRequest(requestFrom('POST', address), '/v1/chat/completions')).toEqual({
         error: expect.stringContaining('not reachable over the LAN')
       })
+    }
+  )
+
+  it.each(['192.168.1.8', 'fd00::2', '2001:db8::2'])(
+    'lets %s reach model API endpoints when LAN HTTP is enabled while blocking non-model routes',
+    (address) => {
+      MockMainPreferenceServiceUtils.setPreferenceValue('feature.api_gateway.lan_http_enabled', true)
+      expect(screenLanRequest(requestFrom('POST', address), '/v1/chat/completions')).toBeUndefined()
+      expect(screenLanRequest(requestFrom('GET', address), '/v1/models')).toBeUndefined()
       expect(screenLanRequest(requestFrom('GET', address), '/v1/mcps/x/mcp')).toEqual({
         error: expect.stringContaining('not reachable over the LAN')
       })
     }
   )
 
-  it.each(['127.0.0.1', '192.168.1.8', '::1', 'fd00::2'])(
-    'blocks remote upgrades from %s when only a local lease keeps the gateway running',
+  it.each(['192.168.1.8', 'fd00::2'])(
+    'blocks non-loopback callers from %s when the gateway is disabled while keeping loopback open',
     (address) => {
       MockMainPreferenceServiceUtils.setPreferenceValue('feature.api_gateway.enabled', false)
-      expect(screenLanRequest(requestFrom('GET', address, { upgrade: 'websocket' }), '/v1/remote/connect')).toEqual({
+      MockMainPreferenceServiceUtils.setPreferenceValue('feature.api_gateway.lan_http_enabled', true)
+      expect(screenLanRequest(requestFrom('POST', address), '/v1/chat/completions')).toEqual({
         error: 'Forbidden: LAN access is disabled'
       })
       expect(screenLanRequest(requestFrom('GET', '127.0.0.1'), '/health')).toBeUndefined()
+      expect(screenLanRequest(requestFrom('GET', '::1'), '/health')).toBeUndefined()
     }
   )
-
-  it('reports disabled LAN access before the route restriction', () => {
-    MockMainPreferenceServiceUtils.setPreferenceValue('feature.api_gateway.host', '127.0.0.1')
-    expect(screenLanRequest(requestFrom('GET', '192.168.1.8'), '/v1/remote/connect')).toEqual({
-      error: 'Forbidden: LAN access is disabled'
-    })
-  })
 })

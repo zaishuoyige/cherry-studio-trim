@@ -41,7 +41,7 @@ vi.mock('@application', async () => {
   const result = mockApplicationFactory()
   const originalGetPath = result.application.getPath.getMockImplementation()!
   result.application.getPath.mockImplementation((key: string, filename?: string) => {
-    if (key === 'feature.onnxruntime.binary') return filename ? path.join(toolchainDir, filename) : toolchainDir
+    if (key === 'feature.sherpa_onnx.binary') return filename ? path.join(toolchainDir, filename) : toolchainDir
     return originalGetPath(key, filename)
   })
   return result

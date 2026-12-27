@@ -25,8 +25,8 @@ describe('@cherrystudio/provider-registry bundling contract', () => {
   })
 
   it('externalizes dependency subpath imports in the main build', () => {
-    expect(isMainExternalModule('@vectorstores/readers')).toBe(true)
-    expect(isMainExternalModule('@vectorstores/readers/html')).toBe(true)
+    expect(isMainExternalModule('@node-rs/xxhash')).toBe(true)
+    expect(isMainExternalModule('@node-rs/xxhash/html')).toBe(true)
     expect(isMainExternalModule('@cherrystudio/provider-registry')).toBe(false)
     expect(isMainExternalModule('@cherrystudio/provider-registry/node')).toBe(false)
   })

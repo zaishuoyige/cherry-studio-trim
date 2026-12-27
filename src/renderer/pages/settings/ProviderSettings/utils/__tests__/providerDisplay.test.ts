@@ -9,7 +9,8 @@ vi.mock('@renderer/i18n/label', () => ({ getProviderLabelKey: (id: string) => id
 vi.mock('@shared/utils/provider', () => ({
   isCherryAIProvider: (p: Provider) => p.id === 'cherryai',
   isLoginBasedProvider: (p: Provider) =>
-    p.authMethods !== undefined && p.authMethods.length > 0 && !p.authMethods.includes('api-key')
+    p.authMethods !== undefined && p.authMethods.length > 0 && !p.authMethods.includes('api-key'),
+  matchesPreset: (p: Provider, presetId: string) => p.id === presetId || p.presetProviderId === presetId
 }))
 
 const { isProviderPresetInstanceSource } = await import('../providerDisplay')

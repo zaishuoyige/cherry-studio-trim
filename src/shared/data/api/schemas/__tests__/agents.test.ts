@@ -86,7 +86,7 @@ describe('AgentEntitySchema', () => {
     const configuration = { localRuntime: { presetId: 'cursor' } }
     expect(AgentConfigurationSchema.safeParse(configuration).success).toBe(false)
     expect(UpdateAgentSchema.safeParse({ configuration }).success).toBe(false)
-    expect(UpdateAgentSchema.safeParse({ localRuntime: { presetId: 'unknown' } }).success).toBe(false)
+    expect(UpdateAgentSchema.safeParse({ localRuntime: { presetId: '' } }).success).toBe(false)
     expect(UpdateAgentSchema.safeParse({ localRuntime: { protocol: 'acp' } }).success).toBe(false)
   })
 

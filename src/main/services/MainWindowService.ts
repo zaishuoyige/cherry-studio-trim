@@ -58,6 +58,7 @@ export class MainWindowService extends BaseService {
   // should NOT touch this field — use WindowManager.broadcastToType() / showMainWindow()
   // / getWindowsByType().
   private mainWindow: BrowserWindow | null = null
+  private hiddenToTrayWindow: BrowserWindow | null = null
   private lastRendererProcessCrashTime: number = 0
   private readonly agentDevPreviewRequestPolicy = new AgentDevPreviewRequestPolicy()
   private readonly agentHtmlArtifactRequestPolicy = new AgentHtmlArtifactRequestPolicy()
@@ -105,6 +106,7 @@ export class MainWindowService extends BaseService {
     this.registerDisposable(
       windowManager.onWindowCreatedByType(WindowType.Main, ({ window }) => {
         this.mainWindow = window
+        this.hiddenToTrayWindow = null
         this.setupMainWindow(window)
         this._onMainWindowCreated.fire(window)
         // Tab attach delivery is only valid while the renderer's listener is
@@ -119,6 +121,7 @@ export class MainWindowService extends BaseService {
     this.registerDisposable(
       windowManager.onWindowDestroyedByType(WindowType.Main, () => {
         this.mainWindow = null
+        this.hiddenToTrayWindow = null
         // Destroyed-before-ready leaves the launch flag armed; clear it so the
         // next rebuild is not suppressed. Also drops tab delivery readiness
         // (queue is kept — it flushes into the next ready renderer).
@@ -177,6 +180,7 @@ export class MainWindowService extends BaseService {
   }
 
   protected async onDestroy() {
+    this.hiddenToTrayWindow = null
     this._onMainWindowCreated.dispose()
   }
 
@@ -553,6 +557,7 @@ export class MainWindowService extends BaseService {
     if (isWin) {
       const restoreOpacity = () => {
         if (!mainWindow.isDestroyed()) {
+          if (this.hiddenToTrayWindow === mainWindow) this.hiddenToTrayWindow = null
           mainWindow.setOpacity(1)
           mainWindow.setSkipTaskbar(false)
         }
@@ -762,14 +767,24 @@ export class MainWindowService extends BaseService {
 
     const mainWindow = this.mainWindow
     if (mainWindow && !mainWindow.isDestroyed()) {
+      const isMinimized = mainWindow.isMinimized()
+      const wasHiddenToTray = this.hiddenToTrayWindow === mainWindow
+      this.hiddenToTrayWindow = null
+      const minimumSize = isWin && isMinimized && wasHiddenToTray ? mainWindow.getMinimumSize() : undefined
+      // Avoid applying the minimum at the wrong DPI during Windows tray recovery.
+      if (minimumSize) mainWindow.setMinimumSize(0, 0)
       // Repair tray appearance before exposing the window; listeners cover out-of-band restores.
       if (isWin) {
         mainWindow.setOpacity(1)
         mainWindow.setSkipTaskbar(false)
       }
-      if (mainWindow.isMinimized()) {
-        mainWindow.restore()
-        if (isWin) mainWindow.show()
+      if (isMinimized) {
+        try {
+          mainWindow.restore()
+          if (isWin) mainWindow.show()
+        } finally {
+          if (minimumSize && !mainWindow.isDestroyed()) mainWindow.setMinimumSize(minimumSize[0], minimumSize[1])
+        }
         mainWindow.focus()
         if (isMac) app.focus({ steal: true })
         this.pushMainWindowInitData(initData)
@@ -875,6 +890,7 @@ export class MainWindowService extends BaseService {
     win.setSkipTaskbar(true)
     win.minimize()
     win.hide()
+    this.hiddenToTrayWindow = win
   }
 
   /**

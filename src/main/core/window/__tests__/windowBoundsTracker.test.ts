@@ -13,7 +13,7 @@ import type { WindowBoundsState } from '@shared/data/cache/cacheValueTypes'
 const { getDisplayMatching } = vi.hoisted(() => ({ getDisplayMatching: vi.fn() }))
 vi.mock('electron', () => ({ screen: { getDisplayMatching } }))
 
-const { injectSavedBounds, peekSavedState, persistNow } = await import('../windowBoundsTracker')
+const { clearSavedBounds, injectSavedBounds, peekSavedState, persistNow } = await import('../windowBoundsTracker')
 
 // ─── Display fixtures ──────────────────────────────────────────
 // PRIMARY at the origin; SECONDARY to its right. workArea is slightly shorter
@@ -176,4 +176,12 @@ describe('persistNow', () => {
   })
 })
 
-describe('clearSavedBounds', () => {})
+describe('clearSavedBounds', () => {
+  it('preserves the saved geometry of other windows', () => {
+    const other = savedRect({ x: 350 })
+    seedBounds({ [WindowType.Main]: savedRect(), [WindowType.Print]: other })
+    clearSavedBounds(WindowType.Main)
+    expect(peekSavedState(WindowType.Main)).toBeUndefined()
+    expect(peekSavedState(WindowType.Print)).toEqual(other)
+  })
+})

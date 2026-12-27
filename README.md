@@ -1,8 +1,8 @@
 # Cherry Studio Trim
 
-This fork tracks Cherry Studio Community Edition v2.2.8 through selected backports. It removes hosted telemetry, update checks, and selected bundled features. It is distributed under the same GNU Affero General Public License v3.0 (AGPL-3.0) as Cherry Studio.
+This fork tracks Cherry Studio Community Edition v2.2.12 through selected backports. It removes hosted telemetry, update checks, and selected bundled features. It is distributed under the same GNU Affero General Public License v3.0 (AGPL-3.0) as Cherry Studio.
 
-[Upstream source at v2.2.8](https://github.com/CherryHQ/cherry-studio/tree/v2.2.8) · [License](LICENSE)
+[Upstream source at v2.2.12](https://github.com/CherryHQ/cherry-studio/tree/v2.2.12) · [License](LICENSE)
 
 <h1 align="center">
   <a href="https://github.com/CherryHQ/cherry-studio/releases">

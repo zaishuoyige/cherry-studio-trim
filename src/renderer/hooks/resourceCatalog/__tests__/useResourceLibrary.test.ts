@@ -151,55 +151,15 @@ describe('useResourceLibrary', () => {
     expect(result.current.allResources).toMatchObject([{ id: 'assistant-1', groupId: 'group-work', groupName: 'Work' }])
   })
 
-  it('uses backend-resolved model names for agent resource cards', () => {
+  it('returns empty resources for removed agent resource type', () => {
     mocks.useAgentList.mockReturnValue(listResult([{ ...agentListItem, modelName: 'Claude Sonnet 4.5' }]))
 
     const { result } = renderResourceLibrary({ resourceType: 'agent' })
 
-    expect(result.current.allResources).toMatchObject([{ id: 'agent-1', type: 'agent', model: 'Claude Sonnet 4.5' }])
+    expect(result.current.allResources).toEqual([])
   })
 
-  it('forwards trimmed agent search to the server and retains the builtin display fallback', () => {
-    mocks.useAgentList.mockReturnValue(
-      listResult([
-        {
-          ...agentListItem,
-          name: 'Cherry Assistant',
-          configuration: { builtin_role: 'assistant' },
-          model: null
-        }
-      ])
-    )
-
-    const { result } = renderResourceLibrary({ resourceType: 'agent', search: '诊断' })
-    expect(result.current.resources.map((resource) => resource.id)).toEqual(['agent-1'])
-  })
-
-  it('does not apply a second client-only agent search filter', () => {
-    mocks.useAgentList.mockReturnValue(
-      listResult([
-        {
-          ...agentListItem,
-          name: 'Cherry Assistant',
-          configuration: { builtin_role: 'assistant' },
-          model: null
-        }
-      ])
-    )
-
-    const { result } = renderResourceLibrary({ resourceType: 'agent', search: 'nonexistent' })
-    expect(result.current.resources.map((resource) => resource.id)).toEqual(['agent-1'])
-  })
-
-  it('omits the agent card model when the backend cannot resolve a modelName', () => {
-    mocks.useAgentList.mockReturnValue(listResult([agentListItem]))
-
-    const { result } = renderResourceLibrary({ resourceType: 'agent' })
-
-    expect(result.current.allResources[0]?.model).toBeUndefined()
-  })
-
-  it('passes skill search to the backend and ignores activeGroupId', () => {
+  it('returns empty resources for removed skill resource type', () => {
     mocks.useSkillList.mockReturnValue(
       listResult([
         {
@@ -217,7 +177,7 @@ describe('useResourceLibrary', () => {
       activeGroupId: '11111111-1111-4111-8111-111111111111',
       search: ' summary '
     })
-    expect(result.current.resources.map((resource) => resource.id)).toEqual(['skill-filtered'])
+    expect(result.current.resources).toEqual([])
   })
 
   it('maps prompt resources and forwards search without tag filters', () => {

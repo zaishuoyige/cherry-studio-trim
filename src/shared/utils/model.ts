@@ -86,6 +86,7 @@ export const isTextToImageModel = (model: Model): boolean =>
   !model.capabilities.includes(MODEL_CAPABILITY.REASONING)
 
 export const isNonChatModel = (model: Model): boolean =>
+  model.supportsChat === false ||
   endpointImpliedCapability(model.endpointTypes?.[0]) != null ||
   isEmbeddingModel(model) ||
   isRerankModel(model) ||
@@ -238,7 +239,7 @@ export const isGemini3Model = (model: Model): boolean => isGemini3ModelId(getRaw
 
 /** Gemini 4 uses level-based thinking and ignores sampling parameters. */
 export const isGemini4Model = (model: Model): boolean =>
-  /^gemini-4(?:[.-]|$)/.test(getLowerBaseModelName(getRawModelId(model)))
+  /^gemini-(?:4(?:[.-]|$)|helium(?:$|[ @:-]))/.test(getLowerBaseModelName(getRawModelId(model)))
 
 /** Check if model is a Grok model */
 export const isGrokModel = (model: Model): boolean =>

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Mutable platform flags — flipped per test via `platform.isMac = true` etc.
 const platform = vi.hoisted(() => ({
@@ -20,7 +20,8 @@ type RegistryEntry = WindowTypeMetadata
 // Inject test fixtures into the real registry (isolated by setting unique WindowType keys).
 // Using SelectionAction/SelectionToolbar entries already shipped by the registry would couple
 // these tests to their current config. Instead, we swap them out for minimal fixtures per test.
-const fixtureKey = WindowType.Print // reuse the enum value; we overwrite the entry below
+const fixtureKey = WindowType.Print // reuse the enum value; we overwrite and restore the entry below
+const originalFixtureEntry = WINDOW_TYPE_REGISTRY[fixtureKey]
 
 function setFixture(entry: RegistryEntry): void {
   ;(WINDOW_TYPE_REGISTRY as Record<string, RegistryEntry>)[fixtureKey] = entry
@@ -35,6 +36,12 @@ function resetPlatform(): void {
 describe('mergeWindowOptions', () => {
   beforeEach(() => {
     resetPlatform()
+  })
+
+  afterAll(() => {
+    if (originalFixtureEntry) {
+      setFixture(originalFixtureEntry)
+    }
   })
 
   it('returns the baseOptions when no platformOverrides are set', () => {

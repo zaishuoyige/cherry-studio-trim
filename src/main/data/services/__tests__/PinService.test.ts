@@ -113,13 +113,12 @@ describe('PinService', () => {
       expect(pinService.listByEntityType('agent')).not.toContainEqual(expect.objectContaining({ id: result.id }))
     })
 
-    it('should publish agent session read-model effects for session pins', () => {
+    it('should publish pin read-model effects for session pins', () => {
       const result = pinService.pin({ entityType: 'session', entityId: ENTITY_ID_1 })
 
       expect(notifyDataApiDataChangeMock).toHaveBeenCalledExactlyOnceWith([
         { endpoint: '/pins', kind: 'membership', entityIds: [result.id] },
-        { endpoint: '/pins/:id', entityIds: [result.id] },
-        { endpoint: '/agent-sessions', kind: 'membership', dimension: 'pinned', entityIds: [ENTITY_ID_1] }
+        { endpoint: '/pins/:id', entityIds: [result.id] }
       ])
     })
   })

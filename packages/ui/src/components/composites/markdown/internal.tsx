@@ -25,6 +25,59 @@ import {
 } from 'streamdown'
 import type { Pluggable } from 'unified'
 
+const INLINE_CODE_TRAILING_RE = /(`)([^`]*?)$/
+const WHITESPACE_OR_MARKERS_RE = /^[\s_~*`]*$/
+const SINGLE_LINE_TRIPLE_BACKTICK_RE = /^```[^`\n]*```?$/
+
+function isPartOfTripleBacktick(text: string, index: number): boolean {
+  return (
+    text.substring(index, index + 3) === '```' ||
+    (index > 0 && text.substring(index - 1, index + 2) === '```') ||
+    (index > 1 && text.substring(index - 2, index + 1) === '```')
+  )
+}
+
+function countSingleBackticks(text: string): number {
+  let count = 0
+  let inCodeBlock = false
+  let inInlineCode = false
+  for (let i = 0; i < text.length; i += 1) {
+    // CommonMark backslashes escape backticks only outside code spans and fenced blocks.
+    if (!inInlineCode && !inCodeBlock && text[i] === '\\' && i + 1 < text.length && text[i + 1] === '`') {
+      i += 1
+      continue
+    }
+    if (!inInlineCode && text.substring(i, i + 3) === '```') {
+      inCodeBlock = !inCodeBlock
+      i += 2
+      continue
+    }
+    if (!inCodeBlock && text[i] === '`' && !isPartOfTripleBacktick(text, i)) {
+      inInlineCode = !inInlineCode
+      count += 1
+    }
+  }
+  return count
+}
+
+function handleInlineCode(text: string): string {
+  if (SINGLE_LINE_TRIPLE_BACKTICK_RE.test(text) && !text.includes('\n')) {
+    return text.endsWith('``') && !text.endsWith('```') ? `${text}\`` : text
+  }
+  const match = text.match(INLINE_CODE_TRAILING_RE)
+  if (match && (text.match(/```/g)?.length ?? 0) % 2 === 0) {
+    const content = match[2]
+    if (!content || WHITESPACE_OR_MARKERS_RE.test(content)) return text
+    if (countSingleBackticks(text) % 2 === 1) return `${text}\``
+  }
+  return text
+}
+
+const STREAMDOWN_REMEND_OPTIONS = {
+  inlineCode: false,
+  handlers: [{ name: 'inlineCode', handle: handleInlineCode, priority: 50 }]
+}
+
 import { MarkdownBlockContext } from './context'
 import { FootnoteLink, FootnoteSection } from './footnotes'
 import { rehypeHeadingIds, rehypePrefixSvgReferences, rehypePreserveAnchorTargets } from './plugins'
@@ -261,6 +314,7 @@ export function MarkdownCore({
           disallowedElements={disallowedElements}
           urlTransform={urlTransform}
           parseIncompleteMarkdown={parseIncompleteMarkdown}
+          remend={STREAMDOWN_REMEND_OPTIONS}
           parseMarkdownIntoBlocksFn={parseMarkdownIntoBlocksFn}
           normalizeHtmlIndentation
           remarkRehypeOptions={remarkRehypeOptions}

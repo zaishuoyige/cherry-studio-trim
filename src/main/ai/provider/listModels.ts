@@ -39,6 +39,7 @@ import {
   isAIGatewayProvider,
   isGeminiProvider,
   isOllamaProvider,
+  isSupportedOpenRouterChatModel,
   isVertexProvider,
   matchesPreset
 } from '@shared/utils/provider'
@@ -81,6 +82,7 @@ import {
   VercelGatewayModelsResponseSchema,
   VertexPublisherModelsResponseSchema
 } from './listModelsSchemas'
+import { resolveLmStudioServerRoot } from './lmstudio'
 import { isVertexMaasModelId } from './vertex'
 
 const logger = loggerService.withContext('ModelListService')
@@ -764,7 +766,7 @@ const openRouterFetcher: ModelFetcher = {
       ...embedModelsResponse.data,
       ...imageModelsResponse.data,
       ...rerankModelsResponse.data
-    ]
+    ].filter((m) => isSupportedOpenRouterChatModel(provider, m.id))
     return listing(
       dedup(all, (m) => m.id).map((m) => {
         const imageModel = imageModelsById.get(m.id)
@@ -1010,8 +1012,10 @@ async function listOpenAICompatibleModels(
     abortSignal: signal
   })
   warnSkippedOpenAIModelEntries(provider.id, response)
+  const models = dedup(response.data, (m) => m.id)
+  const chatModels = models.filter((m) => isSupportedOpenRouterChatModel(provider, m.id))
   return listing(
-    dedup(response.data, (m) => m.id).map((m) =>
+    chatModels.map((m) =>
       toModel(m.id, provider, {
         name: m.name || m.id,
         ownedBy: m.owned_by
@@ -1225,7 +1229,7 @@ const lmStudioFetcher: ModelFetcher = {
   match: (p) => matchesPreset(p, SystemProviderIds.lmstudio),
   fetch: async (provider, signal) => {
     // Both native and OpenAI-compatible endpoints must resolve from the server root.
-    const root = withoutTrailingApiVersion(formatApiHost(getBaseUrl(provider), false).replace(/\/api\/v[01]$/, ''))
+    const root = resolveLmStudioServerRoot(getBaseUrl(provider))
     let response: z.infer<typeof LMStudioModelsResponseSchema>
     try {
       response = await getFromApi({

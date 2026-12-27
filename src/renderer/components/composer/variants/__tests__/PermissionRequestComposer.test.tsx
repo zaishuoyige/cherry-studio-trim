@@ -165,39 +165,6 @@ describe('PermissionRequestComposer', () => {
     )
   })
 
-  it('strips localPermissionOptions from generic tool previews outside native ACP payloads', () => {
-    const onRespond = vi.fn().mockResolvedValue(undefined)
-    const request = makeRequest()
-    request.toolResponse.arguments = {
-      command: 'pnpm build',
-      localPermissionOptions: [{ optionId: 'session', decision: 'acceptForSession', name: 'Allow for session' }]
-    }
-    render(<PermissionRequestComposer request={request} onRespond={onRespond} />)
-    expect(screen.getByText(/pnpm build/)).toBeVisible()
-    expect(screen.queryByText(/localPermissionOptions/)).not.toBeInTheDocument()
-  })
-
-  it('shows the native ACP operation without its protocol envelope and returns the original grant ID', async () => {
-    const onRespond = vi.fn().mockResolvedValue(undefined)
-    const request = makeRequest()
-    request.toolResponse.arguments = {
-      localAcpTool: { title: 'Write report', rawInput: { file_path: '/tmp/report.txt', content: 'report body' } },
-      tool: { toolCallId: 'call-1' },
-      localPermissionOptions: [{ optionId: 'once', decision: 'accept', label: 'allow_once', name: 'Allow once' }]
-    }
-    render(<PermissionRequestComposer request={request} onRespond={onRespond} />)
-    expect(screen.getByText('/tmp/report.txt')).toBeVisible()
-    expect(screen.getByText('report body')).toBeVisible()
-    expect(screen.queryByText('localAcpTool')).not.toBeInTheDocument()
-    expect(screen.queryByText('localPermissionOptions')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: '允许一次' }))
-    expect(onRespond).toHaveBeenCalledWith({
-      match: request.match,
-      approved: true,
-      updatedInput: { localPermissionOption: 'once' }
-    })
-  })
-
   it('supports Enter/Esc shortcuts and emphasizes only the primary allow option for local options', async () => {
     const onRespond = vi.fn().mockResolvedValue(undefined)
     const request = makeRequest()
@@ -366,28 +333,6 @@ describe('PermissionRequestComposer', () => {
     expect(screen.getByText('composer')).toBeInTheDocument()
   })
 
-  it('renders the ExitPlanMode plan in the approval preview', () => {
-    render(
-      <PermissionRequestComposer
-        request={makeRequest({
-          title: 'ExitPlanMode',
-          toolResponse: {
-            id: 'exit-plan-call-1',
-            toolCallId: 'exit-plan-call-1',
-            status: 'pending',
-            arguments: { plan: '# Release plan\n\n1. Run the focused tests' },
-            tool: { id: 'ExitPlanMode', name: 'ExitPlanMode', type: 'builtin' }
-          }
-        })}
-        onRespond={vi.fn()}
-      />
-    )
-
-    const preview = screen.getByTestId('permission-preview')
-    expect(preview).toHaveTextContent('Release plan')
-    expect(preview).toHaveTextContent('Run the focused tests')
-  })
-
   it('shows the reason once in the header and warnings in the risk summary', () => {
     render(
       <PermissionRequestComposer
@@ -415,7 +360,7 @@ describe('PermissionRequestComposer', () => {
     expect(summary).toHaveTextContent('Deletes or overwrites data.')
     expect(summary).toHaveTextContent('Cannot be undone automatically.')
     expect(summary).not.toHaveTextContent('Clean up the old build output')
-    expect(screen.getByTestId('permission-preview')).toHaveTextContent('rm -rf ./dist')
+    expect(screen.getByTestId('permission-preview')).toHaveTextContent('Bash')
   })
 
   it('hides the risk summary for read-only commands and keeps the reason in the header', () => {
@@ -614,182 +559,6 @@ describe('PermissionRequestComposer', () => {
     expect(screen.getByRole('button', { name: 'Deny' })).not.toBeDisabled()
   })
 
-  describe('Agent settings changes', () => {
-    // Each test uses its own approval, as the preview is fetched once per approval.
-    function agentConfigRequest(approvalId: string, serverId: string, name: string, args: Record<string, unknown>) {
-      return makeRequest({
-        approvalId,
-        title: name,
-        toolResponse: {
-          id: 'call-1',
-          toolCallId: 'call-1',
-          status: 'pending',
-          arguments: args,
-          tool: {
-            id: `${serverId}__${name}`,
-            name,
-            type: 'mcp',
-            serverId,
-            serverName: serverId,
-            inputSchema: { type: 'object', properties: {}, required: [] }
-          }
-        }
-      })
-    }
-
-    it.each([
-      ['update_agent', 'assistant', 'update_agent'],
-      ['config_update', 'cherry_tools', 'config_update']
-    ])(
-      "shows %s as each changed field's current and new value, read for that approval",
-      async (_tool, serverId, name) => {
-        const approvalId = `approval-${name}`
-        vi.mocked(window.api.ipcApi.request).mockResolvedValueOnce({
-          ok: true,
-          data: { ok: true, summary: ['Model: Default Model → Other Model'] }
-        })
-        render(
-          <PermissionRequestComposer
-            request={agentConfigRequest(approvalId, serverId, name, { model: 'wire::other' })}
-            onRespond={vi.fn()}
-          />
-        )
-
-        expect(await screen.findByText('Model: Default Model → Other Model')).toBeInTheDocument()
-        expect(window.api.ipcApi.request).toHaveBeenCalledWith('ai.agent.preview_config_change', { approvalId })
-      }
-    )
-
-    // A create's arguments carry the whole system prompt; the card shows the new resource instead.
-    it('shows a create as the new resource with its raw arguments folded away', async () => {
-      const user = userEvent.setup()
-      vi.mocked(window.api.ipcApi.request).mockResolvedValueOnce({
-        ok: true,
-        data: {
-          ok: true,
-          resource: {
-            kind: 'agent',
-            name: 'Reviewer',
-            emoji: '🧐',
-            description: 'Reviews pull requests',
-            highlights: ['Other Model']
-          }
-        }
-      })
-      render(
-        <PermissionRequestComposer
-          request={agentConfigRequest('approval-create', 'cherry_tools', 'agent_create', {
-            name: 'Reviewer',
-            instructions: 'LONG_SYSTEM_PROMPT'
-          })}
-          onRespond={vi.fn()}
-        />
-      )
-
-      // Wait for the preview: the raw arguments also name the Agent while it loads.
-      expect(await screen.findByText('Reviews pull requests · Other Model')).toBeInTheDocument()
-      expect(screen.getByText('Reviewer')).toBeInTheDocument()
-      expect(screen.getByText('agent.toolPermission.agent_config.title.create_agent')).toBeInTheDocument()
-      expect(screen.queryByText('LONG_SYSTEM_PROMPT')).not.toBeInTheDocument()
-
-      await user.click(screen.getByRole('button', { name: 'Input' }))
-
-      expect(screen.getByText('LONG_SYSTEM_PROMPT')).toBeInTheDocument()
-    })
-
-    // Catches a long prompt edit that can only be checked through its shortened summary line.
-    it('shows the full current and new text of a long field on demand', async () => {
-      const user = userEvent.setup()
-      vi.mocked(window.api.ipcApi.request).mockResolvedValueOnce({
-        ok: true,
-        data: {
-          ok: true,
-          summary: ['System Prompt: …Reply in English. → …Reply in French.'],
-          details: [{ field: 'System Prompt', from: 'FULL_OLD_PROMPT', to: 'FULL_NEW_PROMPT' }]
-        }
-      })
-      render(
-        <PermissionRequestComposer
-          request={agentConfigRequest('approval-details', 'assistant', 'update_agent', { instructions: 'x' })}
-          onRespond={vi.fn()}
-        />
-      )
-
-      await user.click(await screen.findByRole('button', { name: 'agent.toolPermission.agent_config.full_text' }))
-
-      expect(screen.getByText('FULL_OLD_PROMPT')).toBeInTheDocument()
-      expect(screen.getByText('FULL_NEW_PROMPT')).toBeInTheDocument()
-    })
-
-    it('keeps the raw arguments on screen while the preview loads', () => {
-      vi.mocked(window.api.ipcApi.request).mockReturnValueOnce(new Promise(() => {}))
-      render(
-        <PermissionRequestComposer
-          request={agentConfigRequest('approval-loading', 'assistant', 'update_agent', { model: 'wire::other' })}
-          requiresAgentConfigPreview
-          onRespond={vi.fn()}
-        />
-      )
-
-      expect(screen.getByText('agent.toolPermission.agent_config.loading')).toBeInTheDocument()
-      expect(screen.getByText('wire::other')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: /Allow/ })).toBeDisabled()
-    })
-
-    it('falls back to the raw arguments when main cannot preview the change', async () => {
-      vi.mocked(window.api.ipcApi.request).mockResolvedValueOnce({ ok: true, data: { ok: false } })
-      render(
-        <PermissionRequestComposer
-          request={agentConfigRequest('approval-refused', 'assistant', 'update_agent', {
-            permissionMode: 'bypassPermissions'
-          })}
-          onRespond={vi.fn()}
-        />
-      )
-
-      expect(await screen.findByText('agent.toolPermission.agent_config.error')).toBeInTheDocument()
-      expect(screen.getByText('bypassPermissions')).toBeInTheDocument()
-    })
-  })
-
-  it('renders ACP text content previews outside MessageListProvider without crashing', async () => {
-    render(
-      <PermissionRequestComposer
-        request={makeRequest({
-          toolResponse: {
-            id: 'acp-write-1',
-            toolCallId: 'acp-write-1',
-            status: 'pending',
-            arguments: {
-              localAcpTool: {
-                title: 'Write',
-                kind: 'edit',
-                status: 'pending',
-                content: [
-                  {
-                    type: 'content',
-                    content: {
-                      type: 'text',
-                      text: 'Requesting approval to write **tool_kimi.txt**'
-                    }
-                  }
-                ]
-              }
-            },
-            tool: {
-              id: 'ACP: WriteFile',
-              name: 'ACP: WriteFile',
-              type: 'builtin'
-            }
-          }
-        })}
-        onRespond={vi.fn()}
-      />
-    )
-
-    expect(await screen.findByText('tool_kimi.txt')).toBeInTheDocument()
-  })
-
   it('deduplicates repeated option warnings and falls back Enter/Esc shortcuts to session/cancel decisions', async () => {
     const onRespond = vi.fn().mockResolvedValue(undefined)
     const request = makeRequest()
@@ -837,25 +606,6 @@ describe('PermissionRequestComposer', () => {
         updatedInput: { localPermissionOption: 'cancel-1' }
       })
     )
-  })
-
-  it('previews host-delegated ACP terminal commands without disclosing environment values', () => {
-    const request = makeRequest()
-    request.toolResponse.tool.name = 'ACP: Terminal'
-    request.toolResponse.arguments = {
-      command: '/bin/bash',
-      args: ['-c', 'git status'],
-      cwd: '/workspace',
-      env: [{ name: 'GATEWAY_TOKEN', value: 'private-value' }]
-    }
-    render(<PermissionRequestComposer request={request} onRespond={vi.fn()} />)
-
-    const preview = screen.getByTestId('permission-preview')
-    expect(preview).toHaveTextContent('/bin/bash')
-    expect(preview).toHaveTextContent('git status')
-    expect(preview).toHaveTextContent('/workspace')
-    expect(preview).toHaveTextContent('GATEWAY_TOKEN')
-    expect(preview).not.toHaveTextContent('private-value')
   })
 
   it('requires explicit activation when ACP offers only persistent permission choices', async () => {

@@ -476,6 +476,41 @@ describe('ErrorDetailContent diagnostics', () => {
     )
   })
 
+  it.each<SerializedError>([
+    { name: null, message: 'Invalid request', stack: null, statusCode: 422 },
+    { name: null, message: 'Too many requests', stack: null, statusCode: 429 },
+    {
+      name: 'AI_DownloadError',
+      message: 'Download failed',
+      stack: null,
+      statusCode: 503,
+      cause: null,
+      url: 'https://example.com',
+      statusText: 'Unavailable'
+    }
+  ])('shows the saved status $statusCode once in error details', async (error) => {
+    const user = userEvent.setup()
+    renderErrorDetailContent({ error })
+    await user.click(screen.getByRole('button', { name: 'View Details' }))
+
+    expect(screen.getByText('Status code:')).toBeVisible()
+    expect(screen.getByText(String(error.statusCode))).toBeVisible()
+  })
+
+  it.each([null, 99, 600, 422.5])(
+    'ignores invalid status %s even when other fields contain numbers',
+    async (statusCode) => {
+      const user = userEvent.setup()
+      renderErrorDetailContent({
+        error: { ...providerError, message: 'Retry in 429 seconds', code: 422, statusCode }
+      })
+      await user.click(screen.getByRole('button', { name: 'View Details' }))
+
+      expect(screen.getByText('private stack')).toBeVisible()
+      expect(screen.queryByText('Status code:')).not.toBeInTheDocument()
+    }
+  )
+
   it('shows a non-JSON error cause as text instead of parsing it as HTML', async () => {
     const user = userEvent.setup()
     const htmlCause = '<img src="x" onerror="alert(1)">'
@@ -766,8 +801,7 @@ describe('ErrorDetailContent diagnostics', () => {
     expect(screen.queryByRole('button', { name: 'Report a problem' })).not.toBeInTheDocument()
   })
 
-  it('hides the direct 503 report but still opens AI consultation and its report handoff', async () => {
-    const user = userEvent.setup()
+  it('hides the direct 503 report and AI consultation when doctor agent is removed', () => {
     const onOpenDiagnosticReport = vi.fn()
     MockUseDataApiUtils.mockQueryData('/models', [])
     mocks.agentState = {
@@ -790,14 +824,7 @@ describe('ErrorDetailContent diagnostics', () => {
     })
 
     expect(screen.queryByRole('button', { name: 'Report a problem' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'AI consultation' }))
-
-    const consultation = await screen.findByRole('dialog', { name: /AI consultation/ })
-    await user.click(within(consultation).getByRole('button', { name: 'Report a problem' }))
-
-    expect(onOpenDiagnosticReport).toHaveBeenCalledOnce()
-    expect(onOpenDiagnosticReport.mock.calls[0][0]).toContain('Error message: AI_APICallError: Service Unavailable')
-    expect(onOpenDiagnosticReport.mock.calls[0][0]).toContain('Location: Home conversation')
+    expect(screen.queryByRole('button', { name: 'AI consultation' })).not.toBeInTheDocument()
   })
 
   it('shows neither report nor AI consultation for a 503 error without a diagnostic subject', () => {

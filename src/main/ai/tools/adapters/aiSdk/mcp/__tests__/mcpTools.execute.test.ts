@@ -88,6 +88,22 @@ describe('mcpTools execute wrapper', () => {
     expect(callTool).not.toHaveBeenCalled()
   })
 
+  it('rejects a tool disabled after registration without asking for approval', async () => {
+    const reg = new ToolRegistry()
+    list.mockReturnValue({ items: [activeServer('s1', ['t'])] })
+    listTools.mockReturnValue([mcpTool('s1', 't')])
+    await syncMcpToolsToRegistry(reg)
+    const tool = reg.getByName('mcp__s1__t')!.tool
+    const options = { toolCallId: 'call-disabled', messages: [] }
+    getById.mockReturnValue(activeServer('s1', ['t']))
+    if (typeof tool.needsApproval !== 'function') throw new Error('Expected a live approval check')
+    expect(await tool.needsApproval({}, options)).toBe(true)
+    getById.mockReturnValue({ ...activeServer('s1', ['t']), disabledTools: ['t'] })
+    expect(await tool.needsApproval({}, options)).toBe(false)
+    await expect(tool.execute!({}, options)).rejects.toThrow('MCP tool is disabled: t')
+    expect(callTool).not.toHaveBeenCalled()
+  })
+
   it('rejects with the result summary when callTool returns isError', async () => {
     const reg = new ToolRegistry()
     const execute = await registerToolExecute(reg)

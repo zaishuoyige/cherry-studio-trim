@@ -12,10 +12,10 @@ vi.mock('../SubscriptionSettings', () => ({
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 
 describe('ProfileSettings', () => {
-  it('shows profile editing and subscription usage', () => {
+  it('shows profile editing without removed subscription usage', () => {
     render(<ProfileSettings />)
 
     expect(screen.getByRole('button', { name: 'Avatar editor' })).toBeInTheDocument()
-    expect(screen.getByText('Subscription and quota')).toBeInTheDocument()
+    expect(screen.queryByText('Subscription and quota')).not.toBeInTheDocument()
   })
 })

@@ -143,7 +143,7 @@ export const PaintingImageAddButton: FC = () => {
               id={urlErrorId}
               role="alert"
               className="col-span-full px-1 text-xs leading-tight text-error not-empty:pt-1">
-              {urlInvalid ? t('richEditor.imageUploader.invalidUrl') : ''}
+              {urlInvalid ? t('library.import_dialog.error.invalid_url') : ''}
             </p>
           </form>
         ) : (

@@ -1,5 +1,5 @@
 import { MockUsePreferenceUtils } from '@test-mocks/renderer/usePreference'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -161,16 +161,6 @@ describe('SettingsPage', () => {
     expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/local-models' })
   })
 
-  it('exposes device connections as its own settings destination without developer mode', () => {
-    MockUsePreferenceUtils.setPreferenceValue('app.developer_mode.enabled', false)
-    render(<SettingsPage />)
-
-    const deviceConnectionsItem = screen.getByRole('button', { name: '设备互联' })
-    fireEvent.click(deviceConnectionsItem)
-
-    expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/device-connections' })
-  })
-
   it('exposes Voice as a searchable personal settings destination', () => {
     render(<SettingsPage />)
 
@@ -186,51 +176,17 @@ describe('SettingsPage', () => {
     expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/dependencies' })
   })
 
-  it('opens prompt management from Built-in Tools and omits removed settings', () => {
+  it('exposes prompt and websearch settings directly and omits removed destinations', () => {
     render(<SettingsPage />)
 
     expect(screen.queryByRole('button', { name: '技能' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '智能体服务' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '内置工具' }))
-    expect(navigateMock).toHaveBeenCalledWith({ to: '/settings/prompts' })
-  })
+    expect(screen.queryByRole('button', { name: '设备互联' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '内置工具' })).not.toBeInTheDocument()
 
-  it('shows the remaining built-in settings destinations in a secondary menu and preserves their routes', () => {
-    locationMock.pathname = '/settings/websearch'
-    render(<SettingsPage />)
-    const menu = within(screen.getByRole('navigation', { name: '内置工具' }))
-    const destinations = [
-      ['提示词', '/settings/prompts'],
-      ['网络搜索', '/settings/websearch'],
-      ['文档处理', '/settings/file-processing'],
-      ['OCR', '/settings/ocr']
-    ]
-    expect(menu.getAllByRole('button').map((button) => button.textContent)).toEqual(
-      destinations.map(([label]) => label)
-    )
-    for (const [label, route] of destinations) {
-      fireEvent.click(menu.getByRole('button', { name: label }))
-      expect(navigateMock).toHaveBeenLastCalledWith({ to: route })
-    }
-    expect(menu.queryByRole('button', { name: 'MCP' })).not.toBeInTheDocument()
-    expect(menu.queryByRole('button', { name: '技能' })).not.toBeInTheDocument()
-  })
-
-  it('updates the secondary selection on direct navigation and removes it on other settings pages', () => {
-    locationMock.pathname = '/settings/websearch'
-    const { rerender } = render(<SettingsPage />)
-    const selectedItem = () => within(screen.getByRole('navigation', { name: '内置工具' }))
-    expect(selectedItem().getByRole('button', { name: '网络搜索' })).toHaveAttribute('data-active', 'true')
-    expect(screen.getByRole('button', { name: '内置工具' })).toHaveAttribute('data-active', 'true')
-
-    locationMock.pathname = '/settings/ocr'
-    rerender(<SettingsPage />)
-    expect(selectedItem().getByRole('button', { name: '网络搜索' })).not.toHaveAttribute('data-active')
-    expect(selectedItem().getByRole('button', { name: 'OCR' })).toHaveAttribute('data-active', 'true')
-
-    locationMock.pathname = '/settings/data'
-    rerender(<SettingsPage />)
-    expect(screen.queryByRole('navigation', { name: '内置工具' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '内置工具' })).not.toHaveAttribute('data-active')
+    fireEvent.click(screen.getByRole('button', { name: '提示词' }))
+    expect(navigateMock).toHaveBeenLastCalledWith({ to: '/settings/prompts' })
+    fireEvent.click(screen.getByRole('button', { name: '网络搜索' }))
+    expect(navigateMock).toHaveBeenLastCalledWith({ to: '/settings/websearch' })
   })
 })

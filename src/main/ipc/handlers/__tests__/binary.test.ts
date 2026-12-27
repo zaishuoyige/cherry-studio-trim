@@ -30,24 +30,22 @@ beforeEach(() => {
 const ctx = { senderId: 'w1' }
 
 describe('binaryHandlers', () => {
-  it('install_tool delegates canonical Code CLI names to CodeCliService', async () => {
-    codeCliService.installCli.mockResolvedValue(undefined)
+  it('install_tool delegates to BinaryManager.installByName', async () => {
+    binaryManager.installByName.mockResolvedValue(undefined)
     const request = { name: 'codex', targetVersion: '1.2.3' }
 
     await binaryHandlers['binary.install_tool'](request, ctx)
 
-    expect(codeCliService.installCli).toHaveBeenCalledWith(request)
-    expect(binaryManager.installByName).not.toHaveBeenCalled()
+    expect(binaryManager.installByName).toHaveBeenCalledWith(request)
   })
 
-  it('remove_tool delegates canonical Code CLI names to CodeCliService', async () => {
-    codeCliService.removeCli.mockResolvedValue({ status: 'removed' })
+  it('remove_tool delegates to BinaryManager.removeTool', async () => {
+    binaryManager.removeTool.mockResolvedValue({ status: 'removed' })
     const request = { name: 'codex' }
 
     await expect(binaryHandlers['binary.remove_tool'](request, ctx)).resolves.toEqual({ status: 'removed' })
 
-    expect(codeCliService.removeCli).toHaveBeenCalledWith(request)
-    expect(binaryManager.removeTool).not.toHaveBeenCalled()
+    expect(binaryManager.removeTool).toHaveBeenCalledWith(request)
   })
 
   it('get_tool_snapshots forwards names and returns the manager snapshots', async () => {

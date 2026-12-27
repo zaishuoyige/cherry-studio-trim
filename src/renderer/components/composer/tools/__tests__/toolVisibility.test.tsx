@@ -43,28 +43,22 @@ vi.mock('@renderer/hooks/useMcpServer', () => ({
 }))
 
 describe('composer tool visibility', () => {
-  it('keeps composer operations available while omitting Cherry resources for local sessions', () => {
+  it('keeps composer operations available while omitting MCP resources for local sessions', () => {
     const tools = getToolsForScope(TopicType.Session, { session: { agentId: 'local', agentType: 'local' } }).map(
       (tool) => tool.key
     )
     expect(tools).toContain('attachment')
     expect(tools).toContain('dictation')
-    expect(tools).not.toContain('knowledge_base')
     expect(tools).not.toContain('mcp_status')
     expect(tools).not.toContain('mcp_prompts')
     expect(tools).not.toContain('mcp_resources')
-    expect(tools).toContain('note-reference')
-    expect(tools).not.toContain('permission_mode')
-    expect(tools).toContain('slash_commands')
   })
 
-  it.each(['pi', 'claude-code'] as const)(
-    'keeps Cherry permission controls available to the %s runtime',
-    (agentType) => {
-      const tools = getToolsForScope(TopicType.Session, { session: { agentId: 'agent', agentType } })
-      expect(tools.map((tool) => tool.key)).toEqual(
-        expect.arrayContaining(['permission_mode', 'knowledge_base', 'mcp_status'])
-      )
-    }
-  )
+  it('keeps MCP controls available in chat scope', () => {
+    mockIsSupportedToolUse.mockReturnValue(true)
+    const tools = getToolsForScope(TopicType.Chat, {
+      assistant: { id: 'assistant-1' } as never
+    })
+    expect(tools.map((tool) => tool.key)).toEqual(expect.arrayContaining(['attachment', 'dictation', 'mcp_status']))
+  })
 })

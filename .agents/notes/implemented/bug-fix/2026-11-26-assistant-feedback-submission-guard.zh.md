@@ -21,7 +21,7 @@ Support 角色的 `support-bash` 规则会对每次 shell 调用请求审批，�
 
 ## Decision
 
-守卫向共享命令策略查询一次调用实际执行哪些命令，再根据这些命令自行判断。`commandPolicy` barrel 导出 `resolveInvocationCommands`，返回所有解析出的命令，以及是否有部分未能解析。该导出不做策略判定。[守卫](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/src/main/ai/agents/builtin/assistantCommandSafety.ts) · [解析器](../../../../src/main/ai/toolApproval/commandPolicy/policyEvaluator.ts)
+守卫向共享命令策略查询一次调用实际执行哪些命令，再根据这些命令自行判断。`commandPolicy` barrel 导出 `resolveInvocationCommands`，返回所有解析出的命令，以及是否有部分未能解析。该导出不做策略判定。[守卫](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/src/main/ai/agents/builtin/assistantCommandSafety.ts) · [解析器](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/src/main/ai/toolApproval/commandPolicy/policyEvaluator.ts)
 
 解析出的命令满足以下任一条件即视为提交：
 

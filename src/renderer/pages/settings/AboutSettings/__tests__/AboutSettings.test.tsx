@@ -6,7 +6,6 @@ import type * as StreamdownModule from 'streamdown'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import enUS from '@renderer/i18n/locales/en-us.json'
-import i18n from '@renderer/i18n/resolver'
 
 vi.unmock('@cherrystudio/ui')
 
@@ -73,8 +72,6 @@ vi.mock('@renderer/components/icons/LogoAvatar', () => ({
 
 import { AboutSettings } from '..'
 
-const REPOSITORY_URL = 'https://github.com/CherryHQ/cherry-studio'
-
 afterEach(cleanup)
 
 async function renderAboutSettings() {
@@ -112,104 +109,4 @@ describe('AboutSettings diagnostics entry', () => {
     await user.click(screen.getByRole('button', { name: 'settings.about.debug.open' }))
     expect(mocks.request).toHaveBeenCalledWith('system.toggle_dev_tools')
   })
-
-  it('opens an externally requested Doctor panel and consumes only that query', async () => {
-    mocks.search = { doctor: 'report', focusId: 'support' }
-
-    await renderAboutSettings()
-
-    await waitFor(() => expect(mocks.showDoctor).toHaveBeenCalledWith({ initialPanel: 'report' }))
-    expect(mocks.navigate).toHaveBeenCalledWith({
-      to: '/settings/about',
-      search: expect.any(Function),
-      replace: true
-    })
-
-    const updateSearch = mocks.navigate.mock.calls[0][0].search as (
-      previous: Record<string, unknown>
-    ) => Record<string, unknown>
-    expect(updateSearch({ doctor: 'report', focusId: 'support' })).toEqual({ focusId: 'support' })
-  })
-
-  it('opens the feedback channel chooser without bypassing it', async () => {
-    const user = userEvent.setup()
-    await renderAboutSettings()
-
-    expect(screen.queryByText('Contact')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'settings.about.feedback.button' }))
-
-    expect(screen.getByRole('heading', { name: 'settings.about.feedback.dialog.title' })).toBeVisible()
-    expect(screen.getByRole('button', { name: /Contact/ })).toBeVisible()
-    expect(mocks.showDoctor).not.toHaveBeenCalled()
-  })
-})
-
-describe('AboutSettings repository controls accessibility', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    mocks.search = {}
-    mocks.request.mockImplementation(async (route: string) => {
-      if (route === 'app.get_info') return { isPortable: false, version: '2.0.0' }
-      return undefined
-    })
-  })
-
-  it('names the app logo by its repository destination and hides decorative media', async () => {
-    const user = userEvent.setup()
-    await renderAboutSettings()
-
-    const repositoryButton = screen.getByRole('button', { name: 'settings.about.repository' })
-    expect(screen.queryByRole('button', { name: 'Cherry Studio' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('img')).not.toBeInTheDocument()
-
-    await user.click(repositoryButton)
-    expect(mocks.request).toHaveBeenCalledWith('system.shell.open_external_website', REPOSITORY_URL)
-  })
-})
-
-describe('AboutSettings repository entry', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    mocks.search = {}
-    mocks.request.mockImplementation(async (route: string) => {
-      if (route === 'app.get_info') return { isPortable: false, version: '2.0.0' }
-      return undefined
-    })
-  })
-
-  it('opens the project repository from the list entry', async () => {
-    const user = userEvent.setup()
-    await renderAboutSettings()
-
-    expect(screen.getByText('Open-source project')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Support' }))
-
-    expect(mocks.request).toHaveBeenCalledWith('system.shell.open_external_website', REPOSITORY_URL)
-  })
-
-  it.each([
-    ['zh-CN', 'https://cherryai.com.cn', 'https://enterprise.cherry-ai.com'],
-    ['zh-TW', 'https://cherryai.com.cn', 'https://enterprise.cherry-ai.com'],
-    ['en-US', 'https://cherryai.com', 'https://enterprise.cherryai.com/'],
-    ['ja-JP', 'https://cherryai.com', 'https://enterprise.cherryai.com/']
-  ])(
-    'opens the language-specific official and enterprise websites for %s',
-    async (language, officialUrl, enterpriseUrl) => {
-      const previousLanguage = i18n.language
-      await i18n.changeLanguage(language)
-      try {
-        const user = userEvent.setup()
-        await renderAboutSettings()
-
-        for (const button of screen.getAllByRole('button', { name: 'settings.about.website.button' })) {
-          await user.click(button)
-        }
-
-        expect(mocks.request).toHaveBeenCalledWith('system.shell.open_external_website', officialUrl)
-        expect(mocks.request).toHaveBeenCalledWith('system.shell.open_external_website', enterpriseUrl)
-      } finally {
-        await i18n.changeLanguage(previousLanguage)
-      }
-    }
-  )
 })

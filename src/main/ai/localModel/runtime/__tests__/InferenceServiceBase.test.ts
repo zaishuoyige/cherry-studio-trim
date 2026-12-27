@@ -49,7 +49,8 @@ import { UtilityProcessManager } from '@main/core/utilityProcess/UtilityProcessM
 import type { LocalModelBundleId } from '@shared/data/presets/localModel'
 
 import { asrInferenceProcess } from '../../capabilities/asr/AsrInferenceService'
-import type { InferenceProcessDefinition } from '../inferenceProcess'
+import { localModelStorageService } from '../../installation/LocalModelStorageService'
+import { defineInferenceProcess, type InferenceProcessDefinition } from '../inferenceProcess'
 import { InferenceServiceBase } from '../InferenceServiceBase'
 
 /**
@@ -356,6 +357,14 @@ describe('InferenceServiceBase runtime staleness', () => {
     const resolveProfile = vi
       .spyOn(profiles, 'resolveLocalInferenceProfile')
       .mockImplementation((enabled) => (enabled ? hardwareProfile : profiles.CPU_LOCAL_INFERENCE_PROFILE))
+    definition = {
+      ...definition,
+      resolveRuntimeProfile: defineInferenceProcess({
+        id: 'test.hardware',
+        entry: 'test-hardware',
+        artifacts: []
+      }).resolveRuntimeProfile
+    }
     const { service, adapter } = await createService()
 
     try {
@@ -441,15 +450,20 @@ describe('model-scoped removal', () => {
   })
 
   it('invalidates queued work for a removed model without cancelling active work for another', async () => {
+    const supportSpy = vi.spyOn(localModelStorageService, 'isArtifactSupported').mockReturnValue(true)
     const { service, adapter } = await createService()
-    const active = service.block()
-    await waitUntil(() => childStates[0]?.waitSignals.length === 1, 'active inference')
-    const queued = rejectionOf(service.ping(undefined, 'qwen3-asr-1.7b-8bit'))
-    await service.removeModelThen('qwen3-asr-1.7b-8bit', async () => {})
-    childStates[0].release()
-    await expect(active).resolves.toBe('released')
-    expect(await queued).toHaveProperty('code', 'PROCESS_BLOCKED')
-    expect(adapter.spawns[0].child.exited).toBe(false)
-    await service.terminate()
+    try {
+      const active = service.block()
+      await waitUntil(() => childStates[0]?.waitSignals.length === 1, 'active inference')
+      const queued = rejectionOf(service.ping(undefined, 'qwen3-asr-1.7b-8bit'))
+      await service.removeModelThen('qwen3-asr-1.7b-8bit', async () => {})
+      childStates[0].release()
+      await expect(active).resolves.toBe('released')
+      expect(await queued).toHaveProperty('code', 'PROCESS_BLOCKED')
+      expect(adapter.spawns[0].child.exited).toBe(false)
+    } finally {
+      supportSpy.mockRestore()
+      await service.terminate()
+    }
   })
 })

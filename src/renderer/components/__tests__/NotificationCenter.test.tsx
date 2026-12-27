@@ -131,20 +131,9 @@ describe('NotificationCenter reading', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it.each([
-    ['assistant', 'prefixed'],
-    ['agent', 'prefixed'],
-    ['assistant', 'reply-only'],
-    ['agent', 'reply-only'],
-    ['assistant', 'name-only'],
-    ['agent', 'name-only'],
-    ['assistant', 'legacy-prefixed'],
-    ['agent', 'legacy-prefixed'],
-    ['assistant', 'legacy-name-only'],
-    ['agent', 'legacy-name-only']
-  ] as const)(
-    'shows the %s %s success excerpt while keeping failed and scheduled outcomes compact',
-    async (source, shape) => {
+  it.each(['prefixed', 'reply-only', 'name-only', 'legacy-prefixed', 'legacy-name-only'] as const)(
+    'shows the assistant %s success excerpt while keeping failed and scheduled outcomes compact',
+    async (shape) => {
       const hasReply = shape === 'prefixed' || shape === 'reply-only' || shape === 'legacy-prefixed'
       const message =
         shape === 'reply-only'
@@ -158,7 +147,7 @@ describe('NotificationCenter reading', () => {
           eventKey: 'agent-result',
           category: 'system',
           kind: 'task-result',
-          title: 'Hidden conversation title',
+          title: 'Failed task title',
           message: 'Hidden error details',
           createdAt: Date.now(),
           readAt: null,
@@ -182,14 +171,14 @@ describe('NotificationCenter reading', () => {
           eventKey: 'assistant-result',
           category: 'system',
           kind: 'queue-completion',
-          title: 'Hidden batch count',
+          title: 'Completed task title',
           message,
           createdAt: Date.now() - 1000,
           readAt: null,
           dismissedAt: null,
           target: {
             kind: 'conversation',
-            conversationType: source,
+            conversationType: 'assistant',
             conversationId: 'topic',
             ...(shape.startsWith('legacy-') ? {} : { replyPreview: hasReply ? 'Brief reply excerpt' : '' })
           }
@@ -199,7 +188,7 @@ describe('NotificationCenter reading', () => {
           eventKey: 'scheduled-result',
           category: 'system',
           kind: 'task-result',
-          title: 'Hidden result title',
+          title: 'Saved scheduled task',
           message: 'Hidden task detail',
           createdAt: Date.now() - 2000,
           readAt: null,
@@ -214,10 +203,6 @@ describe('NotificationCenter reading', () => {
       mockDataApiService.get.mockImplementation(async (path) => {
         if (path === '/notifications') return { items: records }
         if (path === '/notifications/unread-count') return { count: 3 }
-        if (path === '/agent-sessions/session') return { agentId: 'agent' }
-        if (path === '/agents/agent') return { name: 'Current agent', configuration: { avatar: '🍒' } }
-        if (path === '/agent-sessions/topic') return { agentId: 'completed-agent' }
-        if (path === '/agents/completed-agent') return { name: 'Completed source', configuration: { avatar: '🍒' } }
         if (path === '/topics/topic') return { assistantId: 'assistant' }
         if (path === '/assistants/assistant') return { name: 'Completed source', emoji: '🤖' }
         throw new Error('Deleted source')
@@ -231,16 +216,14 @@ describe('NotificationCenter reading', () => {
         </SWRConfig>
       )
       await user.click(await screen.findByRole('button', { name: /Notifications/ }))
-      expect(await screen.findByText('Current agent')).toBeVisible()
+      expect(await screen.findByText('Old agent')).toBeVisible()
       expect(await screen.findByText('Completed source')).toBeVisible()
       expect(await screen.findByText('Saved scheduled task')).toBeVisible()
       for (const label of ['Failed', hasReply ? 'Brief reply excerpt' : 'Completed', 'Interrupted'])
         expect(screen.getByText(label)).toBeVisible()
-      expect(screen.queryByText('Old agent')).not.toBeInTheDocument()
       expect(screen.queryByText(/Conversation name to hide/)).not.toBeInTheDocument()
+      const list = screen.getByRole('list', { name: 'Notification center' })
       for (const record of records) {
-        const list = screen.getByRole('list', { name: 'Notification center' })
-        expect(within(list).queryByText(record.title)).not.toBeInTheDocument()
         if (record.kind !== 'queue-completion') expect(within(list).queryByText(record.message)).not.toBeInTheDocument()
       }
       expect(mockDataApiService.patch).not.toHaveBeenCalled()

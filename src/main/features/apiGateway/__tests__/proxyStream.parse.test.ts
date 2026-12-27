@@ -195,7 +195,7 @@ describe('processMessage model-id parsing', () => {
         inputFormat: 'openai',
         outputFormat: 'openai'
       })
-    ).rejects.toThrow(/not available through the API gateway/)
+    ).rejects.toThrow(/unavailable through the API gateway/)
     expect(mockStreamPrompt).not.toHaveBeenCalled()
   })
 
@@ -260,26 +260,23 @@ describe('processMessage model-id parsing', () => {
     expect(await resolveValid('sophnet:DeepSeek-v3')).toBe(createUniqueModelId('sophnet', 'deepseek-v3'))
   })
 
-  it('routes Cherry Cloud messages for an internal request and attributes Agent session usage', async () => {
+  it('rejects Cherry Cloud messages even for an internal request', async () => {
     mockAvailableModel(CHERRY_CLOUD_PROVIDER_ID, 'deepseek-free', 'deepseek-free', CHERRY_CLOUD_MODEL_GROUP)
     mockIsInternalRequest.mockReturnValue(true)
     mockGetAgentSessionId.mockReturnValue('session-1')
-    const responsePromise = processMessage({
-      params: {
-        model: `${CHERRY_CLOUD_PROVIDER_ID}:deepseek-free`,
-        max_tokens: 64,
-        messages: [{ role: 'user', content: 'hello' }]
-      },
-      inputFormat: 'anthropic',
-      outputFormat: 'anthropic',
-      requestHeaders: new Headers()
-    })
-
-    await vi.waitFor(() => expect(captured.opts).toBeDefined())
-    expect(captured.opts?.uniqueModelId).toBe(createUniqueModelId(CHERRY_CLOUD_PROVIDER_ID, 'deepseek-free'))
-    void captured.opts!.listener!.onDone({} as any)
-
-    await expect(responsePromise.then((response) => response.json())).resolves.toEqual({ ok: true })
+    await expect(
+      processMessage({
+        params: {
+          model: `${CHERRY_CLOUD_PROVIDER_ID}:deepseek-free`,
+          max_tokens: 64,
+          messages: [{ role: 'user', content: 'hello' }]
+        },
+        inputFormat: 'anthropic',
+        outputFormat: 'anthropic',
+        requestHeaders: new Headers()
+      })
+    ).rejects.toThrow(/Cherry hosted models are unavailable through the API gateway/)
+    expect(mockStreamPrompt).not.toHaveBeenCalled()
   })
 
   it('rejects an address that does not match an enabled gateway model', async () => {
@@ -300,23 +297,21 @@ describe('processMessage model-id parsing', () => {
 })
 
 describe('internal requests without an Agent session', () => {
-  it('serves a Cherry Cloud model without Agent usage attribution', async () => {
+  it('rejects a Cherry Cloud model even without Agent usage attribution', async () => {
     mockAvailableModel(CHERRY_CLOUD_PROVIDER_ID, 'translation-model', 'translation-model', CHERRY_CLOUD_MODEL_GROUP)
     mockIsInternalRequest.mockReturnValue(true)
-    const responsePromise = processMessage({
-      params: {
-        model: `${CHERRY_CLOUD_PROVIDER_ID}:translation-model`,
-        messages: [{ role: 'user', content: 'translate' }]
-      },
-      inputFormat: 'openai',
-      outputFormat: 'openai',
-      requestHeaders: new Headers()
-    })
-    await vi.waitFor(() => expect(captured.opts).toBeDefined())
-    expect(captured.opts?.uniqueModelId).toBe(createUniqueModelId(CHERRY_CLOUD_PROVIDER_ID, 'translation-model'))
-    expect(captured.opts).not.toHaveProperty('tokenUsageSource', 'agent')
-    void captured.opts!.listener!.onDone({} as any)
-    await expect(responsePromise.then((response) => response.json())).resolves.toEqual({ ok: true })
+    await expect(
+      processMessage({
+        params: {
+          model: `${CHERRY_CLOUD_PROVIDER_ID}:translation-model`,
+          messages: [{ role: 'user', content: 'translate' }]
+        },
+        inputFormat: 'openai',
+        outputFormat: 'openai',
+        requestHeaders: new Headers()
+      })
+    ).rejects.toThrow(/Cherry hosted models are unavailable through the API gateway/)
+    expect(mockStreamPrompt).not.toHaveBeenCalled()
   })
 })
 

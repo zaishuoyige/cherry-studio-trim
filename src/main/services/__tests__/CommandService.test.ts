@@ -108,23 +108,15 @@ describe('CommandService', () => {
     expect(quickAssistantServiceMock.toggleQuickAssistant).not.toHaveBeenCalled()
   })
 
-  it('executes enabled feature commands', () => {
-    MockMainPreferenceServiceUtils.setPreferenceValue('feature.selection.enabled', true)
+  it('executes enabled built-in commands', () => {
+    service.execute('app.settings.open')
 
-    service.execute('selection.capture_text')
-
-    expect(selectionServiceMock.processSelectTextByShortcut).toHaveBeenCalledTimes(1)
+    expect(openSettingsInMainWindowMock).toHaveBeenCalledTimes(1)
   })
 
-  it('gates screenshot.capture on the feature preference through the command context', () => {
-    // The built-in handler lands with the overlay service; the gate under test is the context key.
-    service.registerHandler('screenshot.capture', vi.fn())
-
-    MockMainPreferenceServiceUtils.setPreferenceValue('feature.screenshot.enabled', true)
-    expect(service.canExecute('screenshot.capture')).toBe(true)
-
-    MockMainPreferenceServiceUtils.setPreferenceValue('feature.screenshot.enabled', false)
-    expect(service.canExecute('screenshot.capture')).toBe(false)
+  it('rejects unregistered or removed commands', () => {
+    expect(service.canExecute('screenshot.capture' as never)).toBe(false)
+    expect(service.canExecute('selection.capture_text' as never)).toBe(false)
   })
 
   it('passes the target window to zoom commands', () => {

@@ -712,30 +712,6 @@ describe('processMessage (internal Agent continuation normalization)', () => {
 })
 
 describe('processMessage (streaming)', () => {
-  it('passes validated internal agent-session correlation to provider-call usage capture', async () => {
-    const usageContext = {
-      agentSessionId: 'session-1',
-      source: { type: 'agent', id: 'agent-1', name: 'Original Agent', icon: '🧠' }
-    }
-    mockIsInternalAgentRequest.mockReturnValue(true)
-    mockResolveAgentSessionUsage.mockReturnValue(usageContext)
-    const requestHeaders = new Headers({ 'x-api-key': 'internal-agent-key', 'x-cherry-agent-session-id': 'session-1' })
-    const response = processMessage({
-      params: { model: 'openai:gpt-4', stream: true, messages: [] },
-      inputFormat: 'openai',
-      outputFormat: 'openai',
-      requestHeaders
-    })
-    await vi.waitFor(() => expect(captured.listener).toBeDefined())
-
-    expect(mockResolveAgentSessionUsage).toHaveBeenCalledWith(requestHeaders, 'gateway-response')
-    expect(mockStreamPrompt).toHaveBeenCalledWith(expect.objectContaining({ usageContext }))
-
-    commit(captured.listener!)
-    await captured.listener!.onDone({} as any)
-    await response
-  })
-
   it.each([true, false])(
     'serves only the admitted model, without Cherry retries or fallbacks (stream=%s)',
     async (stream) => {

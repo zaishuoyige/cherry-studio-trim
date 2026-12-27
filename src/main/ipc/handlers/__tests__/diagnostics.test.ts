@@ -50,12 +50,11 @@ describe('diagnosticsHandlers', () => {
     expect(serviceMocks.exportBundle).toHaveBeenCalledWith(input, 'main-window')
   })
 
-  it('returns the processing state fetched for a report', async () => {
-    serviceMocks.refreshReport.mockResolvedValue({ processingStatus: 'resolved' })
-    await expect(
+  it('rejects online report refresh when online diagnostic reports are disabled', () => {
+    expect(() =>
       diagnosticsHandlers['diagnostics.report.refresh']({ reportId: 'report-id' }, { senderId: 'main-window' })
-    ).resolves.toEqual({ processingStatus: 'resolved' })
-    expect(serviceMocks.refreshReport).toHaveBeenCalledWith('report-id')
+    ).toThrow('Online diagnostic reports are disabled')
+    expect(serviceMocks.refreshReport).not.toHaveBeenCalled()
   })
 
   it('passes the trusted caller window id when saving a retained upload', async () => {

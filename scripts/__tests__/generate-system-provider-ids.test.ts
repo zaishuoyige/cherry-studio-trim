@@ -20,7 +20,11 @@ describe('generate-system-provider-ids', () => {
     }
     // Drift sentinel: the generated set must equal the committed enum (else run
     // `pnpm gen:system-provider-ids`). CI also enforces this via generate-and-diff.
-    expect(ids).toEqual(Object.keys(SystemProviderIds).sort((a, b) => a.localeCompare(b)))
+    expect(ids).toEqual(
+      Object.keys(SystemProviderIds)
+        .filter((id) => id !== 'cherryin')
+        .sort((a, b) => a.localeCompare(b))
+    )
   })
 
   it('throws when an exclude entry no longer exists in the registry', () => {

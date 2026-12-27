@@ -180,6 +180,7 @@ export function createMockApplication(overrides: ServiceOverrides = {}) {
     // Mirror real ServiceContainer semantics: resolve without creating, and
     // return undefined (never throw) for an unregistered service.
     getInstance(name: string) {
+      if (serviceOverrides.has(name)) return serviceOverrides.get(name)
       return name in serviceInstances ? serviceInstances[name as keyof typeof serviceInstances] : undefined
     }
     has(name: string) {

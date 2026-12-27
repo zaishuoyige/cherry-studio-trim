@@ -23,10 +23,10 @@ const commandHandlers = vi.hoisted(() => new Map<string, () => void | Promise<vo
 const eventEmitMock = vi.hoisted(() => vi.fn())
 const clearTopicMessagesMock = vi.hoisted(() => vi.fn(async () => undefined))
 const activeTabMock = vi.hoisted(() => ({ current: true }))
-const citationBrowserMocks = vi.hoisted(() => ({ openPage: vi.fn(), tryOpen: vi.fn() }))
+const citationBrowserMocks = vi.hoisted(() => ({ openExternalWebsite: vi.fn(), tryOpen: vi.fn() }))
 
-vi.mock('@renderer/services/AgentBrowserRuntimeService', () => ({
-  topicBrowserRuntimeService: { openPage: citationBrowserMocks.openPage }
+vi.mock('@renderer/services/website', () => ({
+  openExternalWebsite: citationBrowserMocks.openExternalWebsite
 }))
 
 vi.mock('@renderer/components/chat/panes/Shell', async (importOriginal) => ({
@@ -245,7 +245,7 @@ describe('Chat', () => {
     expect(clearTopicMessagesMock).toHaveBeenCalledWith(topic.id)
   })
 
-  it('opens citations in the active topic browser and closes the citation panel', () => {
+  it('opens citations externally and closes the citation panel', () => {
     render(<Chat activeTopic={topic} />)
     act(() => {
       chatContentProps.current.onOpenCitationsPanel({ citations: [] })
@@ -257,8 +257,7 @@ describe('Chat', () => {
       panel.props.openBrowserUrl('https://example.com/reference')
     })
 
-    expect(citationBrowserMocks.openPage).toHaveBeenCalledExactlyOnceWith(topic.id, 'https://example.com/reference')
-    expect(citationBrowserMocks.tryOpen).toHaveBeenCalledExactlyOnceWith('browser', { userInitiated: true })
+    expect(citationBrowserMocks.openExternalWebsite).toHaveBeenCalledExactlyOnceWith('https://example.com/reference')
     expect(conversationShellProps.current.sidePanel.props.children.props.open).toBe(false)
   })
 

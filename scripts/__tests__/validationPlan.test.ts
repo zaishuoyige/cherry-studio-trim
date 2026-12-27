@@ -104,25 +104,9 @@ describe('validation selection', () => {
     expect(selectedGroups(plan).platform).toBe(true)
   })
   it.each([
-    [
-      'packages/agent-runtime/src/contracts.ts',
-      [
-        'agent-runtime',
-        'agent-behavior',
-        'agent-runtime-pi',
-        'agent-runtime-pi-durable',
-        'agent-runtime-acp',
-        'agent-runtime-claude-code',
-        'main'
-      ]
-    ],
-    ['packages/agent-behavior/src/index.ts', ['agent-behavior', 'agent-runtime-pi', 'main']],
-    ['packages/agent-runtime-pi/src/runtime.ts', ['agent-runtime-pi', 'main']],
-    ['packages/agent-runtime-pi-durable/src/runtime.ts', ['agent-runtime-pi-durable']],
-    ['packages/agent-runtime-claude-code/src/runtime.ts', ['agent-runtime-claude-code']],
+    ['packages/agent-runtime/src/contracts.ts', ['agent-runtime', 'main']],
     ['packages/ai-sdk-provider/src/model.ts', ['ai-sdk-provider', 'aiCore', 'main', 'renderer']],
-    ['packages/remote-protocol/src/agent.ts', ['remote-protocol', 'remote-transport', 'main', 'renderer']],
-    ['packages/remote-transport/src/socket.ts', ['remote-transport', 'main', 'renderer']],
+    ['packages/remote-protocol/src/agent.ts', ['remote-protocol', 'main', 'renderer']],
     ['native/system-speech/src/SystemSpeechNativeClient.ts', ['system-speech', 'main', 'preload']],
     ['packages/sandbox/src/host/SandboxManager.ts', ['sandbox', 'main', 'preload']],
     ['packages/ui/src/button.tsx', ['ui', 'file-preview', 'renderer']],
@@ -133,19 +117,6 @@ describe('validation selection', () => {
     ['src/shared/types/agent.ts', ['main', 'renderer', 'scripts']]
   ])('includes own and consumer tests for %s', (file, projects) => {
     expect(createPlan([file]).projects).toEqual(expect.arrayContaining(projects))
-  })
-  // Catches an agent-behavior change that skips its own typecheck or the coding-agent adapter, whose contract test
-  // runs against the package (agent-runtime-pi depends on it, and main bundles agent-runtime-pi).
-  it('checks agent-behavior with its coding-agent adapter', () => {
-    const plan = createPlan(['packages/agent-behavior/src/core/facts.ts'])
-    expect(plan.projects).toEqual(expect.arrayContaining(['main', 'agent-behavior', 'agent-runtime-pi']))
-    expect(plan.tasks).toEqual(expect.arrayContaining(['types-agent-behavior', 'types-agent-runtime-pi']))
-  })
-  it('checks the ACP adapter independently and includes it when common contracts change', () => {
-    const plan = createPlan(['packages/agent-runtime-acp/src/runtime.ts'])
-    expect(plan.projects).toEqual(expect.arrayContaining(['agent-runtime-acp', 'agent-runtime-pi-acp', 'main']))
-    expect(plan.tasks).toContain('types-agent-runtime-acp')
-    expect(createPlan(['packages/agent-runtime/src/contracts.ts']).tasks).toContain('types-agent-runtime-acp')
   })
   it('selects the portable web search typecheck alongside its Desktop consumers', () => {
     const plan = createPlan(['packages/web-search/src/providers/tavily.ts'])

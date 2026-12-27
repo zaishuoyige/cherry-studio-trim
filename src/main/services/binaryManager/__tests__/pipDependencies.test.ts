@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { mockExecFileAsync, mockFs, mockFsp } = vi.hoisted(() => ({
@@ -20,11 +22,13 @@ vi.mock('node:util', async (importOriginal) => {
 })
 vi.mock('@main/services/RegionService', () => ({ regionService: { detectIsInChina: vi.fn() } }))
 
+const { application } = await import('@application')
 const { findToolEnvironment, installToolDependencies } = await import('../pipDependencies')
 
-const INSTALL_PATH = '/mock/mise/installs/pipx-babeldoc-stream/0.6.4.post4'
-const ENVIRONMENT = `${INSTALL_PATH}/babeldoc-stream`
-const UV_BIN = '/mock/cherry.bin/uv'
+const INSTALL_PATH = path.join('/mock', 'mise', 'installs', 'pipx-babeldoc-stream', '0.6.4.post4')
+const ENVIRONMENT = path.join(INSTALL_PATH, 'babeldoc-stream')
+const UV_BIN = application.getPath('cherry.bin', process.platform === 'win32' ? 'uv.exe' : 'uv')
+const TEMP_DIR = application.getPath('app.temp')
 
 describe('managed pipx dependencies', () => {
   beforeEach(() => {
@@ -32,14 +36,14 @@ describe('managed pipx dependencies', () => {
     mockFs.existsSync.mockImplementation((candidate) => candidate === UV_BIN)
     mockFsp.readdir.mockResolvedValue(['bin', 'babeldoc-stream'])
     mockFsp.access.mockImplementation(async (candidate: string) => {
-      if (candidate !== `${ENVIRONMENT}/pyvenv.cfg`) throw new Error('ENOENT')
+      if (candidate !== path.join(ENVIRONMENT, 'pyvenv.cfg')) throw new Error('ENOENT')
     })
     mockExecFileAsync.mockResolvedValue({ stdout: '', stderr: '' })
   })
 
   it('finds the venv one level below the install directory by pyvenv.cfg', async () => {
     await expect(findToolEnvironment(INSTALL_PATH)).resolves.toBe(ENVIRONMENT)
-    expect(mockFsp.access).toHaveBeenCalledWith(`${ENVIRONMENT}/pyvenv.cfg`, mockFs.constants.F_OK)
+    expect(mockFsp.access).toHaveBeenCalledWith(path.join(ENVIRONMENT, 'pyvenv.cfg'), mockFs.constants.F_OK)
   })
 
   it('returns null for an unreadable install or one without a venv, then rejects installation', async () => {
@@ -66,7 +70,7 @@ describe('managed pipx dependencies', () => {
         UV_BIN,
         ['pip', 'install', '--python', ENVIRONMENT, ...dependencies],
         {
-          cwd: '/mock/app.temp',
+          cwd: TEMP_DIR,
           env: {
             PIP_INDEX_URL: 'https://pypi.example/simple',
             UV_PYTHON_DOWNLOADS: 'never',

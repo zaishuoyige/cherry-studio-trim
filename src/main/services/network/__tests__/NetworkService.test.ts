@@ -22,7 +22,7 @@ const { NetworkService } = await import('../NetworkService')
 const ok = (data?: unknown) => ({ status: 'ok', durationMs: 1, data })
 const failed = (kind: string, code: string) => ({ status: 'failed', durationMs: 1, kind, code })
 const resolveProxy = () => vi.mocked(session.defaultSession).resolveProxy as unknown as ReturnType<typeof vi.fn>
-const endpoint: NetworkEndpoint = { id: 'update', url: 'https://releases.cherry-ai.com/release-history.json' }
+const endpoint: NetworkEndpoint = { id: 'provider:example', url: 'https://api.example.com/health' }
 const signal = new AbortController().signal
 const snapshot = (over: Record<string, unknown> = {}) => ({
   mode: 'none',
@@ -48,12 +48,21 @@ describe('NetworkService.diagnoseEndpoint', () => {
   it('runs all four layers directly and reports reachable', async () => {
     const result = await new NetworkService().diagnoseEndpoint(endpoint, signal)
     expect(result).toMatchObject({
-      host: 'releases.cherry-ai.com',
+      host: 'api.example.com',
       verdict: 'reachable',
       proxy: { effective: 'DIRECT' }
     })
-    expect(probes.resolveHost).toHaveBeenCalledWith('releases.cherry-ai.com', signal)
-    expect(probes.tlsHandshake).toHaveBeenCalledWith('releases.cherry-ai.com', 443, signal)
+    expect(probes.resolveHost).toHaveBeenCalledWith('api.example.com', signal)
+    expect(probes.tlsHandshake).toHaveBeenCalledWith('api.example.com', 443, signal)
+  })
+
+  it('rejects Cherry-hosted endpoints', async () => {
+    await expect(
+      new NetworkService().diagnoseEndpoint(
+        { id: 'update', url: 'https://releases.cherry-ai.com/release-history.json' },
+        signal
+      )
+    ).rejects.toThrow('Cherry-hosted services are disabled')
   })
 
   it('behind a proxy resolves the proxy host and skips the direct TLS handshake', async () => {

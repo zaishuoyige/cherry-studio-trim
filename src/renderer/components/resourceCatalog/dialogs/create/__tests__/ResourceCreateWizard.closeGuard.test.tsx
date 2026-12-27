@@ -147,14 +147,16 @@ vi.mock('@cherrystudio/ui', async () => {
       children,
       type = 'button',
       onClick,
-      disabled
+      disabled,
+      loading
     }: {
       children: ReactNode
       type?: 'button' | 'submit' | 'reset'
       onClick?: () => void
       disabled?: boolean
+      loading?: boolean
     }) => (
-      <button type={type} onClick={onClick} disabled={disabled}>
+      <button type={type} onClick={onClick} disabled={disabled || loading}>
         {children}
       </button>
     ),
@@ -194,7 +196,6 @@ import { ResourceCreateWizard } from '../ResourceCreateWizard'
 
 const NEXT = 'library.config.dialogs.create.next'
 const CREATE = 'library.config.dialogs.create.submit'
-const ADD_KNOWLEDGE = 'add knowledge'
 const MANUAL = 'library.config.dialogs.create.auto.manual'
 
 afterEach(() => {
@@ -255,16 +256,14 @@ describe('ResourceCreateWizard close protection', () => {
     await user.click(screen.getByRole('button', { name: MANUAL }))
     await user.click(screen.getByRole('button', { name: 'fill basic' }))
     await user.click(screen.getByRole('button', { name: NEXT }))
-    await user.click(screen.getByRole('button', { name: NEXT }))
-    expect(screen.getByRole('button', { name: ADD_KNOWLEDGE })).toBeEnabled()
+    expect(screen.getByRole('button', { name: CREATE })).toBeEnabled()
     await user.click(screen.getByRole('button', { name: CREATE }))
     expect(onSubmit).toHaveBeenCalledTimes(1)
 
     // In flight: overlay click is disabled, pointer-down-outside is prevented, and the
-    // dialog refuses to close and the knowledge step is locked — even though the parent's
-    // isSubmitting is still false.
+    // dialog refuses to close — even though the parent's isSubmitting is still false.
     expect(dialog.closeOnOverlayClick).toBe(false)
-    expect(screen.getByRole('button', { name: ADD_KNOWLEDGE })).toBeDisabled()
+    expect(screen.getByRole('button', { name: CREATE })).toBeDisabled()
     expect(onOpenChange).not.toHaveBeenCalled()
     let prevented = false
     dialog.onPointerDownOutside?.({ defaultPrevented: false, preventDefault: () => (prevented = true) })
@@ -283,7 +282,7 @@ describe('ResourceCreateWizard close protection', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
-  it('locks the knowledge step while the parent reports a submit in flight', async () => {
+  it('locks submit while the parent reports a submit in flight', async () => {
     const user = userEvent.setup()
     const onOpenChange = vi.fn()
     const onSubmit = vi.fn()
@@ -300,8 +299,7 @@ describe('ResourceCreateWizard close protection', () => {
     await user.click(screen.getByRole('button', { name: MANUAL }))
     await user.click(screen.getByRole('button', { name: 'fill basic' }))
     await user.click(screen.getByRole('button', { name: NEXT }))
-    await user.click(screen.getByRole('button', { name: NEXT }))
-    expect(screen.getByRole('button', { name: ADD_KNOWLEDGE })).toBeEnabled()
+    expect(screen.getByRole('button', { name: CREATE })).toBeEnabled()
 
     rerender(
       <ResourceCreateWizard
@@ -314,7 +312,7 @@ describe('ResourceCreateWizard close protection', () => {
       />
     )
 
-    expect(screen.getByRole('button', { name: ADD_KNOWLEDGE })).toBeDisabled()
+    expect(screen.getByRole('button', { name: CREATE })).toBeDisabled()
 
     rerender(
       <ResourceCreateWizard
@@ -325,7 +323,7 @@ describe('ResourceCreateWizard close protection', () => {
         onSubmit={onSubmit}
       />
     )
-    expect(screen.getByRole('button', { name: ADD_KNOWLEDGE })).toBeEnabled()
+    expect(screen.getByRole('button', { name: CREATE })).toBeEnabled()
   })
 
   it('closes and recreates the dialog before running model settings navigation', async () => {

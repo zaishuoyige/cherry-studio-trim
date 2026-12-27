@@ -1478,6 +1478,33 @@ export class AiStreamManager extends BaseService {
     })
   }
 
+  /**
+   * Abort any live executions and drop queued steers for a chat topic, wait for all
+   * in-flight execution loops (including terminal persistence) to settle while holding
+   * the per-topic dispatch lock, run `clearMessages`, and evict any grace-period stream
+   * state so cleared messages cannot be replayed on re-attach.
+   */
+  async abortAndClearTopic<T>(topicId: string, clearMessages: () => T | Promise<T>): Promise<T> {
+    return this.withDispatchLock(topicId, async () => {
+      this.dropPendingSteers(topicId, 'aborted')
+      this.suppressedChatContinuationTopicIds.delete(topicId)
+
+      const stream = this.activeStreams.get(topicId)
+      const loopPromises = stream ? [...stream.executions.values()].map((execution) => execution.loopPromise) : []
+
+      this.abort(topicId, 'topic-cleared')
+      await Promise.allSettled(loopPromises)
+
+      // Drop any steer queued while the aborted stream was settling.
+      this.dropPendingSteers(topicId, 'aborted')
+      this.suppressedChatContinuationTopicIds.delete(topicId)
+
+      const result = await clearMessages()
+      this.evictStream(topicId)
+      return result
+    })
+  }
+
   // ── Execution loop callbacks ──────────────────────────────────────
   // Driven internally by `createAndLaunchExecution`. Public because
   // tests invoke them directly to simulate chunk/done/error.
@@ -2446,7 +2473,8 @@ export class AiStreamManager extends BaseService {
         !signal.aborted &&
         !hasHttpMetadata(fromThrow) &&
         !fromThrow.providerErrorCategory &&
-        !fromThrow.i18nKey
+        !fromThrow.i18nKey &&
+        fromThrow.errorSource !== 'local'
           ? errorFromStreamChunk(result.streamErrorText)
           : fromThrow
       if (fromThrow.reportingHandled === true) serialized.reportingHandled = true
@@ -2535,7 +2563,7 @@ export class AiStreamManager extends BaseService {
     const status =
       failure || result.status === 'error'
         ? 'failed'
-        : reason === 'user-requested' || reason === 'remote-cancel'
+        : reason === 'user-requested' || reason === 'remote-cancel' || reason === 'topic-cleared'
           ? 'cancelled'
           : 'interrupted'
     const timing = exec.runtimeTiming.snapshot()

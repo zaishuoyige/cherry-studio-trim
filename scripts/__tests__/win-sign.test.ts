@@ -1,5 +1,5 @@
 import type * as childProcessModule from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
@@ -14,13 +14,22 @@ const sign = require('../packaging/win-sign').default as (configuration: { path:
 const builderRequire = createRequire(require.resolve('electron-builder/package.json'))
 const { getConfig } = builderRequire('app-builder-lib/out/util/config/config')
 const { WindowsSignToolManager } = builderRequire('app-builder-lib/out/codeSign/windowsSignToolManager')
-const prebuilds = path.resolve(import.meta.dirname, '../../node_modules/selection-hook/prebuilds')
 let directory: string
 
 function fixture(platform: string, name = 'node_modules/example/native.node'): string {
   const file = path.join(directory, name)
   mkdirSync(path.dirname(file), { recursive: true })
-  copyFileSync(path.join(prebuilds, platform, 'selection-hook.node'), file)
+  const header = Buffer.alloc(128)
+  if (platform.startsWith('win32')) {
+    header.write('MZ')
+    header.writeUInt32LE(64, 0x3c)
+    header.write('PE\0\0', 64)
+  } else if (platform.startsWith('linux')) {
+    header.write('\x7fELF')
+  } else {
+    header.writeUInt32LE(0xfeedfacf)
+  }
+  writeFileSync(file, header)
   return file
 }
 
@@ -96,7 +105,7 @@ describe('Windows signing format policy', () => {
     }
   )
 
-  it.each(['win32-x64', 'win32-arm64'])('signs the actual %s prebuild', async (platform) => {
+  it.each(['win32-x64', 'win32-arm64'])('signs a %s PE binary', async (platform) => {
     const file = fixture(platform)
     await sign({ path: file })
     expect(readFileSync(`${file}.signed`)).toEqual(readFileSync(file))

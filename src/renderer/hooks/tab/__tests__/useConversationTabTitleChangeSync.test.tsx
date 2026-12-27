@@ -49,17 +49,6 @@ function chatTab(id: string, title: string, topicId: string): Tab {
   return { id, type: 'route', url: `/app/chat?topicId=${topicId}`, title, lastAccessTime: 0, isDormant: true }
 }
 
-function workTab(id: string, title: string, sessionId: string): Tab {
-  return {
-    id,
-    type: 'route',
-    url: `/app/agents?sessionId=${sessionId}`,
-    title,
-    lastAccessTime: 0,
-    isDormant: true
-  }
-}
-
 function TabLabels() {
   const { tabs } = useTabsContext()
   return <div data-testid="labels">{tabs.map((tab) => `${tab.id}=${tab.title}`).join(',')}</div>
@@ -199,7 +188,7 @@ describe('useConversationTabTitleChangeSync', () => {
   })
 
   it('ignores a non-Chat route that happens to carry the same query key', async () => {
-    const stray: Tab = { ...chatTab('tab-x', 'Notes', 'topic-a'), url: '/app/notes?topicId=topic-a' }
+    const stray: Tab = { ...chatTab('tab-x', 'Files', 'topic-a'), url: '/app/files?topicId=topic-a' }
     MockUseCacheUtils.setPersistCacheValue('ui.tab.normal_tabs', [
       HOME_TAB,
       chatTab('tab-a', 'Old A', 'topic-a'),
@@ -213,7 +202,7 @@ describe('useConversationTabTitleChangeSync', () => {
     })
 
     await waitFor(() => expect(screen.getByTestId('labels')).toHaveTextContent('tab-a=Renamed A'))
-    expect(screen.getByTestId('labels')).toHaveTextContent('tab-x=Notes')
+    expect(screen.getByTestId('labels')).toHaveTextContent('tab-x=Files')
     get.mockRestore()
   })
 
@@ -232,13 +221,10 @@ describe('useConversationTabTitleChangeSync', () => {
     get.mockRestore()
   })
 
-  it.each([
-    { kind: 'Chat', endpoint: '/topics/:id', tab: chatTab('tab-a', 'Old', 'conv-a') },
-    { kind: 'Work', endpoint: '/agent-sessions/:sessionId', tab: workTab('tab-a', 'Old', 'conv-a') }
-  ])('keeps the newest name when overlapping $kind renames resolve out of order', async ({ endpoint, tab }) => {
+  it('keeps the newest name when overlapping Chat renames resolve out of order', async () => {
     // Rename to X, then another window commits Y: the read-back for X lands last
     // and must not restore the older name over the newer one.
-    MockUseCacheUtils.setPersistCacheValue('ui.tab.normal_tabs', [HOME_TAB, tab])
+    MockUseCacheUtils.setPersistCacheValue('ui.tab.normal_tabs', [HOME_TAB, chatTab('tab-a', 'Old', 'conv-a')])
     const resolvers: Array<(row: unknown) => void> = []
     const get = vi
       .spyOn(dataApiService, 'get')
@@ -248,8 +234,8 @@ describe('useConversationTabTitleChangeSync', () => {
     await waitFor(() => expect(screen.getByTestId('labels')).toHaveTextContent('tab-a=Old'))
 
     await act(async () => {
-      changeListeners.get(endpoint)?.([{ endpoint, entityIds: ['conv-a'] }])
-      changeListeners.get(endpoint)?.([{ endpoint, entityIds: ['conv-a'] }])
+      changeListeners.get('/topics/:id')?.([{ endpoint: '/topics/:id', entityIds: ['conv-a'] }])
+      changeListeners.get('/topics/:id')?.([{ endpoint: '/topics/:id', entityIds: ['conv-a'] }])
     })
     expect(resolvers).toHaveLength(2)
 

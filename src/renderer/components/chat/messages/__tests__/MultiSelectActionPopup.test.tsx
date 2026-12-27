@@ -207,39 +207,29 @@ describe('MultiSelectionPopup', () => {
       render(<MultiSelectActionPopup {...props} />)
 
       expect(buttonFor('upload-icon')).toBeEnabled()
-      for (const label of [
-        'chat.topics.export.md.label',
-        'chat.topics.export.md.reason',
-        'chat.topics.export.word',
-        'chat.topics.export.notion',
-        'chat.topics.export.yuque',
-        'chat.topics.export.obsidian',
-        'chat.topics.export.joplin',
-        'chat.topics.export.siyuan'
-      ]) {
+      for (const label of ['chat.topics.export.md.label', 'chat.topics.export.md.reason', 'chat.topics.export.word']) {
         expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
       }
 
       await user.click(screen.getByRole('button', { name: 'chat.topics.export.md.label' }))
-      await user.click(screen.getByRole('button', { name: 'chat.topics.export.notion' }))
+      await user.click(screen.getByRole('button', { name: 'chat.topics.export.word' }))
 
       expect(props.onExport).toHaveBeenNthCalledWith(1, 'markdown')
-      expect(props.onExport).toHaveBeenNthCalledWith(2, 'notion')
+      expect(props.onExport).toHaveBeenNthCalledWith(2, 'word')
     })
 
     it('limits the menu to the enabled destinations', () => {
       render(
         <MultiSelectActionPopup
           {...exportProps({
-            exportMenuOptions: { ...defaultMessageMenuExportOptions, markdown: true, joplin: true }
+            exportMenuOptions: { ...defaultMessageMenuExportOptions, markdown: true }
           })}
         />
       )
 
       expect(screen.getByRole('button', { name: 'chat.topics.export.md.label' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'chat.topics.export.joplin' })).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'chat.topics.export.word' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'chat.topics.export.notion' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'chat.topics.export.md.reason' })).not.toBeInTheDocument()
     })
 
     it('omits the export button when no export handler is provided', () => {

@@ -89,6 +89,7 @@ describe('TraceStorageService', () => {
 
   it('rejects a path-traversal topicId in getSpans instead of escaping the trace root (REGRESSION observability-1)', async () => {
     await service._doInit()
+    await service._doActivate()
     // A sentinel sibling of the trace root that a `../` traversal would target for deletion.
     const sentinelDir = await fs.mkdtemp(path.join(os.tmpdir(), 'span-cache-sentinel-'))
     const sentinelFile = path.join(sentinelDir, 'keep.txt')
@@ -111,11 +112,13 @@ describe('TraceStorageService', () => {
     ['absolute', '/abs']
   ])('rejects an unsafe traceId segment (%s) on the read path', async (_label, badTraceId) => {
     await service._doInit()
+    await service._doActivate()
     await expect(service.getSpans('topic-a', badTraceId)).rejects.toThrow(/invalid traceId/)
   })
 
   it('returns a merged view of flushed history and live spans for a trace', async () => {
     await service._doInit()
+    await service._doActivate()
 
     service.saveEntity(span({ id: 'history', name: 'from-history', traceId: 'trace-a', topicId: 'topic-a' }))
     await service.saveSpans('topic-a')
@@ -131,6 +134,7 @@ describe('TraceStorageService', () => {
 
   it('returns one full snapshot followed by live deltas without rereading unchanged history', async () => {
     await service._doInit()
+    await service._doActivate()
 
     service.saveEntity(span({ id: 'history', traceId: 'trace-a', topicId: 'topic-a' }))
     await service.saveSpans('topic-a')
@@ -158,6 +162,7 @@ describe('TraceStorageService', () => {
 
   it('accumulates trace files without reading the complete history during each flush', async () => {
     await service._doInit()
+    await service._doActivate()
 
     service.saveEntity(span({ id: 'first', traceId: 'trace-a', topicId: 'topic-a' }))
     await service.saveSpans('topic-a')
@@ -178,6 +183,7 @@ describe('TraceStorageService', () => {
   // Electron's userData can be world-readable on Linux, so artifacts must be owner-only.
   it.skipIf(process.platform === 'win32')('writes owner-only trace artifacts (file 0600, topic dir 0700)', async () => {
     await service._doInit()
+    await service._doActivate()
 
     service.saveEntity(span({ id: 'secret-ish', traceId: 'trace-a', topicId: 'topic-a' }))
     await service.saveSpans('topic-a')
@@ -194,12 +200,14 @@ describe('TraceStorageService', () => {
   // trace IS evicted under a small cap. (Pre-fix: isEnd stays undefined → no eviction → fails.)
   it('restores terminal status when retention removed a live span', async () => {
     await service._doInit()
+    await service._doActivate()
     service.endSpan(readableSpan({ spanId: 'evicted', traceId: 'trace-evicted', ended: true }))
     expect(service['store'].getSpan('evicted')).toMatchObject({ isEnd: true, status: 'OK' })
   })
 
   it('marks createSpan/endSpan entities so a fully-ended trace becomes evictable (REGRESSION observability-eviction)', async () => {
     await service._doInit()
+    await service._doActivate()
 
     // 1. In-flight span from createSpan must not be ended.
     service.createSpan(readableSpan({ spanId: 'live', traceId: 'trace-live', ended: false }))
@@ -228,6 +236,7 @@ describe('TraceStorageService', () => {
   // converter now derives `isEnd` from `span.ended` and the saved entity is evictable.
   it('derives isEnd through the saveEntity/convertSpanToSpanEntity path (REGRESSION observability-eviction-saveEntity)', async () => {
     await service._doInit()
+    await service._doActivate()
 
     // Converter sets isEnd from the OTel `ended` flag — true for an ended span, false in-flight.
     const endedEntity = convertSpanToSpanEntity(readableSpan({ spanId: 'turn-root', traceId: 'trace-x', ended: true }))
@@ -252,6 +261,7 @@ describe('TraceStorageService', () => {
   // viewer only ever saw the turn in flight. Confirm the whole trace accumulates instead.
   it('accumulates spans across turns sharing one container trace id (REGRESSION trace-container-merge)', async () => {
     await service._doInit()
+    await service._doActivate()
 
     // Turn 1: a span flushed to the history file and cleared from memory.
     service.saveEntity(span({ id: 's1', traceId: 'trace', topicId: 'topic', name: 'turn-1' }))
@@ -275,6 +285,7 @@ describe('TraceStorageService', () => {
   // store") and the rich per-span detail (raw API bodies, tool I/O) was silently lost.
   it('buffers an orphan span event and drains it once the span arrives via saveEntity', async () => {
     await service._doInit()
+    await service._doActivate()
 
     // Event arrives before its span — must be buffered, not dropped.
     service.addSpanEvent('trace', 'cc-span', timedEvent('llm_request'))
@@ -289,6 +300,7 @@ describe('TraceStorageService', () => {
 
   it('drains buffered events when the span arrives via the createSpan path', async () => {
     await service._doInit()
+    await service._doActivate()
 
     service.addSpanEvent('trace-live', 'live', timedEvent('e'))
     service.createSpan(readableSpan({ spanId: 'live', traceId: 'trace-live', ended: false }))
@@ -299,6 +311,7 @@ describe('TraceStorageService', () => {
 
   it('keeps attribute occupancy charged after escaped events roll out', async () => {
     await service._doInit()
+    await service._doActivate()
     Object.defineProperty(service, 'store', { value: new TraceSpanStore(1000, 11 * 1024 * 1024) })
     service.saveEntity(
       span({
@@ -324,6 +337,7 @@ describe('TraceStorageService', () => {
 
   it('appends a span event directly when the span is already stored', async () => {
     await service._doInit()
+    await service._doActivate()
     service.saveEntity(span({ id: 's', traceId: 'trace', topicId: 'topic', events: [timedEvent('first')] }))
 
     service.addSpanEvent('trace', 's', timedEvent('second'))
@@ -337,6 +351,7 @@ describe('TraceStorageService', () => {
 
   it('drops a single orphan event that exceeds the pending byte budget', async () => {
     await service._doInit()
+    await service._doActivate()
     const oversized = {
       name: 'llm_request',
       time: [0, 0],
@@ -361,6 +376,7 @@ describe('TraceStorageService', () => {
   // be dropped when it exceeds the byte budget, or the supposed cap would not protect the process.
   it('drops a stored span event that alone exceeds the byte budget', async () => {
     await service._doInit()
+    await service._doActivate()
     service.saveEntity(
       span({ id: 'big', traceId: 'trace', topicId: 'topic', events: [timedEvent('retained-before-oversized')] })
     )
@@ -382,6 +398,7 @@ describe('TraceStorageService', () => {
   // that grows without bound, so the oldest spans must age out of the file.
   it('drops the oldest history spans once a trace file exceeds the retention budget', async () => {
     await service._doInit()
+    await service._doActivate()
 
     // 4 spans x ~3 MiB > the 8 MiB budget. The cap is soft (the flush in progress is never trimmed),
     // so trimming lands on the flush AFTER the file first goes over.
@@ -400,6 +417,7 @@ describe('TraceStorageService', () => {
   // still become visible + flushable once setTopicId backfills the topic (REGRESSION warm-trace-orphan).
   it('backfills topicId onto spans stored before trace metadata so they become visible and flushable', async () => {
     await service._doInit()
+    await service._doActivate()
 
     // Span arrives before any topic metadata (e.g. a prewarmed warm subprocess emitting init spans).
     service.saveEntity(span({ id: 'warm', traceId: 'trace-x' }))
@@ -418,6 +436,7 @@ describe('TraceStorageService', () => {
   // unencoded topic dir made every Windows flush fail with ENOENT and no history was ever written.
   it('persists a colon topicId to an encoded directory and reads it back (REGRESSION windows-colon-topic)', async () => {
     await service._doInit()
+    await service._doActivate()
     const topicId = 'agent-session:2fcbb157-516e-4b2f-9ca1-8d0e875f30f4'
 
     service.saveEntity(span({ id: 'agent-span', traceId: 'trace-agent', topicId }))
@@ -436,6 +455,7 @@ describe('TraceStorageService', () => {
     'reads pre-encoding colon history and merges it forward on flush (REGRESSION colon-topic-upgrade)',
     async () => {
       await service._doInit()
+      await service._doActivate()
       const topicId = 'agent-session:2fcbb157-516e-4b2f-9ca1-8d0e875f30f4'
       const traceId = 'trace-agent'
 
@@ -459,6 +479,7 @@ describe('TraceStorageService', () => {
   // A second /v1/traces export of the same span must not drop log events already drained onto it.
   it('preserves drained log events when a later span update arrives with empty or extra events', async () => {
     await service._doInit()
+    await service._doActivate()
     service.addSpanEvent('trace', 'cc-span', timedEvent('llm_request'))
     service.saveEntity(span({ id: 'cc-span', traceId: 'trace', topicId: 'topic' }))
     expect(service['store'].getSpan('cc-span')?.events?.map((e) => e.name)).toEqual(['llm_request'])

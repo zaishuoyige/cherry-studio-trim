@@ -173,8 +173,7 @@ describe('AssistantConversationPickerDialog', () => {
           emoji: '🤖',
           modelId: 'p::m',
           description: 'desc',
-          prompt: 'Use the knowledge base',
-          knowledgeBaseIds: ['kb-1']
+          prompt: 'Use the knowledge base'
         }
       })
     )

@@ -43,42 +43,15 @@ describe('CommandContextKeyProvider', () => {
     cleanup()
   })
 
-  it('initializes platform and feature flags', () => {
-    preferenceValues['feature.quick_assistant.enabled'] = true
-    preferenceValues['feature.selection.enabled'] = false
-
+  it('initializes platform context', () => {
     render(
       <CommandContextKeyProvider>
         <SnapshotView />
       </CommandContextKeyProvider>
     )
 
-    expect(readSnapshot()).toMatchObject({
-      platform: expect.any(String),
-      'feature.quick_assistant.enabled': true,
-      'feature.selection.enabled': false
-    })
-  })
-
-  it('updates snapshot when feature preferences change', async () => {
-    preferenceValues['feature.quick_assistant.enabled'] = false
-    const { rerender } = render(
-      <CommandContextKeyProvider>
-        <SnapshotView />
-      </CommandContextKeyProvider>
-    )
-
-    expect(readSnapshot()['feature.quick_assistant.enabled']).toBe(false)
-
-    preferenceValues['feature.quick_assistant.enabled'] = true
-    rerender(
-      <CommandContextKeyProvider>
-        <SnapshotView />
-      </CommandContextKeyProvider>
-    )
-
-    await waitFor(() => {
-      expect(readSnapshot()['feature.quick_assistant.enabled']).toBe(true)
+    expect(readSnapshot()).toEqual({
+      platform: expect.any(String)
     })
   })
 

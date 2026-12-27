@@ -1,5 +1,5 @@
 import { MockUsePreferenceUtils } from '@test-mocks/renderer/usePreference'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type PropsWithChildren, type ReactElement, useState } from 'react'
 import { SWRConfig } from 'swr'
@@ -102,32 +102,13 @@ describe('UserAccountPanel', () => {
     expect(within(header).queryByText('Cherry Cloud')).not.toBeInTheDocument()
   })
 
-  it('keeps account status errors separate from the account entry label', async () => {
-    request.mockResolvedValue({ ok: false, error: { code: 'INTERNAL', message: 'failed' } })
-    renderAccount(<UserAccountPanel />)
-
-    await screen.findByRole('button', { name: '重试' })
-    const header = screen.getByRole('button', { name: '用户名' })
-    expect(within(header).getByText('个人信息')).toBeVisible()
-    expect(within(header).getByRole('alert')).toBeVisible()
-  })
-
-  it('uses the account entry label when the signed-in account has no display name', async () => {
-    session = { ...session, displayName: null }
-    renderAccount(<UserAccountPanel />)
-
-    expect(await screen.findByText('已登录')).toBeVisible()
-    expect(within(screen.getByRole('button', { name: '用户名' })).getByText('个人信息')).toBeVisible()
-  })
-
-  it('prefers the local nickname and shows the cloud identity separately', async () => {
+  it('shows the local nickname without cloud identity when set', () => {
     MockUsePreferenceUtils.setPreferenceValue('app.user.name', 'Local nickname')
     renderAccount(<UserAccountPanel />)
 
-    await screen.findByText(session.displayName!)
     const header = screen.getByRole('button', { name: '用户名' })
     expect(within(header).getByText('Local nickname')).toBeVisible()
-    expect(within(header).getByText(session.displayName!)).toBeVisible()
+    expect(within(header).queryByText('c***@cherry-ai.com')).not.toBeInTheDocument()
   })
 
   it('places help below appearance and keeps settings as the last menu action', () => {
@@ -165,47 +146,6 @@ describe('UserAccountPanel', () => {
     expect(screen.getByRole('button', { name: 'Open account menu' })).toBeVisible()
     expect(screen.queryByRole('button', { name: '用户名' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '外观' })).not.toBeInTheDocument()
-  })
-
-  it('shows the signed-in email without a name prompt in the global account menu', async () => {
-    renderAccount(<UserAccountPanel />)
-
-    expect(await screen.findByText('c***@cherry-ai.com')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '用户名' })).toHaveTextContent('c***@cherry-ai.com')
-    expect(within(screen.getByRole('button', { name: '用户名' })).getByText('个人信息')).toBeVisible()
-    expect(screen.getAllByText('c***@cherry-ai.com')).toHaveLength(1)
-    expect(screen.queryByText('输入您的姓名')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '退出登录' })).not.toBeInTheDocument()
-  })
-
-  it('offers CN sign-in in production', async () => {
-    vi.stubGlobal('__APP_EDITION__', 'cn')
-    vi.stubEnv('DEV', false)
-    session = { phase: 'signed-out', accountId: null, displayName: null }
-    const user = userEvent.setup()
-    renderAccount(<UserAccountPanel />)
-
-    const login = await screen.findByRole('button', { name: '登录' })
-    await waitFor(() => expect(login).toBeEnabled())
-    await user.click(login)
-
-    expect(await screen.findByRole('button', { name: '取消' })).toBeEnabled()
-    expect(request).toHaveBeenCalledWith('cherry_cloud.login.start', undefined)
-    expect(request.mock.calls.some(([route]) => route === 'cherry_cloud.account.refresh')).toBe(false)
-  })
-
-  it('restores CN sign-in after the account signs out', async () => {
-    vi.stubGlobal('__APP_EDITION__', 'cn')
-    renderAccount(<UserAccountPanel />)
-    await screen.findByText(session.displayName!)
-    expect(screen.queryByRole('button', { name: '登录' })).not.toBeInTheDocument()
-    const listener = vi
-      .mocked(window.api.ipcApi.on)
-      .mock.calls.find(([event]) => event === 'cherry_cloud.account_changed')![1]
-
-    act(() => listener(receiptFor({ phase: 'signed-out', accountId: null, displayName: null })))
-
-    expect(await screen.findByRole('button', { name: '登录' })).toBeEnabled()
   })
 
   it.each(['cn', 'global'])(

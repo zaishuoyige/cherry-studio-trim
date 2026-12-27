@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { appendFileSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -118,7 +118,7 @@ if (projects.length) {
               return false
             if (file.startsWith('packages/sandbox/tests/'))
               return process.platform !== 'win32' || file.startsWith('packages/sandbox/tests/contracts/')
-            return readFileSync(join(root, file), 'utf8').includes('process.platform')
+            return existsSync(join(root, file)) && readFileSync(join(root, file), 'utf8').includes('process.platform')
           })
       : []
   if (values.group === 'platform' && !files.length) throw new Error('No platform-gated tests found')

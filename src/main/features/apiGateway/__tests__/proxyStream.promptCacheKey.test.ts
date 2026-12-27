@@ -100,11 +100,22 @@ beforeEach(() => {
 
 async function resolveRequest(): Promise<Record<string, Record<string, unknown>> | undefined> {
   captured.opts = undefined
+  const agentSessionId = mockGetAgentSessionId() as string | undefined
   const promise = processMessage({
     params: { model: `${PROVIDER_ID}:${MODEL_ID}`, messages: [] },
     inputFormat: 'openai',
     outputFormat: 'openai',
-    requestHeaders: new Headers()
+    requestHeaders: new Headers(),
+    ...(agentSessionId
+      ? {
+          agentContext: {
+            agentSessionId,
+            reasoningEffort: 'default',
+            fastMode: false,
+            resolveUsage: () => undefined
+          }
+        }
+      : {})
   })
   await vi.waitFor(() => expect(captured.opts).toBeDefined())
   const providerOptions = captured.opts!.callOverrides?.providerOptions

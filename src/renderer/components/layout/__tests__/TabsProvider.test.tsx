@@ -44,11 +44,11 @@ const PINNED_OPENCLAW_TAB: Tab = {
   isPinned: true
 }
 
-const PINNED_CODE_TAB: Tab = {
-  id: 'code',
+const PINNED_GATEWAY_TAB: Tab = {
+  id: 'gateway',
   type: 'route',
-  url: '/app/code',
-  title: 'Code',
+  url: '/app/api-gateway',
+  title: 'Unified Gateway',
   lastAccessTime: 0,
   isDormant: false,
   isPinned: true
@@ -660,10 +660,7 @@ describe('TabsProvider', () => {
     expect(persisted).toEqual([{ ...PINNED_FILES_TAB, isDormant: true }])
   })
 
-  // Reviewer B7: OpenClaw's sidebar entry + /app/openclaw route were removed (folded into Code), so a
-  // persisted OpenClaw pin must be redirected to /app/code on restore instead of resurrecting a dead
-  // route — and the reconciled list written back to the cache.
-  it('redirects a persisted OpenClaw pinned tab to the Code page on restore', async () => {
+  it('drops a persisted OpenClaw pinned tab on restore because /app/code is retired', async () => {
     pinnedTabsValue = [PINNED_OPENCLAW_TAB, PINNED_FILES_TAB]
 
     render(
@@ -672,15 +669,12 @@ describe('TabsProvider', () => {
       </TabsProvider>
     )
 
-    expect(screen.getByTestId('tab-urls')).toHaveTextContent('/app/code,/app/files,/app/chat')
+    expect(screen.getByTestId('tab-urls')).toHaveTextContent('/app/files,/app/chat')
     const persisted = setPinnedTabsMock.mock.calls.reduce<Tab[]>(
       (current, [action]) => (typeof action === 'function' ? action(current) : action),
       pinnedTabsValue
     )
-    expect(persisted).toEqual([
-      { ...PINNED_OPENCLAW_TAB, url: '/app/code', title: '/app/code', isDormant: true },
-      { ...PINNED_FILES_TAB, isDormant: true }
-    ])
+    expect(persisted).toEqual([{ ...PINNED_FILES_TAB, isDormant: true }])
   })
 
   it('closes active and adjacent tabs atomically when closing a batch', async () => {
@@ -880,11 +874,11 @@ describe('TabsProvider', () => {
 
 describe('TabsProvider session restore', () => {
   it('drops transient mini-app tabs whose in-memory descriptor disappears on restart', async () => {
-    const codeTab: Tab = {
-      id: 'code',
+    const gatewayTab: Tab = {
+      id: 'gateway',
       type: 'route',
-      url: '/app/code',
-      title: 'Code',
+      url: '/app/api-gateway',
+      title: 'Unified Gateway',
       lastAccessTime: 1,
       isDormant: false
     }
@@ -897,7 +891,7 @@ describe('TabsProvider session restore', () => {
       lastAccessTime: 2,
       isDormant: false
     }
-    normalTabsValue = [codeTab, transientMiniAppTab]
+    normalTabsValue = [gatewayTab, transientMiniAppTab]
     activeTabIdValue = transientMiniAppTab.id
 
     render(
@@ -906,13 +900,13 @@ describe('TabsProvider session restore', () => {
       </TabsProvider>
     )
 
-    await waitFor(() => expect(screen.getByTestId('active')).toHaveTextContent(codeTab.id))
+    await waitFor(() => expect(screen.getByTestId('active')).toHaveTextContent(gatewayTab.id))
     expect(screen.getByTestId('session-ids')).not.toHaveTextContent(transientMiniAppTab.id)
   })
 
   it('restores the persisted session and keeps only the active tab awake', async () => {
     const tabA: Tab = { id: 'a', type: 'route', url: '/app/chat', title: '', lastAccessTime: 1, isDormant: false }
-    const tabB: Tab = { id: 'b', type: 'route', url: '/app/agents', title: '', lastAccessTime: 2, isDormant: false }
+    const tabB: Tab = { id: 'b', type: 'route', url: '/app/files', title: '', lastAccessTime: 2, isDormant: false }
     normalTabsValue = [tabA, tabB]
     activeTabIdValue = 'b'
 
@@ -1050,21 +1044,17 @@ describe('migratePinnedTabs', () => {
     expect(tabs).toEqual([PINNED_FILES_TAB])
   })
 
-  it('redirects an OpenClaw pin to the Code page and flags the change', () => {
+  it('drops retired OpenClaw pins and flags the change', () => {
     const { tabs, changed } = migratePinnedTabs([PINNED_OPENCLAW_TAB, PINNED_FILES_TAB])
     expect(changed).toBe(true)
-    expect(tabs).toEqual([{ ...PINNED_OPENCLAW_TAB, url: '/app/code', title: '/app/code' }, PINNED_FILES_TAB])
+    expect(tabs).toEqual([PINNED_FILES_TAB])
   })
 
-  it('drops the OpenClaw pin instead of duplicating an existing Code pin', () => {
-    const { tabs, changed } = migratePinnedTabs([PINNED_CODE_TAB, PINNED_OPENCLAW_TAB])
+  it('drops retired workspace pins alongside active pins', () => {
+    const retiredCodeTab: Tab = { ...PINNED_FILES_TAB, id: 'code', url: '/app/code', title: 'Code' }
+    const { tabs, changed } = migratePinnedTabs([retiredCodeTab, PINNED_OPENCLAW_TAB, PINNED_FILES_TAB])
     expect(changed).toBe(true)
-    expect(tabs).toEqual([PINNED_CODE_TAB])
-  })
-
-  it('collapses two OpenClaw pins into a single Code pin', () => {
-    const { tabs } = migratePinnedTabs([PINNED_OPENCLAW_TAB, { ...PINNED_OPENCLAW_TAB, id: 'openclaw2' }])
-    expect(tabs).toEqual([{ ...PINNED_OPENCLAW_TAB, url: '/app/code', title: '/app/code' }])
+    expect(tabs).toEqual([PINNED_FILES_TAB])
   })
 
   it('drops legacy library pins', () => {
@@ -1074,7 +1064,7 @@ describe('migratePinnedTabs', () => {
   })
 
   it('is a no-op when nothing needs migrating', () => {
-    const input = [PINNED_FILES_TAB, PINNED_CODE_TAB]
+    const input = [PINNED_FILES_TAB, PINNED_GATEWAY_TAB]
     const { tabs, changed } = migratePinnedTabs(input)
     expect(changed).toBe(false)
     expect(tabs).toEqual(input)

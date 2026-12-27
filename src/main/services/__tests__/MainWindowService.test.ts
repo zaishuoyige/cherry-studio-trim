@@ -17,7 +17,6 @@ const {
   prefChangeListeners,
   trayServiceMock,
   applicationMock,
-  getEdition,
   windowManagerMock,
   loggerMock,
   previewSessionMock,
@@ -228,6 +227,7 @@ interface MockBrowserWindow extends EventEmitter {
   isDestroyed: ReturnType<typeof vi.fn>
   isFullScreen: ReturnType<typeof vi.fn>
   isMinimized: ReturnType<typeof vi.fn>
+  setMinimumSize: ReturnType<typeof vi.fn>
   isVisible: ReturnType<typeof vi.fn>
   isFocused: ReturnType<typeof vi.fn>
   close: ReturnType<typeof vi.fn>
@@ -260,6 +260,7 @@ function createMockWindow(): MockBrowserWindow {
   win.isDestroyed = vi.fn(() => false)
   win.isFullScreen = vi.fn(() => false)
   win.isMinimized = vi.fn(() => false)
+  Object.assign(win, { getMinimumSize: () => [800, 600], setMinimumSize: vi.fn() })
   win.isVisible = vi.fn(() => true)
   win.isFocused = vi.fn(() => true)
   win.close = vi.fn()
@@ -421,73 +422,6 @@ describe('MainWindowService', () => {
         expect(minimum).toEqual([520, 300])
       }
     )
-  })
-
-  describe('Apple Silicon architecture warning', () => {
-    beforeEach(() => {
-      platformState.isMac = true
-      Object.assign(app, { runningUnderARM64Translation: true })
-      prefValues['app.language'] = 'en-US'
-      getEdition.mockReturnValue('global')
-      vi.mocked(dialog.showMessageBox).mockResolvedValue({ response: 1, checkboxChecked: false })
-    })
-
-    afterEach(() => {
-      Object.assign(app, { runningUnderARM64Translation: false })
-      delete prefValues['app.language']
-    })
-
-    it.each([
-      ['cn', 'en-US', 'https://cherryai.com.cn/download'],
-      ['cn', 'zh-CN', 'https://cherryai.com.cn/download'],
-      ['global', 'zh-CN', 'https://cherryai.com/download'],
-      ['global', 'en-US', 'https://cherryai.com/download']
-    ] as const)('opens the %s download page with %s UI only after confirmation', async (edition, language, url) => {
-      getEdition.mockReturnValue(edition)
-      prefValues['app.language'] = language
-      vi.mocked(dialog.showMessageBox).mockResolvedValue({ response: 0, checkboxChecked: false })
-      ;(svc as any).setupWindowEvents(win)
-
-      expect(shell.openExternal).not.toHaveBeenCalled()
-      win.emit('show')
-
-      await vi.waitFor(() => expect(shell.openExternal).toHaveBeenCalledWith(url))
-      expect(dialog.showMessageBox).toHaveBeenCalledWith(
-        win,
-        expect.objectContaining({ type: 'warning', cancelId: 1, detail: expect.stringContaining('Apple') })
-      )
-    })
-
-    it('defers a hidden launch until first show and does not repeat after reopening or rebuilding', async () => {
-      ;(svc as any).suppressInitialLaunchShow = true
-      ;(svc as any).setupWindowEvents(win)
-      win.emit('ready-to-show')
-      expect(dialog.showMessageBox).not.toHaveBeenCalled()
-
-      win.emit('show')
-      win.emit('show')
-      const rebuilt = createMockWindow()
-      ;(svc as any).setupWindowEvents(rebuilt)
-      rebuilt.emit('show')
-      await Promise.resolve()
-
-      expect(dialog.showMessageBox).toHaveBeenCalledTimes(1)
-      expect(shell.openExternal).not.toHaveBeenCalled()
-    })
-
-    it.each([
-      [true, false],
-      [false, true]
-    ])('does not warn when isMac=%s and translated=%s', async (isMac, translated) => {
-      platformState.isMac = isMac
-      Object.assign(app, { runningUnderARM64Translation: translated })
-      ;(svc as any).setupWindowEvents(win)
-      win.emit('show')
-      await Promise.resolve()
-
-      expect(dialog.showMessageBox).not.toHaveBeenCalled()
-      expect(shell.openExternal).not.toHaveBeenCalled()
-    })
   })
 
   it('keeps tab delivery ready during child loading and in-page navigation, but queues during a main-document reload', async () => {
@@ -1201,6 +1135,8 @@ describe('MainWindowService', () => {
 
         svc.showMainWindow()
 
+        expect(win.setMinimumSize).toHaveBeenNthCalledWith(cycle * 2 - 1, 0, 0)
+        expect(win.setMinimumSize).toHaveBeenNthCalledWith(cycle * 2, 800, 600)
         expect(win.restore).toHaveBeenCalledTimes(cycle)
         expect(win.show).toHaveBeenCalledTimes(cycle)
         expect(win.focus).toHaveBeenCalledTimes(cycle)

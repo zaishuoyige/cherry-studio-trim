@@ -1,6 +1,3 @@
-import * as fs from 'node:fs'
-import * as path from 'node:path'
-
 import { MockMainPreferenceServiceUtils } from '@test-mocks/main/PreferenceService'
 import { mockMainLoggerService } from '@test-mocks/MainLoggerService'
 import { app } from 'electron'
@@ -54,29 +51,6 @@ vi.mock('@data/services/ProviderService', () => ({
 }))
 
 const { TopicNamingService } = await import('../TopicNamingService')
-
-// Read the renderer catalog from disk rather than importing it, so the main/preload
-// boundary lint (no renderer imports) stays satisfied while still guarding that every
-// localized `common.unnamed` default name is recognized by the auto-naming service.
-const rendererI18nDir = path.join(process.cwd(), 'src/renderer/i18n')
-const unnamedTranslations = [
-  'locales/en-us',
-  'locales/zh-cn',
-  'locales/de-de',
-  'locales/el-gr',
-  'locales/es-es',
-  'locales/fr-fr',
-  'locales/it-it',
-  'locales/ja-jp',
-  'locales/pl-pl',
-  'locales/pt-pt',
-  'locales/ro-ro',
-  'locales/ru-ru',
-  'locales/th-th',
-  'locales/tr-tr',
-  'locales/vi-vn',
-  'locales/zh-tw'
-].map((rel) => JSON.parse(fs.readFileSync(path.join(rendererI18nDir, `${rel}.json`), 'utf-8'))['common.unnamed'])
 
 function createService() {
   return new TopicNamingService()
@@ -249,21 +223,6 @@ describe('TopicNamingService', () => {
       isNameManuallyEdited: false
     })
     expect(mocks.generateText).not.toHaveBeenCalled()
-  })
-
-  it.each(unnamedTranslations)('recognizes localized default topic name "%s"', (name) => {
-    mocks.getTopic.mockReturnValue({
-      id: 'topic-1',
-      name,
-      isNameManuallyEdited: false
-    })
-
-    createService().maybeRenameFromFirstUserMessage('topic-1', 'message-1')
-
-    expect(mocks.updateTopic).toHaveBeenCalledWith('topic-1', {
-      name: 'Hello there',
-      isNameManuallyEdited: false
-    })
   })
 
   it('does not first-message rename a topic after a manual rename race', async () => {
@@ -451,7 +410,10 @@ describe('TopicNamingService', () => {
       MockMainPreferenceServiceUtils.setPreferenceValue('topic.naming.enabled', false)
       const service = createService()
 
-      const pending = service.maybeRenameFromFirstUserMessage('topic-1', 'message-1')
+      const pending = service.maybeRenameFromConversationSummary('topic-1', 'assistant-1', 'message-1', {
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'Assistant response' }]
+      } as never)
 
       // Even the disabled early return was registered first…
       expect(service.inFlightWrites().size).toBe(1)

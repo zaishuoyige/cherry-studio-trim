@@ -201,6 +201,7 @@ export function buildMcpConfigFooterItem(
       : t('settings.quickPanel.mcp.manageCurrentAgent')
   return {
     id: 'mcp-status:open-config',
+    hideWhenSearching: true,
     panelSymbol: ComposerPanelSymbol.McpStatus,
     order: 10,
     label:
@@ -218,6 +219,7 @@ export function buildMcpGlobalConfigFooterItem(t: TFunction): ComposerToolFooter
   const ariaLabel = t('settings.quickPanel.mcp.manageGlobal')
   return {
     id: 'mcp-status:open-global-config',
+    hideWhenSearching: true,
     panelSymbol: ComposerPanelSymbol.McpStatus,
     order: 20,
     label: t('settings.quickPanel.scope.global'),
@@ -261,6 +263,8 @@ export function createMcpStatusLauncher(
         symbol: ComposerPanelSymbol.McpStatus,
         parentPanel,
         ...prepareComposerQuickPanelSearch({ inputAdapter, queryAnchor, triggerInfo }),
+        // A toolbar filter can be the start of a draft. Only consume an explicit input command.
+        consumeQueryOnDismiss: triggerInfo?.type === 'input',
         readOnly: !editable
       })
     }

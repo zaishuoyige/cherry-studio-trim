@@ -47,7 +47,7 @@ describe('main i18n', () => {
 
     it('uses the Traditional Chinese recovery dialog for a Hong Kong system locale', () => {
       vi.mocked(app.getLocale).mockReturnValueOnce('zh-HK')
-      expect(t('dialog.legacy_upgrade.quit')).toBe('結束')
+      expect(t('dialog.save_file')).toBe('儲存檔案')
     })
 
     it('falls back to the default language when the system locale is not in the catalog', () => {
@@ -75,16 +75,12 @@ describe('main i18n', () => {
 
     it('interpolates {{var}} placeholders', () => {
       MockMainPreferenceServiceUtils.setPreferenceValue('app.language', 'en-US')
-      expect(t('agent.session.workspace_status.inaccessible', { path: '/tmp/x' })).toBe(
-        'Workspace path is not accessible: /tmp/x'
-      )
+      expect(t('notification.center.queue_complete', { count: '3' })).toBe('All 3 tasks completed')
     })
 
     it('leaves placeholders without a matching param intact', () => {
       MockMainPreferenceServiceUtils.setPreferenceValue('app.language', 'en-US')
-      expect(t('agent.session.workspace_status.inaccessible', { other: 'x' })).toBe(
-        'Workspace path is not accessible: {{path}}'
-      )
+      expect(t('notification.center.queue_complete', { other: 'x' })).toBe('All {{count}} tasks completed')
     })
 
     it('returns the key itself when it is missing from the catalog', () => {

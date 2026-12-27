@@ -24,6 +24,7 @@ const { mockStart, mockStop, mockRebind, mockSetShared, mockPreferenceSet, mockP
       gatewayService: undefined as ApiGatewayService | undefined,
       prefHandler: undefined as ((enabled: boolean) => void) | undefined,
       enabledPreference: false,
+      lanHttpEnabled: false,
       hostPreference: '127.0.0.1',
       portPreference: 23333,
       ipv6Addresses: [] as string[],
@@ -77,6 +78,7 @@ vi.mock('@application', async () => {
       }),
       get: vi.fn((key: string) => {
         if (key === 'app.language') return 'en-US'
+        if (key === 'feature.api_gateway.lan_http_enabled') return captured.lanHttpEnabled
         if (key.endsWith('advertised_endpoint')) return captured.advertisedEndpoint
         return key.endsWith('api_key') ? 'existing-key' : false
       }),
@@ -116,6 +118,7 @@ beforeEach(() => {
   captured.gatewayService = undefined
   captured.prefHandler = undefined
   captured.enabledPreference = false
+  captured.lanHttpEnabled = false
   captured.hostPreference = '127.0.0.1'
   captured.portPreference = 23333
   captured.ipv6Addresses = []
@@ -124,6 +127,7 @@ beforeEach(() => {
   mockPreferenceSet.mockReset()
   mockPreferenceSet.mockImplementation(async (key, value) => {
     if (key === 'feature.api_gateway.enabled') captured.enabledPreference = value as boolean
+    if (key === 'feature.api_gateway.lan_http_enabled') captured.lanHttpEnabled = value as boolean
     if (key === 'feature.api_gateway.host') captured.hostPreference = value as string
   })
   mockPreferenceSetMultiple.mockReset()
@@ -531,7 +535,8 @@ describe('ApiGatewayService LAN shutdown', () => {
     await service.start()
 
     expect(service.isActivated).toBe(true)
-    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.lan_running', false)
+    expect(mockSetShared).toHaveBeenCalledWith('feature.api_gateway.endpoint', { host: '127.0.0.1', port: 23333 })
+    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.running', true)
   })
 
   it('preserves the running LAN service when its stop preferences cannot be saved', async () => {
@@ -545,14 +550,14 @@ describe('ApiGatewayService LAN shutdown', () => {
     expect(service.getCurrentConfig()).toMatchObject({ enabled: true, host: '0.0.0.0' })
   })
 
-  it('retains LAN configuration for an explicit restart', async () => {
+  it('retains LAN HTTP configuration for an explicit restart', async () => {
+    captured.lanHttpEnabled = true
     const service = new ApiGatewayService()
     await service._doInit()
 
     await service.restart()
 
     expect(service.isActivated).toBe(true)
-    expect(service.getCurrentConfig()).toMatchObject({ enabled: true, host: '0.0.0.0' })
     expect(ApiGateway).toHaveBeenLastCalledWith({ host: '0.0.0.0', port: 23333 })
   })
 })
@@ -566,13 +571,17 @@ describe('ApiGatewayService independent LAN access', () => {
   it('enables and disables LAN without changing the local gateway or its enabled intent', async () => {
     const service = new ApiGatewayService()
     await service._doInit()
+    await service.start()
 
     await service.setLanHttpEnabled(true)
-    expect(service.getCurrentConfig()).toMatchObject({ enabled: true, host: '0.0.0.0', port: 23333 })
+    expect(captured.lanHttpEnabled).toBe(true)
+    expect(mockSetShared).toHaveBeenCalledWith('feature.api_gateway.endpoint', { host: '0.0.0.0', port: 23333 })
+    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.running', true)
 
-    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.lan_running', true)
     await service.setLanHttpEnabled(false)
-    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.lan_running', false)
+    expect(captured.lanHttpEnabled).toBe(false)
+    expect(mockSetShared).toHaveBeenCalledWith('feature.api_gateway.endpoint', { host: '127.0.0.1', port: 23333 })
+    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.running', true)
 
     expect(service.isActivated).toBe(true)
     expect(service.getCurrentConfig()).toMatchObject({ enabled: true, host: '127.0.0.1' })
@@ -582,39 +591,42 @@ describe('ApiGatewayService independent LAN access', () => {
   it('restores loopback and reports failure when opening network access fails', async () => {
     const service = new ApiGatewayService()
     await service._doInit()
+    await service.start()
     mockRebind.mockRejectedValueOnce(new Error('address in use'))
 
     await expect(service.setLanHttpEnabled(true)).rejects.toThrow('address in use')
 
     expect(service.isRunning()).toBe(true)
-    expect(service.getCurrentConfig().host).toBe('127.0.0.1')
-    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.lan_running', false)
+    expect(captured.lanHttpEnabled).toBe(false)
+    expect(mockSetShared).toHaveBeenCalledWith('feature.api_gateway.endpoint', { host: '127.0.0.1', port: 23333 })
   })
 
   it('leaves no network listener when closing access cannot bind loopback, and permits recovery', async () => {
     const service = new ApiGatewayService()
     await service._doInit()
+    await service.start()
     await service.setLanHttpEnabled(true)
     mockRebind.mockRejectedValueOnce(new Error('address in use'))
 
     await expect(service.setLanHttpEnabled(false)).rejects.toThrow('address in use')
 
     expect(service.isRunning()).toBe(false)
-    expect(service.getCurrentConfig().host).toBe('127.0.0.1')
-    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.lan_running', false)
+    expect(captured.lanHttpEnabled).toBe(false)
+    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.running', false)
     await service.start()
     expect(service.isRunning()).toBe(true)
-    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.lan_running', false)
+    expect(mockSetShared).toHaveBeenCalledWith('feature.api_gateway.endpoint', { host: '127.0.0.1', port: 23333 })
   })
 
   it('keeps LAN disabled when its preference cannot be saved', async () => {
     const service = new ApiGatewayService()
     await service._doInit()
+    await service.start()
     mockPreferenceSet.mockRejectedValueOnce(new Error('disk full'))
 
     await expect(service.setLanHttpEnabled(true)).rejects.toThrow()
 
-    expect(service.getCurrentConfig()).toMatchObject({ enabled: true, host: '127.0.0.1' })
+    expect(captured.lanHttpEnabled).toBe(false)
     expect(service.isActivated).toBe(true)
     expect(mockStop).not.toHaveBeenCalled()
   })
@@ -624,15 +636,16 @@ describe('ApiGatewayService independent LAN access', () => {
     const service = new ApiGatewayService()
     await service._doInit()
 
-    await expect(service.setLanHttpEnabled(true)).rejects.toThrow('Start the Unified Gateway')
+    await expect(service.setLanHttpEnabled(true)).rejects.toThrow('Unified Gateway is not running')
 
     expect(service.getCurrentConfig()).toMatchObject({ enabled: false, host: '127.0.0.1' })
     expect(service.isActivated).toBe(false)
   })
 
-  it('reports a superseded enable when the gateway stops during rebinding', async () => {
+  it('stops cleanly when the gateway stops during rebinding', async () => {
     const service = new ApiGatewayService()
     await service._doInit()
+    await service.start()
     let finishRebinding!: () => void
     mockRebind.mockImplementationOnce(
       () =>
@@ -641,39 +654,40 @@ describe('ApiGatewayService independent LAN access', () => {
         })
     )
 
-    const enabling = service.setLanHttpEnabled(true).catch((error) => error)
+    const enabling = service.setLanHttpEnabled(true)
     await vi.waitFor(() => expect(finishRebinding).toBeDefined())
     const stopping = service.stop()
     await vi.waitFor(() => expect(service.getCurrentConfig().enabled).toBe(false))
     finishRebinding()
 
-    expect(await enabling).toBeInstanceOf(Error)
+    await enabling
     await expect(stopping).resolves.toBe('stopped')
     expect(service.isRunning()).toBe(false)
     expect(service.getCurrentConfig()).toMatchObject({ enabled: false, host: '127.0.0.1' })
-    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.lan_running', false)
+    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.running', false)
   })
 
-  it('does not restore LAN intent if the user stops the gateway while enabling LAN', async () => {
+  it('stays stopped if the user stops the gateway while saving LAN HTTP preference', async () => {
     const service = new ApiGatewayService()
     await service._doInit()
+    await service.start()
     let finishSaving!: () => void
     mockPreferenceSet.mockImplementationOnce(
       () =>
         new Promise<void>((resolve) => {
           finishSaving = () => {
-            captured.hostPreference = '0.0.0.0'
+            captured.lanHttpEnabled = true
             resolve()
           }
         })
     )
-    const enabling = service.setLanHttpEnabled(true).catch((error) => error)
+    const enabling = service.setLanHttpEnabled(true)
     await vi.waitFor(() => expect(finishSaving).toBeDefined())
     const stopping = service.stop()
     await vi.waitFor(() => expect(service.getCurrentConfig().enabled).toBe(false))
     finishSaving()
 
-    expect(await enabling).toBeInstanceOf(Error)
+    await enabling
     await stopping
     expect(service.getCurrentConfig()).toMatchObject({ enabled: false, host: '127.0.0.1' })
     expect(service.isActivated).toBe(false)
@@ -691,7 +705,7 @@ describe('ApiGatewayService running-state publication', () => {
     await started
     expect(mockSetShared).toHaveBeenCalledWith('feature.api_gateway.endpoint', { host: '127.0.0.1', port: 23333 })
     await service.stop()
-    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.lan_running', false)
+    expect(mockSetShared).toHaveBeenLastCalledWith('feature.api_gateway.running', false)
     expect(mockSetShared).toHaveBeenCalledWith('feature.api_gateway.endpoint', null)
   })
 

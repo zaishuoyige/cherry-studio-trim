@@ -21,7 +21,7 @@ The Support role's `support-bash` rule, which asks for every shell call, also ma
 
 ## Decision
 
-The guard asks the shared command policy which commands an invocation runs and makes its own decision from those commands. The `commandPolicy` barrel exports `resolveInvocationCommands`, which returns every resolved command and whether any part stayed unresolved. That export makes no policy decision. [Guard](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/src/main/ai/agents/builtin/assistantCommandSafety.ts) · [Resolver](../../../../src/main/ai/toolApproval/commandPolicy/policyEvaluator.ts)
+The guard asks the shared command policy which commands an invocation runs and makes its own decision from those commands. The `commandPolicy` barrel exports `resolveInvocationCommands`, which returns every resolved command and whether any part stayed unresolved. That export makes no policy decision. [Guard](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/src/main/ai/agents/builtin/assistantCommandSafety.ts) · [Resolver](https://github.com/zaishuoyige/cherry-studio-trim/blob/de8a0cf224498a007b4867461b08f088ec787a2f/src/main/ai/toolApproval/commandPolicy/policyEvaluator.ts)
 
 A resolved command counts as a submission when one of these holds:
 

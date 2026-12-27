@@ -909,6 +909,7 @@
   "error.claude_code_session_bus_missing": "Claude Code vyžaduje aktivní session bus systému Linux.",
   "error.claude_code_session_bus_missing_detail": "Nastavte DBUS_SESSION_BUS_ADDRESS v desktopovém prostředí, které spouští Cherry Studio, a poté aplikaci restartujte. Claude Code nebyl spuštěn.",
   "error.content": "Obsah",
+  "error.content_filtered": "Filtr obsahu poskytovatele zablokoval tuto odpověď před jakýmkoli výstupem. Přeformulujte zprávu nebo přepněte model.",
   "error.data": "Data",
   "error.detail": "Podrobnosti chyby",
   "error.details": "Podrobnosti",

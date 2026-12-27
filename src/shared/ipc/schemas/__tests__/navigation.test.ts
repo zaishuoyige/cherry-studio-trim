@@ -24,8 +24,7 @@ describe('conversation draft hand-off', () => {
       files: [
         { ...attachment, fileTokenSourceId: 'pasted', bytes: new Uint8Array([1, 2, 3]), mimeType: 'image/png' },
         { ...attachment, fileTokenSourceId: 'picked', path: '/Users/me/shot.png' }
-      ],
-      knowledgeBaseIds: ['kb-1']
+      ]
     }
 
     expect(focusOrOpen.parse({ target, title: 'Research', draft }).draft).toEqual(draft)
@@ -35,8 +34,7 @@ describe('conversation draft hand-off', () => {
     const draft = {
       text: '',
       tokens: [],
-      files: [{ ...attachment, fileTokenSourceId: 'f', path: 'shot.png' }],
-      knowledgeBaseIds: []
+      files: [{ ...attachment, fileTokenSourceId: 'f', path: 'shot.png' }]
     }
 
     expect(focusOrOpen.safeParse({ target, title: 'Research', draft }).success).toBe(false)

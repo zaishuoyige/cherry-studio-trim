@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events'
 
 import { mockMainLoggerService } from '@test-mocks/MainLoggerService'
 import { APICallError, readUIMessageStream, type UIMessageChunk } from 'ai'
+import Database from 'better-sqlite3'
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AiService } from '@main/ai/AiService'
@@ -870,52 +871,6 @@ describe('AiStreamManager', () => {
 
       expect(result).toEqual({ mode: 'injected', activeExecutions: [] })
       expect(mgr.inspect('a')).toBeUndefined()
-    })
-
-    it('aborts the agent-session turn controller for a pre-stream stop request', async () => {
-      const turnAbortController = new AbortController()
-      mockAbortPendingTurn.mockImplementationOnce((_sessionId, reason) => {
-        turnAbortController.abort(reason)
-        return true
-      })
-      const listener = new FakeListener('l:agent')
-
-      mgr.abort('agent-session:session-1', 'user-requested')
-      const snap = startSingle(mgr, {
-        topicId: 'agent-session:session-1',
-        modelId: 'provider-a::model-a',
-        request: { ...req('agent-session:session-1'), messageId: 'assistant-paused' },
-        listeners: [listener],
-        abortController: turnAbortController
-      })
-
-      expect(snap.status).toBe('aborted')
-
-      await vi.advanceTimersByTimeAsync(0)
-      expect(listener.pausedResults).toHaveLength(1)
-    })
-
-    it('does not apply an old pre-stream stop request to a new agent-session turn controller', () => {
-      const oldTurnAbortController = new AbortController()
-      const newTurnAbortController = new AbortController()
-      mockAbortPendingTurn.mockImplementationOnce((_sessionId, reason) => {
-        oldTurnAbortController.abort(reason)
-        return true
-      })
-
-      mgr.abort('agent-session:session-1', 'user-requested')
-      const snap = startSingle(mgr, {
-        topicId: 'agent-session:session-1',
-        modelId: 'provider-a::model-a',
-        request: { ...req('agent-session:session-1'), messageId: 'assistant-new' },
-        listeners: [new FakeListener('l:agent')],
-        abortController: newTurnAbortController
-      })
-
-      expect(snap.status).toBe('pending')
-      expect(snap.executions[0].abortSignal.aborted).toBe(false)
-      expect(oldTurnAbortController.signal.aborted).toBe(true)
-      expect(newTurnAbortController.signal.aborted).toBe(false)
     })
 
     it('evicts finished stream and creates new one', async () => {
@@ -2140,50 +2095,6 @@ describe('AiStreamManager', () => {
       expect(mockSaveSpans).toHaveBeenCalledWith('agent-session:session-1')
     })
 
-    it('keeps an agent-session stream alive when the runtime will continue', async () => {
-      mockWillContinueTopic.mockReturnValue(true)
-      const topicId = 'agent-session:session-1'
-      const listener = new FakeListener(`l:${topicId}`)
-      startSingle(mgr, {
-        topicId,
-        modelId: 'provider-a::model-a',
-        request: req(topicId),
-        listeners: [listener]
-      })
-
-      await mgr.onExecutionDone(topicId, 'provider-a::model-a')
-
-      expect(listener.doneResults).toHaveLength(1)
-      expect(listener.doneResults[0].isTopicDone).toBe(false)
-      expect(mgr.inspect(topicId)).toBeDefined()
-    })
-
-    it('suspends an unadmitted runtime turn without terminalizing its internal listeners', async () => {
-      mockWillContinueTopic.mockReturnValue(true)
-      const topicId = 'agent-session:session-1'
-      const feed = controlledStream()
-      mockStreamText.mockResolvedValueOnce(feed.stream)
-      const renderer = new FakeListener(`wc:1:${topicId}`)
-      const persistence = new FakeListener(`persistence:agents-db:${topicId}:model`)
-      const runtime = new FakeListener(`agent-runtime:session-1`)
-      startSingle(mgr, {
-        topicId,
-        modelId: 'provider-a::model-a',
-        request: req(topicId),
-        listeners: [renderer, persistence, runtime]
-      })
-      await vi.waitFor(() => expect(mockStreamText).toHaveBeenCalled())
-
-      const suspended = mgr.suspendUnadmittedRuntimeTurn(topicId)
-      feed.close()
-      await suspended
-
-      expect(renderer.doneResults).toHaveLength(1)
-      expect(renderer.doneResults[0].isTopicDone).toBe(false)
-      expect(persistence.doneResults).toEqual([])
-      expect(runtime.doneResults).toEqual([])
-    })
-
     it('drains the captured reply through persistence without waiting for its replacement', async () => {
       const topicId = 'agent-session:drain'
       const firstFeed = controlledStream()
@@ -2432,74 +2343,6 @@ describe('AiStreamManager', () => {
       expect(mgr.inspect('a')!.status).toBe('done')
     })
 
-    it('cancels background work even after the visible stream has finished', async () => {
-      vi.useRealTimers()
-      const feed = controlledStream()
-      mockStreamText.mockResolvedValueOnce(feed.stream)
-      const topicId = 'agent-session:session-1'
-      let backgroundRunning = true
-      mockStopSession.mockImplementationOnce(async (_sessionId: string, reason: unknown) => {
-        if (reason === 'user-requested') backgroundRunning = false
-      })
-      startSingle(mgr, {
-        topicId,
-        modelId: 'provider-a::model-a',
-        request: req(topicId),
-        listeners: []
-      })
-      feed.enqueue({ type: 'start' })
-      feed.enqueue({ type: 'finish' })
-      feed.close()
-      await flushUntil(() => mgr.inspect(topicId)?.status === 'done')
-      expect(mgr.inspect(topicId)?.status).toBe('done')
-
-      await mgr.abortAndDrain(topicId, 'user-requested')
-
-      expect(backgroundRunning).toBe(false)
-      expect(mgr.hasUnsettledTopicWork(topicId)).toBe(false)
-    })
-
-    it('holds same-topic admission until paused persistence and runtime stop settle', async () => {
-      vi.useRealTimers()
-      const listener = new FakeListener('persistence:agent')
-      let releasePersistence!: () => void
-      listener.onPausedImpl = () =>
-        new Promise<void>((resolve) => {
-          releasePersistence = resolve
-        })
-      let releaseRuntimeClose!: () => void
-      mockStopSession.mockImplementationOnce(
-        () =>
-          new Promise<void>((resolve) => {
-            releaseRuntimeClose = resolve
-          })
-      )
-      startSingle(mgr, {
-        topicId: 'agent-session:session-1',
-        modelId: 'provider-a::model-a',
-        request: req('agent-session:session-1'),
-        listeners: [listener]
-      })
-
-      const stopping = mgr.abortAndDrain('agent-session:session-1', 'user-requested')
-      let nextTurnAdmitted = false
-      const nextTurn = mgr.withDispatchLock('agent-session:session-1', async () => {
-        nextTurnAdmitted = true
-      })
-
-      await flushUntil(() => listener.pausedResults.length === 1)
-      expect(nextTurnAdmitted).toBe(false)
-
-      releasePersistence()
-      await flushUntil(() => mockStopSession.mock.calls.length === 1)
-      expect(nextTurnAdmitted).toBe(false)
-
-      releaseRuntimeClose()
-      await expect(stopping).resolves.toBeUndefined()
-      await expect(nextTurn).resolves.toBeUndefined()
-      expect(nextTurnAdmitted).toBe(true)
-    })
-
     it('checks cancellation preconditions under admission lock before touching a newer stream', async () => {
       const topicId = 'agent-session:session-1'
       let release!: () => void
@@ -2526,46 +2369,6 @@ describe('AiStreamManager', () => {
       await rejected
       expect(mgr.inspect(topicId)?.executions[0].abortSignal.aborted).toBe(false)
       expect(mockStopSession).not.toHaveBeenCalled()
-    })
-
-    it('drains an agent continuation launched during terminal handling before releasing admission', async () => {
-      vi.useRealTimers()
-      const continuationListener = new FakeListener('persistence:continuation', 'persistence')
-      let releaseContinuationPersistence!: () => void
-      continuationListener.onPausedImpl = () =>
-        new Promise<void>((resolve) => {
-          releaseContinuationPersistence = resolve
-        })
-      const runtimeListener = new FakeListener('agent-runtime:session-1')
-      runtimeListener.onPausedImpl = () => {
-        mgr.startRuntimeTurn({
-          topicId: 'agent-session:session-1',
-          modelId: 'provider-a::model-a',
-          request: req('agent-session:session-1'),
-          listeners: [continuationListener]
-        })
-      }
-      startSingle(mgr, {
-        topicId: 'agent-session:session-1',
-        modelId: 'provider-a::model-a',
-        request: req('agent-session:session-1'),
-        listeners: [new FakeListener('persistence:initial', 'persistence'), runtimeListener]
-      })
-
-      const stopping = mgr.abortAndDrain('agent-session:session-1', 'user-requested')
-      let nextTurnAdmitted = false
-      const nextTurn = mgr.withDispatchLock('agent-session:session-1', async () => {
-        nextTurnAdmitted = true
-      })
-
-      await flushUntil(() => mockStopSession.mock.calls.length === 1)
-      await flushUntil(() => continuationListener.pausedResults.length === 1)
-      expect(nextTurnAdmitted).toBe(false)
-
-      releaseContinuationPersistence()
-      await expect(stopping).resolves.toBeUndefined()
-      await expect(nextTurn).resolves.toBeUndefined()
-      expect(nextTurnAdmitted).toBe(true)
     })
   })
 
@@ -3721,20 +3524,6 @@ describe('AiStreamManager', () => {
     // so AiStreamManager doesn't dispatch here — it only KEEPS the stream alive (isTopicDone=false, no
     // terminal lifecycle) when `willContinueTopic` is true, so the runtime's next turn can carry the
     // renderer listeners. Without this the stream is evicted and the follow-up reaches no renderer.
-    it('keeps an agent-session stream alive when the runtime will continue (no terminal lifecycle)', async () => {
-      mockWillContinueTopic.mockReturnValue(true)
-      const topicId = 'agent-session:s1'
-      const listener = new FakeListener(`l:${topicId}`)
-      startSingle(mgr, { topicId, modelId: 'provider-a::model-a', request: req(topicId), listeners: [listener] })
-
-      await mgr.onExecutionDone(topicId, 'provider-a::model-a')
-
-      // The bubble finalises but the topic stays busy and the terminal lifecycle is skipped (no idle
-      // flicker), so the stream object survives for the runtime's follow-up turn to carry listeners.
-      expect(listener.doneResults).toHaveLength(1)
-      expect(listener.doneResults[0].isTopicDone).toBe(false)
-      expect((sharedCacheStore.get(`topic.stream.statuses.${topicId}`) as any)?.status).not.toBe('done')
-    })
 
     it('tears down an agent-session stream when the runtime will not continue', async () => {
       mockWillContinueTopic.mockReturnValue(false)
@@ -4335,6 +4124,37 @@ describe('AiStreamManager', () => {
         i18nKey: 'missing_finish_reason',
         providerId: 'provider-a',
         modelId: 'model-a',
+        streamStage: 'response-stream'
+      })
+    })
+
+    it('keeps a local SQLite cause when the stream also reports a generic error chunk', async () => {
+      vi.useRealTimers()
+      const cause = new Database.SqliteError('no such column: "created_at"', 'SQLITE_ERROR')
+      let sentError = false
+      mockStreamText.mockResolvedValueOnce(
+        new ReadableStream({
+          pull(controller) {
+            if (sentError) controller.error(new Error('Failed query: private SQL and values', { cause }))
+            else {
+              sentError = true
+              controller.enqueue({ type: 'error', errorText: 'Response interrupted' })
+            }
+          }
+        })
+      )
+      const listener = new FakeListener('l:a')
+      startSingle(mgr, {
+        topicId: 'a',
+        modelId: 'provider-a::model-a',
+        request: req('a'),
+        listeners: [listener]
+      })
+
+      await vi.waitFor(() => expect(listener.errorResults).toHaveLength(1))
+      expect(listener.errorResults[0].error).toMatchObject({
+        message: '[SQLITE_ERROR] no such column: "created_at"',
+        errorSource: 'local',
         streamStage: 'response-stream'
       })
     })
@@ -4945,55 +4765,6 @@ describe('AiStreamManager', () => {
       await mgr.onExecutionDone(topicId, 'p::m')
       expect(conversationCompletedEvents).toHaveLength(1)
       expect(conversationCompletedEvents[0]).toMatchObject({ completedTaskCount: 2 })
-    })
-
-    it('counts distinct user tasks across a continuous Agent queue and starts fresh after draining', async () => {
-      const topicId = 'agent-session:batch-session'
-      for (let index = 0; index < 7; index++) {
-        mockWillContinueTopic.mockReturnValue(index < 6)
-        mgr.startRuntimeTurn({
-          topicId,
-          modelId: 'p::m',
-          request: {
-            ...req(topicId),
-            messages: [{ id: `user-${index}`, role: 'user', parts: [{ type: 'text', text: 'Next task' }] }]
-          },
-          listeners: [new FakeListener(`batch:${index}`)]
-        })
-        await mgr.onExecutionDone(topicId, 'p::m')
-        await mgr.onExecutionDone(topicId, 'p::m')
-        expect(conversationCompletedEvents).toHaveLength(index === 6 ? 1 : 0)
-      }
-      expect(conversationCompletedEvents[0]).toMatchObject({ completedTaskCount: 7 })
-
-      mgr.startRuntimeTurn({ topicId, modelId: 'p::m', request: req(topicId), listeners: [] })
-      await mgr.onExecutionDone(topicId, 'p::m')
-      expect(conversationCompletedEvents).toHaveLength(2)
-      expect(conversationCompletedEvents[1]).not.toHaveProperty('completedTaskCount')
-    })
-
-    it('counts all injected user tasks while excluding autonomous seed messages', async () => {
-      const topicId = 'agent-session:injected-batch'
-      const start = (taskIds: string[]) =>
-        mgr.startRuntimeTurn({
-          topicId,
-          modelId: 'p::m',
-          taskIds,
-          request: { ...req(topicId), messages: [{ id: 'synthetic-seed', role: 'user', parts: [] }] },
-          listeners: []
-        })
-      start([])
-      await mgr.onExecutionDone(topicId, 'p::m')
-      expect(conversationCompletedEvents).toHaveLength(1)
-      expect(conversationCompletedEvents[0]).not.toHaveProperty('completedTaskCount')
-      mockWillContinueTopic.mockReturnValue(true)
-      start(['u1', 'u2', 'u3', 'u4', 'u5'])
-      await mgr.onExecutionDone(topicId, 'p::m')
-      mockWillContinueTopic.mockReturnValue(false)
-      start(['u5', 'u6', 'u7'])
-      await mgr.onExecutionDone(topicId, 'p::m')
-      expect(conversationCompletedEvents).toHaveLength(2)
-      expect(conversationCompletedEvents[1]).toMatchObject({ completedTaskCount: 7 })
     })
 
     it.each(['none', 'paused', 'persistence'] as const)(

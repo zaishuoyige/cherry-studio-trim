@@ -33,7 +33,7 @@ beforeEach(() => {
       platform: process.platform === 'win32' ? 'windows' : 'macos',
       ref: 'test',
       runner: 'local',
-      task: 'translation-settings',
+      task: 'chat-stream-failure',
       providerMode: 'mock'
     })
   )

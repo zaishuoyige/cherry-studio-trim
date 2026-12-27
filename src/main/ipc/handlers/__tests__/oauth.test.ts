@@ -107,17 +107,4 @@ describe('oauthHandlers', () => {
     await expect(oauthHandlers['oauth.tokendance.authorize_api_key'](undefined, ctx)).resolves.toBe('td-key')
     expect(authorizeTokenDanceApiKeyMock).toHaveBeenCalledOnce()
   })
-
-  it('dispatches check_external_login to CodeCliService', async () => {
-    await expect(oauthHandlers['oauth.check_external_login']({ providerId: 'claude-code' }, ctx)).resolves.toBe(true)
-    expect(application.get).toHaveBeenCalledWith('CodeCliService')
-    expect(codeCliService.checkClaudeLogin).toHaveBeenCalledTimes(1)
-  })
-
-  it('rejects check_external_login for a non-external-cli provider', () => {
-    expect(() => oauthHandlers['oauth.check_external_login']({ providerId: 'codex' }, ctx)).toThrow(
-      /Unsupported external-cli/
-    )
-    expect(codeCliService.checkClaudeLogin).not.toHaveBeenCalled()
-  })
 })

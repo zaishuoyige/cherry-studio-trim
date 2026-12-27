@@ -10,11 +10,11 @@ import { TabsProvider } from '../TabsProvider'
 
 vi.mock('@renderer/components/AgentBrowserRuntimeHost', () => ({ AgentBrowserRuntimeHost: () => null }))
 
-const browserTab: Tab = {
-  id: 'browser',
+const extraTab: Tab = {
+  id: 'extra',
   type: 'route',
-  url: '/app/browser?url=https%3A%2F%2Fexample.com',
-  title: 'Example'
+  url: '/app/paintings/openai',
+  title: 'Paintings'
 }
 const normalTabs: Tab[] = ['first', 'middle', 'last'].map((id) => ({
   id,
@@ -49,20 +49,20 @@ describe('tab placement', () => {
     const { result } = renderTabs()
 
     act(() => {
-      if (entry === 'openTab') result.current.openTab(browserTab.url, { id: browserTab.id })
-      else result.current.attachTab(browserTab)
+      if (entry === 'openTab') result.current.openTab(extraTab.url, { id: extraTab.id })
+      else result.current.attachTab(extraTab)
     })
 
-    expect(result.current.tabs.map((tab) => tab.id)).toEqual(['first', 'middle', 'browser', 'last'])
-    expect(result.current.activeTabId).toBe('browser')
+    expect(result.current.tabs.map((tab) => tab.id)).toEqual(['first', 'middle', 'extra', 'last'])
+    expect(result.current.activeTabId).toBe('extra')
   })
 
   it('appends after the last tab when it is active', () => {
     const { result } = renderTabs()
     act(() => result.current.setActiveTab('last'))
-    act(() => result.current.attachTab(browserTab))
+    act(() => result.current.attachTab(extraTab))
 
-    expect(result.current.tabs.map((tab) => tab.id)).toEqual(['first', 'middle', 'last', 'browser'])
+    expect(result.current.tabs.map((tab) => tab.id)).toEqual(['first', 'middle', 'last', 'extra'])
   })
 
   it('inserts at the start of normal tabs when a pinned tab is active', () => {
@@ -72,35 +72,35 @@ describe('tab placement', () => {
     )
     MockUseCacheUtils.setPersistCacheValue('ui.tab.active_tab_id', 'pin-1')
     const { result } = renderTabs()
-    act(() => result.current.attachTab(browserTab))
+    act(() => result.current.attachTab(extraTab))
 
-    expect(result.current.tabs.map((tab) => tab.id)).toEqual(['pin-1', 'pin-2', 'browser', 'first', 'middle', 'last'])
-    expect(result.current.tabs.find((tab) => tab.id === 'browser')?.isPinned).toBeFalsy()
+    expect(result.current.tabs.map((tab) => tab.id)).toEqual(['pin-1', 'pin-2', 'extra', 'first', 'middle', 'last'])
+    expect(result.current.tabs.find((tab) => tab.id === 'extra')?.isPinned).toBeFalsy()
   })
 
-  it('activates an existing browser tab without moving or duplicating it', () => {
-    MockUseCacheUtils.setPersistCacheValue('ui.tab.normal_tabs', [...normalTabs, browserTab])
+  it('activates an existing tab without moving or duplicating it', () => {
+    MockUseCacheUtils.setPersistCacheValue('ui.tab.normal_tabs', [...normalTabs, extraTab])
     const { result } = renderTabs()
     act(() => {
-      result.current.openTab(browserTab.url)
+      result.current.openTab(extraTab.url)
     })
 
-    expect(result.current.tabs.map((tab) => tab.id)).toEqual(['first', 'middle', 'last', 'browser'])
-    expect(result.current.activeTabId).toBe('browser')
+    expect(result.current.tabs.map((tab) => tab.id)).toEqual(['first', 'middle', 'last', 'extra'])
+    expect(result.current.activeTabId).toBe('extra')
   })
 
-  it('uses the latest active tab when multiple links open before a render', () => {
+  it('uses the latest active tab when multiple tabs open before a render', () => {
     const { result } = renderTabs()
     act(() => {
-      result.current.attachTab(browserTab)
-      result.current.attachTab({ ...browserTab, id: 'second-browser', url: '/app/browser?url=https://second.test' })
+      result.current.attachTab(extraTab)
+      result.current.attachTab({ ...extraTab, id: 'second-extra', url: '/app/marketplace' })
     })
 
-    expect(result.current.tabs.map((tab) => tab.id)).toEqual(['first', 'middle', 'browser', 'second-browser', 'last'])
-    expect(result.current.activeTabId).toBe('second-browser')
+    expect(result.current.tabs.map((tab) => tab.id)).toEqual(['first', 'middle', 'extra', 'second-extra', 'last'])
+    expect(result.current.activeTabId).toBe('second-extra')
   })
 
-  it('uses the same insertion rule for non-browser tabs', () => {
+  it('uses the same insertion rule for other app tabs', () => {
     const { result } = renderTabs()
     act(() => {
       result.current.openTab('/app/files', { id: 'files' })

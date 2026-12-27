@@ -154,25 +154,21 @@ describe('prepareChatMessages — routing', () => {
     expect(extractMock).not.toHaveBeenCalled()
   })
 
-  it('OCRs a legacy non-vision image without composer source metadata', async () => {
+  it('rejects a legacy non-vision image without composer source metadata', async () => {
     getByIdMock.mockResolvedValueOnce({ ext: 'png' })
-    ocrMock.mockResolvedValueOnce('ocr body')
-    const [out] = await run([fileWithEntry('e1', 'a.png', 'image/png')], NONE)
-    expect(out.parts.filter((p) => p.type === 'file')).toHaveLength(0)
-    expect(textOf(out.parts)[0]).toContain('ocr body')
+    await expect(run([fileWithEntry('e1', 'a.png', 'image/png')], NONE)).rejects.toMatchObject({
+      i18nKey: 'image_unreadable_for_non_vision_model'
+    })
   })
 
-  it('OCRs a modern non-vision image whose composer token matches its source id', async () => {
+  it('rejects a modern non-vision image whose composer token matches its source id', async () => {
     getByIdMock.mockResolvedValueOnce({ ext: 'png' })
-    ocrMock.mockResolvedValueOnce('ocr body')
 
-    const [out] = await run(
-      [composerText('attached', 'source-1'), fileWithEntry('e1', 'a.png', 'image/png', 'source-1')],
-      NONE
-    )
-
-    expect(textOf(out.parts)).toEqual(['attached', 'Attached file "a.png":\nocr body'])
-    expect(ocrMock).toHaveBeenCalledOnce()
+    await expect(
+      run([composerText('attached', 'source-1'), fileWithEntry('e1', 'a.png', 'image/png', 'source-1')], NONE)
+    ).rejects.toMatchObject({
+      i18nKey: 'image_unreadable_for_non_vision_model'
+    })
   })
 
   it('ignores a modern managed image whose composer token no longer references its source id', async () => {
@@ -200,32 +196,11 @@ describe('prepareChatMessages — routing', () => {
     expect(ocrMock).not.toHaveBeenCalled()
   })
 
-  it('rejects before native materialization when OCR finds no text', async () => {
+  it('rejects before native materialization for a non-vision image', async () => {
     getByIdMock.mockResolvedValueOnce({ ext: 'png' })
-    ocrMock.mockResolvedValueOnce('   ')
-
-    // The detail key tells an empty OCR result apart from a failing OCR path (#20343).
-    // The reason rides the i18n fields, never `message`: provider-flavored wording in
-    // the message would hand the error to the chat provider's auth classifier.
-    await expect(run([fileWithEntry('e1', 'a.png', 'image/png')], NONE)).rejects.toMatchObject({
-      name: 'NonVisionImageOcrError',
-      i18nKey: 'image_unreadable_for_non_vision_model',
-      detailI18nKey: 'ocr_detail_empty',
-      message: expect.not.stringContaining('OCR')
-    })
-
-    expect(resolveMock).not.toHaveBeenCalled()
-  })
-
-  it('rejects before native materialization when OCR is unconfigured or fails', async () => {
-    getByIdMock.mockResolvedValueOnce({ ext: 'png' })
-    ocrMock.mockRejectedValueOnce(new Error('Default file processor for image_to_text is not configured'))
 
     await expect(run([fileWithEntry('e1', 'a.png', 'image/png')], NONE)).rejects.toMatchObject({
-      name: 'NonVisionImageOcrError',
-      i18nKey: 'image_unreadable_for_non_vision_model',
-      detailI18nKey: 'ocr_detail_failed',
-      detailI18nValues: { reason: 'Default file processor for image_to_text is not configured' }
+      i18nKey: 'image_unreadable_for_non_vision_model'
     })
 
     expect(resolveMock).not.toHaveBeenCalled()

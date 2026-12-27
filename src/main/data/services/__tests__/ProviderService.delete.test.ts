@@ -252,8 +252,7 @@ describe('ProviderService.delete — preset protection boundary', () => {
     providerService.delete('openai-work')
 
     expect(notifyDataApiDataChangeMock).toHaveBeenNthCalledWith(2, [
-      { endpoint: '/models', kind: 'membership', entityIds: [targetModelId] },
-      { endpoint: '/agent-sessions/:sessionId', entityIds: ['session-provider-target'] }
+      { endpoint: '/models', kind: 'membership', entityIds: [targetModelId] }
     ])
     // The FK cascade cleared the override of the deleted provider's model...
     const [target] = await dbh.db
@@ -365,8 +364,7 @@ describe('ProviderService.delete — preset protection boundary', () => {
     const [agent] = await dbh.db.select().from(agentTable)
     expect(agent.model).toBeNull()
     expect(notifyDataApiDataChangeMock).toHaveBeenCalledWith([
-      { endpoint: '/agents', kind: 'projection' },
-      { endpoint: '/agents/:agentId' }
+      { endpoint: '/models', kind: 'membership', entityIds: [modelId] }
     ])
   })
 

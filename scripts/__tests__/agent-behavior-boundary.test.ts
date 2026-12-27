@@ -57,12 +57,6 @@ describe('agent-behavior boundary guards', () => {
   // or environment code into a package that must run unchanged on coding-agent, Durable and the fake.
   it.each([
     [
-      'adapter deep import',
-      'packages/agent-runtime-pi/src/probe.ts',
-      `import { ENTRY_KINDS } from '@cherrystudio/agent-behavior/core/facts'\nexport { ENTRY_KINDS }`,
-      'barrel/closed'
-    ],
-    [
       'core → ports',
       `${SRC}/core/probe.ts`,
       `import type { Ledger } from '../ports/harness'\nexport type { Ledger }`,

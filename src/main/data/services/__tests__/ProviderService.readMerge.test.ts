@@ -33,12 +33,12 @@ vi.mock('@cherrystudio/provider-registry/node', async () => {
           id: 'cherryin',
           endpointConfigs: {
             'openai-chat-completions': {
-              adapterFamily: 'cherryin',
+              adapterFamily: 'aihubmix',
               baseUrl: 'https://open.cherryin.net',
               modelsApiUrls: { default: 'https://open.cherryin.net/v1/models' }
             },
-            'openai-responses': { adapterFamily: 'cherryin', baseUrl: 'https://open.cherryin.net' },
-            'google-generate-content': { adapterFamily: 'cherryin', baseUrl: 'https://open.cherryin.net' }
+            'openai-responses': { adapterFamily: 'aihubmix', baseUrl: 'https://open.cherryin.net' },
+            'google-generate-content': { adapterFamily: 'aihubmix', baseUrl: 'https://open.cherryin.net' }
           },
           defaultChatEndpoint: 'openai-chat-completions',
           reportsActualCost: false,
@@ -364,16 +364,16 @@ describe('ProviderService read-time registry merge (#17096)', () => {
     const provider = providerService.getByProviderId('cherryin')
 
     expect(provider.endpointConfigs?.[ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT]).toEqual({
-      adapterFamily: 'cherryin',
+      adapterFamily: 'aihubmix',
       baseUrl: 'https://open.cherryin.net'
     })
     expect(provider.endpointConfigs?.[ENDPOINT_TYPE.OPENAI_RESPONSES]).toEqual({
-      adapterFamily: 'cherryin',
+      adapterFamily: 'aihubmix',
       baseUrl: 'https://open.cherryin.net'
     })
     // End to end: the resolver no longer falls through to openai-compatible.
     expect(resolveAiSdkProviderId(provider, ENDPOINT_TYPE.GOOGLE_GENERATE_CONTENT)).not.toBe('openai-compatible')
-    expect(resolveAiSdkProviderId(provider, ENDPOINT_TYPE.OPENAI_RESPONSES)).toBe('cherryin')
+    expect(resolveAiSdkProviderId(provider, ENDPOINT_TYPE.OPENAI_RESPONSES)).toBe('aihubmix')
   })
 
   it('keeps the user-owned baseUrl while refreshing registry-owned fields', async () => {
@@ -394,7 +394,7 @@ describe('ProviderService read-time registry merge (#17096)', () => {
 
     expect(config).toEqual({
       baseUrl: 'https://proxy.corp.example/v1', // row wins
-      adapterFamily: 'cherryin', // registry wins
+      adapterFamily: 'aihubmix', // registry wins
       modelsApiUrls: { default: 'https://open.cherryin.net/v1/models' } // registry wins
     })
   })
@@ -471,7 +471,7 @@ describe('ProviderService read-time registry merge (#17096)', () => {
       defaultChatEndpoint: ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS
     })
     expect(context?.endpointConfigs?.[ENDPOINT_TYPE.OPENAI_CHAT_COMPLETIONS]).toEqual({
-      adapterFamily: 'cherryin',
+      adapterFamily: 'aihubmix',
       baseUrl: 'https://open.cherryin.net',
       modelsApiUrls: { default: 'https://open.cherryin.net/v1/models' }
     })

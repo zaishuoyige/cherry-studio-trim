@@ -203,6 +203,7 @@ vi.mock('@cherrystudio/ui', async () => {
   }
   return {
     KeyboardLayerProvider,
+    usePortalContainer: () => undefined,
     BarVisualizer,
     createCodeHighlightPlugin,
     // Markdown — `@cherrystudio/ui` barrel re-exports composites/markdown (#16228).

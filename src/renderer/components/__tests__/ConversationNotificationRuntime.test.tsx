@@ -90,10 +90,7 @@ describe('ConversationNotificationRuntime', () => {
 
   afterEach(() => vi.restoreAllMocks())
 
-  it.each([
-    ['assistant', '/app/chat?topicId='],
-    ['agent', '/app/agents?sessionId=']
-  ] as const)(
+  it.each([['assistant', '/app/chat?topicId=']] as const)(
     'reads only the visible active %s conversation on entry and window return',
     async (conversationType, prefix) => {
       let focused = false

@@ -21,24 +21,14 @@ const shortcut = (providerId: string, resourceId: string, activationId?: string)
 
 describe('sidebar shortcut storage transforms', () => {
   it('inserts a new marketplace after paintings without resetting a saved launchpad order', () => {
-    const order = getOrderedLaunchpadApps(['files', 'paintings', 'translate', 'agents'])
-    expect(order.slice(0, 5)).toEqual(['files', 'paintings', 'marketplace', 'translate', 'agents'])
+    const order = getOrderedLaunchpadApps(['files', 'paintings', 'api_gateway', 'assistants'])
+    expect(order).toEqual(['files', 'paintings', 'marketplace', 'api_gateway', 'assistants'])
     expect(getOrderedLaunchpadApps(['marketplace', ...order]).slice(0, 4)).toEqual([
       'marketplace',
       'files',
       'paintings',
-      'translate'
+      'api_gateway'
     ])
-  })
-  it('pins scheduled tasks directly below chat without moving existing shortcuts', () => {
-    const chat = shortcut('core.app', 'assistants')
-    const tasks = shortcut('core.app', 'scheduled_tasks')
-    const notes = shortcut('core.app', 'notes')
-    const agent = shortcut('core.agent', 'agent-1')
-
-    expect(addSidebarShortcut([agent, chat, notes], tasks.target)).toEqual([agent, chat, tasks, notes])
-    expect(addSidebarShortcut([notes, tasks, chat], tasks.target)).toEqual([notes, tasks, chat])
-    expect(addSidebarShortcut([agent, notes], tasks.target)).toEqual([agent, notes, tasks])
   })
 
   it('preserves prototype-named future items without treating them as legacy resource types', () => {
@@ -49,14 +39,14 @@ describe('sidebar shortcut storage transforms', () => {
   it('migrates legacy leaves, deduplicates them, and preserves future top-level items', () => {
     const future = { type: 'group', id: 'future', children: ['x'] }
     const result = normalizeSidebarShortcutItems([
-      { type: 'agent', id: 'agent-1', fallbackLabel: 'Researcher' },
-      { type: 'agent', id: 'agent-1' },
+      { type: 'assistant', id: 'assistant-1', fallbackLabel: 'Researcher' },
+      { type: 'assistant', id: 'assistant-1' },
       future,
       { type: 'shortcut', id: 'stale-id', target: shortcut('core.prompt', 'prompt-1').target }
     ])
 
     expect(result).toEqual([
-      { ...shortcut('core.agent', 'agent-1'), fallbackLabel: 'Researcher' },
+      { ...shortcut('core.assistant', 'assistant-1'), fallbackLabel: 'Researcher' },
       future,
       shortcut('core.prompt', 'prompt-1')
     ])
@@ -73,33 +63,34 @@ describe('sidebar shortcut storage transforms', () => {
   })
 
   it('drops shortcuts for resources that are no longer exposed in the sidebar', () => {
-    const agent = shortcut('core.agent', 'agent-1')
+    const assistant = shortcut('core.assistant', 'assistant-1')
 
     expect(
       normalizeSidebarShortcutItems([
         shortcut('core.skill', 'skill-1'),
         shortcut('core.mcp-server', 'server-1'),
         shortcut('core.provider', 'provider-1'),
-        agent
+        shortcut('core.agent', 'agent-1'),
+        assistant
       ])
-    ).toEqual([agent])
+    ).toEqual([assistant])
   })
 
   it('removes the last built-in app and preserves other resource and future slots', () => {
-    const assistant = shortcut('core.app', 'assistants')
-    const agent = shortcut('core.agent', 'agent-1')
+    const app = shortcut('core.app', 'assistants')
+    const assistant = shortcut('core.assistant', 'assistant-1')
     const topic = shortcut('core.topic', 'topic-1')
     const future = { type: 'group', id: 'future' } as unknown as SidebarShortcutItem
-    const stored = [agent, future, assistant, topic]
+    const stored = [assistant, future, app, topic]
 
-    expect(removeSidebarShortcut(stored, assistant.target)).toEqual([agent, future, topic])
-    expect(reorderSidebarShortcuts(stored, [topic, assistant, agent])).toEqual([topic, future, assistant, agent])
+    expect(removeSidebarShortcut(stored, app.target)).toEqual([assistant, future, topic])
+    expect(reorderSidebarShortcuts(stored, [topic, app, assistant])).toEqual([topic, future, app, assistant])
   })
 
   it('collects resource ids for one provider only', () => {
     const stored = [
       shortcut('core.topic', 'topic-1'),
-      shortcut('core.agent-session', 'topic-2'),
+      shortcut('core.assistant', 'assistant-2'),
       shortcut('core.topic', 'topic-3')
     ]
 
@@ -108,12 +99,12 @@ describe('sidebar shortcut storage transforms', () => {
 
   it('uses the first built-in app shortcut as the startup destination', () => {
     const stored = [
-      shortcut('core.mini-app', 'mini-1'),
+      shortcut('core.topic', 'topic-1'),
       shortcut('core.app', 'paintings'),
       shortcut('core.app', 'assistants')
     ]
 
     expect(getSidebarDefaultLandingUrl(stored, 'openai')).toBe('/app/paintings/openai')
-    expect(getSidebarDefaultLandingUrl([shortcut('core.mini-app', 'mini-1')], 'openai')).toBe('')
+    expect(getSidebarDefaultLandingUrl([shortcut('core.topic', 'topic-1')], 'openai')).toBe('')
   })
 })

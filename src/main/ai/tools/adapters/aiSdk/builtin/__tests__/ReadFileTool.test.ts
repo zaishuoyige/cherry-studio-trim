@@ -71,12 +71,14 @@ describe('readFile — text-only', () => {
     })
   })
 
-  it('OCRs an image', async () => {
+  it('returns an unsupported note for an image (OCR removed)', async () => {
     getByIdMock.mockResolvedValueOnce({ ext: 'png' })
-    ocrMock.mockResolvedValueOnce('ocr text')
     const r = await readFile(input({ filename: 'a.png' }), ctx([att('a.png')]))
-    expect(ocrMock).toHaveBeenCalledWith({ kind: 'entry', entryId: 'e1' }, undefined)
-    expect(r).toEqual({ text: 'ocr text', totalChars: 8 })
+    expect(ocrMock).not.toHaveBeenCalled()
+    expect(r).toEqual({
+      text: 'Cannot read the attached file "a.png" as text (unsupported file type).',
+      totalChars: 70
+    })
   })
 
   it('returns a note for audio/video (no text form)', async () => {

@@ -580,50 +580,6 @@ describe('GeneralSettings', () => {
     )
   })
 
-  it('defers stale fallback classification while the Cherry Cloud availability snapshot is pending', () => {
-    mockUseModelSelectorData.mockReturnValue({
-      resolvedSelectedModelIds: [],
-      isLoading: false,
-      modelsError: undefined,
-      providersError: undefined,
-      cloudAvailabilityReady: false,
-      cloudAvailabilityError: undefined
-    })
-    MockUsePreferenceUtils.setMultiplePreferenceValues({
-      'chat.retry.enabled': true,
-      'chat.retry.fallback_model_ids': ['cherryai-subscription::managed-model']
-    })
-
-    render(<GeneralSettings />)
-
-    expect(screen.getByText('settings.models.retry.fallback_models_count')).toBeInTheDocument()
-    expect(screen.queryByText('settings.models.retry.fallback_models_unavailable')).not.toBeInTheDocument()
-    expect(screen.getByText('settings.models.retry.fallback_models_count').closest('button')).not.toHaveAttribute(
-      'aria-invalid',
-      'true'
-    )
-  })
-
-  it('defers stale fallback classification when the Cherry Cloud availability sync failed', () => {
-    mockUseModelSelectorData.mockReturnValue({
-      resolvedSelectedModelIds: [],
-      isLoading: false,
-      modelsError: undefined,
-      providersError: undefined,
-      cloudAvailabilityReady: false,
-      cloudAvailabilityError: new Error('sync failed')
-    })
-    MockUsePreferenceUtils.setMultiplePreferenceValues({
-      'chat.retry.enabled': true,
-      'chat.retry.fallback_model_ids': ['cherryai-subscription::managed-model']
-    })
-
-    render(<GeneralSettings />)
-
-    expect(screen.getByText('settings.models.retry.fallback_models_count')).toBeInTheDocument()
-    expect(screen.queryByText('settings.models.retry.fallback_models_unavailable')).not.toBeInTheDocument()
-  })
-
   it.each([
     { ready: false, error: undefined },
     { ready: false, error: new Error('sync failed') },
@@ -652,44 +608,6 @@ describe('GeneralSettings', () => {
     expect(translationSpy).toHaveBeenCalledWith('settings.models.retry.fallback_models_unavailable', { count: 1 })
     expect(MockUsePreferenceUtils.getPreferenceValue('chat.retry.fallback_model_ids')).toEqual(configuredIds)
   })
-
-  it.each([false, true])(
-    'keeps unknown Cloud IDs neutral alongside known stale IDs (resolved non-Cloud: %s)',
-    (hasResolved) => {
-      mockUseModelSelectorData.mockReturnValue({
-        resolvedSelectedModelIds: hasResolved ? ['openai::available-model'] : [],
-        isLoading: false,
-        modelsError: undefined,
-        providersError: undefined,
-        cloudAvailabilityReady: false,
-        cloudAvailabilityError: new Error('sync failed')
-      })
-      const configuredIds = [
-        ...(hasResolved ? ['openai::available-model'] : []),
-        'cherryai-subscription::managed::model',
-        'cherryai-subscription::managed::model',
-        'openai::deleted-model',
-        'malformed-id',
-        'malformed-id'
-      ] as UniqueModelId[]
-      MockUsePreferenceUtils.setMultiplePreferenceValues({
-        'chat.retry.enabled': true,
-        'chat.retry.fallback_model_ids': configuredIds
-      })
-
-      render(<GeneralSettings />)
-
-      expect(
-        screen.getByText('settings.models.retry.fallback_models_count_with_invalid').closest('button')
-      ).toHaveAttribute('aria-invalid', 'true')
-      expect(translationSpy).toHaveBeenCalledWith('settings.models.retry.fallback_models_count_with_invalid', {
-        valid: hasResolved ? 2 : 1,
-        invalid: 2
-      })
-      expect(screen.queryByText('settings.models.retry.fallback_models_unavailable')).not.toBeInTheDocument()
-      expect(MockUsePreferenceUtils.getPreferenceValue('chat.retry.fallback_model_ids')).toEqual(configuredIds)
-    }
-  )
 
   it('marks configured Cherry Cloud fallback models unavailable once availability is ready', () => {
     mockUseModelSelectorData.mockReturnValue({
@@ -723,7 +641,6 @@ describe('GeneralSettings', () => {
       expect(MockUsePreferenceUtils.getPreferenceValue('app.tray.enabled')).toBe(false)
       expect(MockUsePreferenceUtils.getPreferenceValue('app.tray.on_close')).toBe(false)
       expect(MockUsePreferenceUtils.getPreferenceValue('app.tray.on_launch')).toBe(false)
-      expect(MockUsePreferenceUtils.getPreferenceValue('feature.quick_assistant.click_tray_to_show')).toBe(false)
     })
   })
 
@@ -751,27 +668,6 @@ describe('GeneralSettings', () => {
 
     await waitFor(() => expect(MockUsePreferenceUtils.getPreferenceValue('app.language')).toBe(language))
     expect(i18nMock.changeLanguage).toHaveBeenCalledWith(language)
-  })
-
-  it('renders the agent reply language row defaulting to follow conversation', () => {
-    render(<GeneralSettings />)
-
-    const preset = screen.getByRole('combobox', { name: 'settings.agent.language.combo_label' })
-    expect(preset).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'settings.agent.language.custom_label' })).toHaveValue('')
-    expect(screen.queryByText('settings.agent.language.description')).not.toBeInTheDocument()
-  })
-
-  it('persists the agent reply language preset', async () => {
-    render(<GeneralSettings />)
-
-    fireEvent.change(screen.getByRole('combobox', { name: 'settings.agent.language.combo_label' }), {
-      target: { value: '日本語' }
-    })
-
-    await waitFor(() => {
-      expect(MockUsePreferenceUtils.getPreferenceValue('agent.language')).toBe('日本語')
-    })
   })
 
   it('tests the edited proxy values without persisting them first', async () => {

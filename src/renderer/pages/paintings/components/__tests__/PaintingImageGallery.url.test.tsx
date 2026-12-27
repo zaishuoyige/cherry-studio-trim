@@ -51,8 +51,8 @@ it('imports a result URL, resolves its local path and materializes a real refere
   const add = screen.getByRole('button', { name: 'Add' })
   fireEvent.change(urlInput, { target: { value: 'https://' } })
   fireEvent.click(add)
-  expect(screen.getByRole('alert')).toHaveTextContent('Invalid image URL')
-  expect(urlInput).toHaveAccessibleDescription('Invalid image URL')
+  expect(screen.getByRole('alert')).toHaveTextContent('Invalid URL')
+  expect(urlInput).toHaveAccessibleDescription('Invalid URL')
   expect(urlInput).toHaveFocus()
   expect(createInternalEntry).not.toHaveBeenCalled()
 
