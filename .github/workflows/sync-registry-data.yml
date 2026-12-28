@@ -18,15 +18,7 @@ name: Sync provider-registry data
 # the catalog down-converted against its own frozen validator, so shipped apps on
 # an older schema keep receiving new models (see scripts/publishRegistryCatalog.js).
 #
-# One-time setup (both required before this is useful):
-#   1. Create the orphan branch, from a clean repo:
-#        git checkout --orphan x-files/provider-registry && git rm -rf .
-#        mkdir -p v1 && cp <main>/packages/provider-registry/data/*.json v1/
-#        git add v1 && git commit -m "chore(provider-registry): init x-files/provider-registry"
-#        git push origin x-files/provider-registry
-#      (the manifest.json is created automatically on the first workflow run)
-#   2. Ensure the GitCode repo mirror replicates this branch (as it already does
-#      for x-files/app-upgrade-config) so CN clients can fetch from raw.gitcode.com.
+# The first successful publish creates the orphan branch for new forks.
 
 on:
   push:
@@ -64,7 +56,20 @@ jobs:
           path: main
           fetch-depth: 1
 
+      - name: Detect publication branch
+        id: branch
+        run: |
+          if git -C main ls-remote --exit-code --heads origin refs/heads/x-files/provider-registry; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            if [ "$status" -ne 2 ]; then exit "$status"; fi
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            git init --initial-branch=x-files/provider-registry pub
+          fi
+
       - name: Checkout x-files/provider-registry branch
+        if: steps.branch.outputs.exists == 'true'
         uses: actions/checkout@v7
         with:
           ref: x-files/provider-registry
@@ -139,14 +144,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Commits go through GraphQL rather than `git push`: GitHub signs
-          # API-authored commits, which the branch's required-signatures rule demands.
           git add ${{ steps.publish.outputs.dirs }}
           if git diff --cached --quiet; then
             echo "No catalog changes to publish."
             exit 0
           fi
 
+          if [ "${{ steps.branch.outputs.exists }}" = "false" ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit --signoff -m "chore(provider-registry): publish initial catalog"
+            git -C ../main fetch ../pub HEAD
+            git -C ../main push origin FETCH_HEAD:refs/heads/x-files/provider-registry
+            exit 0
+          fi
+
+          # GitHub signs GraphQL commits on the existing publication branch.
           REPO="${{ github.repository }}"
           REF=$(gh api graphql \
             -f query='query($owner:String!,$name:String!,$ref:String!){repository(owner:$owner,name:$name){ref(qualifiedName:$ref){id target{oid}}}}' \

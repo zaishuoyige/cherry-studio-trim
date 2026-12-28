@@ -115,8 +115,8 @@ describe('CommandService', () => {
   })
 
   it('rejects unregistered or removed commands', () => {
-    expect(service.canExecute('screenshot.capture' as never)).toBe(false)
-    expect(service.canExecute('selection.capture_text' as never)).toBe(false)
+    expect(service.canExecute('screenshot.capture')).toBe(false)
+    expect(service.canExecute('selection.capture_text')).toBe(false)
   })
 
   it('passes the target window to zoom commands', () => {

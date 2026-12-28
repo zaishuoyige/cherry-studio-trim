@@ -25,6 +25,25 @@ import {
 } from 'streamdown'
 import type { Pluggable } from 'unified'
 
+import { MarkdownBlockContext } from './context'
+import { FootnoteLink, FootnoteSection } from './footnotes'
+import { rehypeHeadingIds, rehypePrefixSvgReferences, rehypePreserveAnchorTargets } from './plugins'
+import { rehypeFootnotes } from './plugins/rehype-footnotes'
+import {
+  FILE_LINK_MARKER_PROPERTY,
+  rehypePrepareFileLinks,
+  rehypeRestoreFileLinks
+} from './plugins/rehype-preserve-file-links'
+import { createRelativeImagePreservation } from './plugins/rehype-preserve-relative-images'
+import rehypeScalableSvg from './plugins/rehype-scalable-svg'
+import {
+  createMarkdownSanitizeSchema,
+  DISALLOWED_ELEMENTS,
+  type MarkdownSanitizeSchema,
+  SVG_ELEMENT_REGEX
+} from './utils'
+import { rehypeNormalizeLinkScheme } from './utils/normalize-link-scheme'
+
 const INLINE_CODE_TRAILING_RE = /(`)([^`]*?)$/
 const WHITESPACE_OR_MARKERS_RE = /^[\s_~*`]*$/
 const SINGLE_LINE_TRIPLE_BACKTICK_RE = /^```[^`\n]*```?$/
@@ -77,25 +96,6 @@ const STREAMDOWN_REMEND_OPTIONS = {
   inlineCode: false,
   handlers: [{ name: 'inlineCode', handle: handleInlineCode, priority: 50 }]
 }
-
-import { MarkdownBlockContext } from './context'
-import { FootnoteLink, FootnoteSection } from './footnotes'
-import { rehypeHeadingIds, rehypePrefixSvgReferences, rehypePreserveAnchorTargets } from './plugins'
-import { rehypeFootnotes } from './plugins/rehype-footnotes'
-import {
-  FILE_LINK_MARKER_PROPERTY,
-  rehypePrepareFileLinks,
-  rehypeRestoreFileLinks
-} from './plugins/rehype-preserve-file-links'
-import { createRelativeImagePreservation } from './plugins/rehype-preserve-relative-images'
-import rehypeScalableSvg from './plugins/rehype-scalable-svg'
-import {
-  createMarkdownSanitizeSchema,
-  DISALLOWED_ELEMENTS,
-  type MarkdownSanitizeSchema,
-  SVG_ELEMENT_REGEX
-} from './utils'
-import { rehypeNormalizeLinkScheme } from './utils/normalize-link-scheme'
 
 const STREAMDOWN_DEFAULT_REMARK_PLUGINS = Object.entries(defaultRemarkPlugins).map(([name, plugin]) => {
   if (name !== 'gfm' || !Array.isArray(plugin)) return plugin
